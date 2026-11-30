@@ -19,6 +19,7 @@ const KIND: Record<NotificationKind, { icon: IconName; tone: string }> = {
   booking_cancelled: { icon: 'close', tone: 'bg-sand text-ink' },
   trip_reminder: { icon: 'suitcase', tone: 'bg-teal-soft text-teal-text' },
   moderation: { icon: 'shield', tone: 'bg-sand text-ink' },
+  offer: { icon: 'gift', tone: 'bg-coral-soft text-coral-text' },
 };
 
 /** «5 мин назад», «вчера в 14:05», «12 дек» */

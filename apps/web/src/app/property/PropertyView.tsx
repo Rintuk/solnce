@@ -43,6 +43,7 @@ import { routes } from '@/lib/routes';
 import { chatId } from '@/lib/chats';
 import { recordView, useViews } from '@/lib/views';
 import { TEST_SHOWCASE_BOOKING, isShowcase } from '@/lib/db';
+import { OfferBanner } from '@/components/OfferBanner';
 import { BRAND } from '@/lib/brand';
 
 const AMENITY_ICON: Partial<Record<AmenityId, string>> = {
@@ -67,7 +68,7 @@ export interface SearchContext {
   guests?: number | null;
 }
 
-export function PropertyView({ id, search }: { id: string; search?: SearchContext }) {
+export function PropertyView({ id, search, offerId }: { id: string; search?: SearchContext; offerId?: string | null }) {
   const { ready, listings } = useApp();
   const { profile } = useAuth();
   const p = getProperty(id);
@@ -79,7 +80,7 @@ export function PropertyView({ id, search }: { id: string; search?: SearchContex
   }
   // администратор видит любое объявление (в том числе снятое) — для модерации
   if (local && local.status !== 'published' && !mine && profile?.role !== 'admin') return <Gone title="Объявление снято с публикации" text="Хозяин временно убрал его из поиска." />;
-  return <PropertyContent id={id} mine={mine} search={search} />;
+  return <PropertyContent id={id} mine={mine} search={search} offerId={offerId} />;
 }
 
 function Gone({ title, text }: { title: string; text: string }) {
@@ -95,7 +96,7 @@ function Gone({ title, text }: { title: string; text: string }) {
   );
 }
 
-function PropertyContent({ id, mine, search }: { id: string; mine: boolean; search?: SearchContext }) {
+function PropertyContent({ id, mine, search, offerId }: { id: string; mine: boolean; search?: SearchContext; offerId?: string | null }) {
   const p = getProperty(id)!;
   const { profile } = useAuth();
   const { bookings } = useApp();
@@ -206,6 +207,8 @@ function PropertyContent({ id, mine, search }: { id: string; mine: boolean; sear
           </button>
         ))}
       </section>
+
+      <OfferBanner property={p} offerId={offerId} />
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-10">

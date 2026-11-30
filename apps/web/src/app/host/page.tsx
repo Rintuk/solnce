@@ -12,6 +12,7 @@ import { useOwnListings } from '@/lib/useOwnListings';
 import { routes } from '@/lib/routes';
 import { propertyOwner } from '@/lib/listings';
 import { useViews } from '@/lib/views';
+import { useDemand } from '@/lib/offers';
 
 /** Панель хозяина: то, что нужно каждый день — запросы на бронь и календарь */
 export default function HostPage() {
@@ -50,13 +51,15 @@ export default function HostPage() {
   const firstName = profile?.full_name?.split(' ')[0];
 
   return (
-    <HostShell title={`Здравствуйте${firstName ? `, ${firstName}` : ''}!`} subtitle="Панель хозяина · размещение бесплатно">
+    <HostShell title={`Здравствуйте${firstName ? `, ${firstName}` : ''}!`} subtitle="Панель хозяина">
       {/* Короткая сводка — подробности во вкладках «Объекты» и «Статистика» */}
       <div className="mt-5 grid grid-cols-3 gap-3">
         <Summary icon="chat" value={String(pending)} label={plural(pending, ['новый запрос', 'новых запроса', 'новых запросов'])} href="#zaprosy" />
         <Summary icon="home" value={String(items.length)} label={drafts ? `${plural(items.length, ['объект', 'объекта', 'объектов'])}, черновиков: ${drafts}` : plural(items.length, ['объект', 'объекта', 'объектов'])} href="/host/objects" />
         <Summary icon="search" value={formatNumber(monthViews)} label="просмотров за 30 дней" href="/host/stats" />
       </div>
+
+      <DemandBanner />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <section id="zaprosy" className="scroll-mt-24 rounded-card bg-white p-5 shadow-soft">
@@ -103,6 +106,29 @@ function Summary({ icon, value, label, href }: { icon: IconName; value: string; 
       </span>
       <span className="text-2xl font-bold tabular-nums">{value}</span>
       <span className="text-xs leading-tight text-muted">{label}</span>
+    </Link>
+  );
+}
+
+/** «Спрос рядом»: сколько гостей ищут жильё рядом, а ваш объект им почти подходит */
+function DemandBanner() {
+  const { items, ready } = useDemand();
+  if (!ready || items.length === 0) return null;
+  const fresh = items.filter((r) => !r.offer_status).length;
+  return (
+    <Link href="/host/demand" className="mt-4 flex items-center gap-3 rounded-card bg-teal-soft p-4 shadow-soft transition hover:brightness-[0.98]">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-teal-text">
+        <Icon name="radar" size={22} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">
+          Спрос рядом: {items.length} {plural(items.length, ['гость ищет', 'гостя ищут', 'гостей ищут'])} жильё рядом с вами
+        </span>
+        <span className="block text-sm text-ink/80">
+          {fresh ? `Ваш объект им почти подходит — предложите цену (${fresh} без ответа)` : 'Вы уже ответили всем'}
+        </span>
+      </span>
+      <Icon name="chevron" size={18} />
     </Link>
   );
 }

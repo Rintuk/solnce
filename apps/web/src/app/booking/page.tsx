@@ -34,6 +34,7 @@ function Booking() {
         checkOut: isDate(checkOut) ? checkOut : null,
         guests: { adults: Math.max(1, num('adults', 2)), children: num('children', 0), pets: num('pets', 0) },
         experiences: [],
+        offerId: /^[0-9a-f-]{36}$/i.test(sp.get('offer') ?? '') ? sp.get('offer') : null,
       }}
     />
   );

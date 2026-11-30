@@ -247,6 +247,8 @@ export interface Booking {
   guestId?: string;
   /** Когда отправлен (ISO) — для статистики хозяина */
   createdAt?: string;
+  /** Бронь по персональному предложению хозяина (цена только для этого гостя) */
+  offerId?: string;
 }
 
 export interface Trip extends Booking {

@@ -228,6 +228,7 @@ export async function insertBooking(b: Booking): Promise<{ booking?: Booking; er
       total: Math.round(b.total),
       message: b.message ?? null,
       flex_days: b.flexDays ?? null,
+      ...(b.offerId ? { offer_id: b.offerId } : {}),
     })
     .select('*')
     .single();

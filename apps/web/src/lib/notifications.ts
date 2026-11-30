@@ -14,7 +14,8 @@ export type NotificationKind =
   | 'booking_confirmed'
   | 'booking_cancelled'
   | 'trip_reminder'
-  | 'moderation';
+  | 'moderation'
+  | 'offer';
 
 export interface AppNotification {
   id: string;

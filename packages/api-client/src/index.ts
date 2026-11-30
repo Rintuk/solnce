@@ -250,11 +250,12 @@ export interface PriceQuote {
   total: number;
 }
 
-export function quote(p: Property, checkIn: string, checkOut: string, opts: { experienceIds?: string[]; guests?: Guests } = {}): PriceQuote {
+export function quote(p: Property, checkIn: string, checkOut: string, opts: { experienceIds?: string[]; guests?: Guests; nightlyPrice?: number } = {}): PriceQuote {
   const nights = Math.max(0, diffDays(checkIn, checkOut));
   const nightly = Array.from({ length: nights }, (_, i) => {
     const date = toISODate(addDays(fromISODate(checkIn), i));
-    return { date, price: priceForDate(p, date) };
+    // персональная цена хозяина (предложение) — одна на все ночи
+    return { date, price: opts.nightlyPrice ?? priceForDate(p, date) };
   });
   const accommodation = nightly.reduce((s, n) => s + n.price, 0);
   const cleaning = nights ? p.cleaningFee : 0;

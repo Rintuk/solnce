@@ -25,6 +25,7 @@ function ById() {
       key={id}
       id={/^[a-z0-9-]{2,64}$/.test(id) ? id : 'not-found'}
       search={{ checkIn: date(sp.get('checkIn')), checkOut: date(sp.get('checkOut')), guests: Number.isInteger(g) && g >= 1 && g <= 30 ? g : null }}
+      offerId={/^[0-9a-f-]{36}$/i.test(sp.get('offer') ?? '') ? sp.get('offer') : null}
     />
   );
 }

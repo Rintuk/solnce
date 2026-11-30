@@ -16,6 +16,8 @@ export interface Radar {
   title: string;
   filters: SearchFilters;
   active: boolean;
+  /** Показывать запрос хозяевам рядом («Спрос рядом») — без имени и контактов */
+  share_with_hosts?: boolean;
   created_at: string;
 }
 
@@ -101,7 +103,7 @@ export function useRadars() {
       setReady(true);
       return;
     }
-    const { data } = await c.from('radars').select('id, title, filters, active, created_at').order('created_at', { ascending: false });
+    const { data } = await c.from('radars').select('id, title, filters, active, share_with_hosts, created_at').order('created_at', { ascending: false });
     setItems((data ?? []) as Radar[]);
     setReady(true);
   }, [uid]);
@@ -126,7 +128,7 @@ export function useRadars() {
         writeDemo(list);
         return {};
       }
-      const { data, error } = await c.from('radars').insert({ title, filters }).select('id, title, filters, active, created_at').single();
+      const { data, error } = await c.from('radars').insert({ title, filters }).select('id, title, filters, active, share_with_hosts, created_at').single();
       if (error || !data) return { error: error?.message.includes('20') ? `Не больше ${RADAR_LIMIT} радаров` : 'Не удалось включить радар' };
       setItems((xs) => [data as Radar, ...xs]);
       return {};
@@ -160,6 +162,15 @@ export function useRadars() {
     [items],
   );
 
+  const setShare = useCallback(async (id: string, share_with_hosts: boolean) => {
+    setItems((xs) => {
+      const list = xs.map((r) => (r.id === id ? { ...r, share_with_hosts } : r));
+      if (!sb()) writeDemo(list);
+      return list;
+    });
+    await sb()?.from('radars').update({ share_with_hosts }).eq('id', id);
+  }, []);
+
   const remove = useCallback(async (id: string) => {
     setItems((xs) => {
       const list = xs.filter((r) => r.id !== id);
@@ -169,5 +180,5 @@ export function useRadars() {
     await sb()?.from('radars').delete().eq('id', id);
   }, []);
 
-  return { items, ready, create, setActive, setBudget, remove };
+  return { items, ready, create, setActive, setBudget, setShare, remove };
 }

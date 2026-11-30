@@ -31,6 +31,7 @@ import { Kapi } from '@/components/kapi/Kapi';
 import { routes } from '@/lib/routes';
 import { chatId } from '@/lib/chats';
 import { TEST_SHOWCASE_BOOKING, isShowcase } from '@/lib/db';
+import { useOfferFor } from '@/lib/offers';
 
 const FLEX = [0, 1, 3, 7];
 
@@ -38,7 +39,7 @@ const FLEX = [0, 1, 3, 7];
  * Запрос на бронь (бесплатная версия): без онлайн-оплаты и сборов.
  * Хозяин подтверждает в чате, гость платит ему напрямую при заселении.
  */
-type Initial = { checkIn: string | null; checkOut: string | null; guests: Guests; experiences: string[] };
+type Initial = { checkIn: string | null; checkOut: string | null; guests: Guests; experiences: string[]; offerId?: string | null };
 
 /** Обёртка: ждём объявления из браузера хозяина; черновики и скрытые не бронируются */
 export function BookingFlow({ id, initial }: { id: string; initial: Initial }) {
@@ -66,7 +67,7 @@ function BookingForm({
   initial,
 }: {
   id: string;
-  initial: { checkIn: string | null; checkOut: string | null; guests: Guests; experiences: string[] };
+  initial: Initial;
 }) {
   const p = getProperty(id)!;
   const host = getHost(p.hostId)!;
@@ -90,9 +91,13 @@ function BookingForm({
   const [sendError, setSendError] = useState<string | null>(null);
   const chatHref = profile?.id ? routes.chat(chatId(p.id, profile.id), p.id) : `/login?next=${encodeURIComponent(routes.property(p.id))}`;
 
+  // персональное предложение хозяина: цена только для этого гостя (на даты предложения, если они указаны)
+  const { offer } = useOfferFor(p.id, initial.offerId);
+  const offerDatesOk = !!offer && (!offer.check_in || (offer.check_in === range.checkIn && offer.check_out === range.checkOut));
+  const offerApplies = !!offer && offerDatesOk;
   const q = useMemo(
-    () => (range.checkIn && range.checkOut ? quote(p, range.checkIn, range.checkOut, { guests }) : null),
-    [p, range, guests],
+    () => (range.checkIn && range.checkOut ? quote(p, range.checkIn, range.checkOut, { guests, nightlyPrice: offerApplies ? offer!.price : undefined }) : null),
+    [p, range, guests, offerApplies, offer],
   );
 
   const minNights = p.minNights ?? 1;
@@ -131,6 +136,7 @@ function BookingForm({
         createdAt: new Date().toISOString(),
         message: message.trim() || undefined,
         flexDays: flex || undefined,
+        offerId: offerApplies ? offer!.id : undefined,
       }).then(({ error }) => {
         setSending(false);
         // база перепроверяет даты, гостей и занятость — её ответ показываем как есть
@@ -273,6 +279,13 @@ function BookingForm({
             {q ? (
               <dl className="mt-5 space-y-2 border-t border-line pt-4 text-sm">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted">Ориентировочная стоимость</p>
+                {offer && (
+                  <p className={`rounded-btn px-3 py-2 text-sm font-semibold ${offerApplies ? 'bg-coral-soft text-coral-text' : 'bg-sand-soft text-ink'}`}>
+                    {offerApplies
+                      ? `🎁 Цена хозяина только для тебя: ${formatPrice(offer.price)} в сутки`
+                      : `🎁 Цена ${formatPrice(offer.price)} действует на ${formatRange(offer.check_in!, offer.check_out!)} — выбери эти даты`}
+                  </p>
+                )}
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted">
                     {formatPrice(Math.round(q.accommodation / Math.max(1, q.nights)))} × {q.nights} {plural(q.nights, ['ночь', 'ночи', 'ночей'])}

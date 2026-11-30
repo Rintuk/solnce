@@ -3,13 +3,15 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { filterProperties, getProperties, plural } from '@solnce/api-client';
+import { filterProperties, formatPrice, getProperty, getProperties, plural } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
 import { Kapi } from '@/components/kapi/Kapi';
 import { PushCard } from '@/components/PushCard';
 import { BudgetInput, parseBudget } from '@/components/BudgetInput';
 import { useAuth } from '@/lib/auth';
 import { radarDetails, radarExpired, useRadars, type Radar } from '@/lib/radars';
+import { offerOpen, useMyOffers } from '@/lib/offers';
+import { routes } from '@/lib/routes';
 
 /** Ссылка на поиск с условиями радара */
 function searchHref(r: Radar): string {
@@ -19,7 +21,8 @@ function searchHref(r: Radar): string {
 export default function RadarPage() {
   const router = useRouter();
   const { signedIn, loading } = useAuth();
-  const { items, ready, setActive, setBudget, remove } = useRadars();
+  const { items, ready, setActive, setBudget, setShare, remove } = useRadars();
+  const { items: offers } = useMyOffers();
   useEffect(() => {
     if (!loading && !signedIn) router.replace('/login?next=/radar');
   }, [loading, signedIn, router]);
@@ -77,6 +80,32 @@ export default function RadarPage() {
                   </label>
                 </div>
                 <BudgetRow radar={r} onSave={(b) => void setBudget(r.id, b)} />
+                <label className="mt-3 flex cursor-pointer items-start gap-3 border-t border-line pt-3 text-sm">
+                  <input type="checkbox" checked={r.share_with_hosts !== false} onChange={(e) => void setShare(r.id, e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-teal" />
+                  <span>
+                    <span className="font-semibold">Показывать запрос хозяевам рядом</span>
+                    <span className="block text-muted">Хозяева в этом посёлке увидят даты, гостей и бюджет (без имени и контактов) и смогут предложить цену только тебе</span>
+                  </span>
+                </label>
+                {offers
+                  .filter((o) => o.radar_id === r.id && o.status === 'sent' && offerOpen(o))
+                  .map((o) => {
+                    const prop = getProperty(o.listing_id);
+                    return (
+                      <Link
+                        key={o.id}
+                        href={`${routes.property(o.listing_id)}&offer=${o.id}`}
+                        className="mt-3 flex items-center gap-3 rounded-btn bg-coral-soft px-3 py-2.5 text-sm hover:brightness-[0.98]"
+                      >
+                        <Icon name="gift" size={18} className="shrink-0 text-coral-text" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-semibold">Предложение: {formatPrice(o.price)} в сутки</span>
+                          <span className="block truncate text-ink/80">{prop?.title ?? 'Объявление хозяина'}</span>
+                        </span>
+                        <Icon name="chevron" size={16} />
+                      </Link>
+                    );
+                  })}
                 <div className="mt-3 flex gap-2 border-t border-line pt-3">
                   <Link href={searchHref(r)} className="flex h-10 items-center rounded-full border border-line px-4 text-sm font-semibold hover:border-ink">
                     Смотреть варианты
