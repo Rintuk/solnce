@@ -93,7 +93,11 @@ export function FiltersPanel({
                   max={PRICE_BOUNDS.max}
                   step={PRICE_BOUNDS.step}
                   value={min}
-                  onChange={(e) => onChange({ ...filters, priceMin: Math.min(Number(e.target.value), max - PRICE_BOUNDS.step) })}
+                  onChange={(e) => {
+                    const v = Math.min(Number(e.target.value), max - PRICE_BOUNDS.step);
+                    // на краю шкалы — без ограничения, иначе пропали бы дешёвые/дорогие объявления за её пределами
+                    onChange({ ...filters, priceMin: v <= PRICE_BOUNDS.min ? undefined : v });
+                  }}
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs font-medium text-muted">
@@ -104,7 +108,10 @@ export function FiltersPanel({
                   max={PRICE_BOUNDS.max}
                   step={PRICE_BOUNDS.step}
                   value={max}
-                  onChange={(e) => onChange({ ...filters, priceMax: Math.max(Number(e.target.value), min + PRICE_BOUNDS.step) })}
+                  onChange={(e) => {
+                    const v = Math.max(Number(e.target.value), min + PRICE_BOUNDS.step);
+                    onChange({ ...filters, priceMax: v >= PRICE_BOUNDS.max ? undefined : v });
+                  }}
                 />
               </label>
             </div>

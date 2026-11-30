@@ -241,6 +241,10 @@ export interface Booking {
   message?: string;
   /** Гибкость дат: ±N дней */
   flexDays?: number;
+  /** Кто отправил запрос (id профиля) — гость видит свои запросы, хозяин — запросы к своим объектам */
+  guestId?: string;
+  /** Когда отправлен (ISO) — для статистики хозяина */
+  createdAt?: string;
 }
 
 export interface Trip extends Booking {

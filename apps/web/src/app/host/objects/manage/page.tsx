@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import type { HostListing } from '@solnce/types';
-import { amenities, formatNumber, formatPrice, hostPerformance, hostPropertyIds, plural } from '@solnce/api-client';
+import { amenities, formatNumber, formatPrice, hostPropertyIds, plural } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
 import { HostShell } from '@/components/host/HostShell';
@@ -13,6 +13,8 @@ import { STATUS_LABEL, STEPS, TYPE_OPTIONS, normalize, publishIssues, stepIssues
 import { deletePhoto } from '@/lib/photos';
 import { useEditableListing, useOwnListings } from '@/lib/useOwnListings';
 import { routes } from '@/lib/routes';
+import { useViews } from '@/lib/views';
+import { useApp } from '@/lib/store';
 
 /** Краткое содержимое раздела для списка */
 function summary(l: HostListing, step: StepId): string {
@@ -64,6 +66,8 @@ function ManageListing() {
   const id = useSearchParams().get('id') ?? '';
   const router = useRouter();
   const listing = useEditableListing(id);
+  const views = useViews();
+  const { bookings } = useApp();
   const { saveListing, removeListing } = useOwnListings();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -84,7 +88,7 @@ function ManageListing() {
   const l = listing;
   const issues = publishIssues(l);
   const st = STATUS_LABEL[l.status];
-  const perf = hostPerformance.find((h) => h.propertyId === l.id);
+  const perf = l.status === 'draft' ? null : { views: views[l.id]?.length ?? 0, requests: bookings.filter((b) => b.propertyId === l.id).length };
   const setStatus = (status: HostListing['status']) => saveListing(normalize({ ...l, status }));
 
   const doDelete = () => {

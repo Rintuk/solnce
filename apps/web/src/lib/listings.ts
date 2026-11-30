@@ -1,5 +1,5 @@
 import type { AmenityId, CategoryId, ExperienceId, HostListing, Property, PropertyType, Scene } from '@solnce/types';
-import { experiences as catalogExperiences, getProperty, hostPerformance, hostPropertyIds, regions, settlements } from '@solnce/api-client';
+import { experiences as catalogExperiences, getProperty, hostPropertyIds, regions, settlements } from '@solnce/api-client';
 import type { KapiPose } from '@/components/kapi/Kapi';
 
 /**
@@ -161,17 +161,27 @@ export function stepIssues(l: HostListing, step: StepId): string[] {
     case 'about':
       if (l.title.trim().length < LIMITS.title[0]) out.push(`Название — от ${LIMITS.title[0]} символов`);
       if (l.description.trim().length < LIMITS.description[0]) out.push(`Описание — от ${LIMITS.description[0]} символов`);
-      if (l.guestsMax < 1) out.push('Сколько гостей можно разместить?');
-      if (l.beds < 1) out.push('Сколько спальных мест?');
+      if (!Number.isFinite(l.guestsMax) || l.guestsMax < 1 || l.guestsMax > 30) out.push('Сколько гостей можно разместить? (1–30)');
+      if (!Number.isFinite(l.beds) || l.beds < 1) out.push('Сколько спальных мест?');
       break;
     case 'price':
       if (!l.pricePerNight || l.pricePerNight < LIMITS.price[0]) out.push(`Укажите цену за ночь — от ${LIMITS.price[0]} сом`);
       if (l.pricePerNight > LIMITS.price[1]) out.push('Цена за ночь слишком большая — проверьте');
-      if (l.weekendPrice && l.weekendPrice < LIMITS.price[0]) out.push(`Цена в выходные — от ${LIMITS.price[0]} сом или оставьте пустой`);
+      if (l.weekendPrice && (l.weekendPrice < LIMITS.price[0] || l.weekendPrice > LIMITS.price[1])) out.push(`Цена в выходные — от ${LIMITS.price[0]} сом или оставьте пустой`);
+      if (!Number.isFinite(l.cleaningFee) || l.cleaningFee < 0) out.push('Проверьте сумму за уборку');
+      if (l.minNights != null && (!Number.isFinite(l.minNights) || l.minNights < 1 || l.minNights > 60)) out.push('Минимум ночей — от 1 до 60');
       for (const s of l.seasonalPrices ?? []) {
         const name = s.label.trim() || 'без названия';
         if (!s.from || !s.to || s.to < s.from) out.push(`Период «${name}»: проверьте даты`);
-        if (!s.price || s.price < LIMITS.price[0]) out.push(`Период «${name}»: укажите цену от ${LIMITS.price[0]} сом`);
+        if (!s.price || s.price < LIMITS.price[0] || s.price > LIMITS.price[1]) out.push(`Период «${name}»: укажите цену от ${LIMITS.price[0]} сом`);
+      }
+      // пересекающиеся периоды: непонятно, какая цена действует — просим развести даты
+      {
+        const ps = (l.seasonalPrices ?? []).filter((s) => s.from && s.to && s.to >= s.from);
+        for (let i = 0; i < ps.length; i++)
+          for (let j = i + 1; j < ps.length; j++)
+            if (ps[i].from <= ps[j].to && ps[j].from <= ps[i].to)
+              out.push(`Периоды «${ps[i].label.trim() || 'без названия'}» и «${ps[j].label.trim() || 'без названия'}» пересекаются — разведите даты`);
       }
       break;
     default:
@@ -235,19 +245,28 @@ export interface OwnItem {
 export function ownItems(listings: HostListing[], ownerId: string | undefined): OwnItem[] {
   if (!ownerId) return [];
   const mine = listings.filter((l) => l.ownerId === ownerId);
-  const examples: OwnItem[] = hostPropertyIds.flatMap((id) => {
+  // объекты-примеры из каталога — только у демо-хозяина (id «demo»), у новых хозяев список начинается с нуля
+  const examples: OwnItem[] = (ownerId === 'demo' ? hostPropertyIds : []).flatMap((id) => {
     const l = mine.find((x) => x.id === id);
     if (l?.status === 'deleted') return [];
     const p = l ?? getProperty(id);
     if (!p) return [];
-    const perf = hostPerformance.find((h) => h.propertyId === id);
-    return [{ id, property: p, listing: l, status: l?.status ?? 'published', views: perf?.views ?? 0, requests: perf?.requests ?? 0 }];
+    return [{ id, property: p, listing: l, status: l?.status ?? 'published', views: 0, requests: 0 }];
   });
   const created: OwnItem[] = mine
     .filter((l) => !hostPropertyIds.includes(l.id) && l.status !== 'deleted')
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((l) => ({ id: l.id, property: l, listing: l, status: l.status, views: 0, requests: 0 }));
   return [...created, ...examples];
+}
+
+/** Владелец объекта: хозяин, создавший объявление; у примеров из каталога — демо-хозяин или «чужой» хозяин */
+export function propertyOwner(listings: HostListing[], id: string): string | undefined {
+  const l = listings.find((x) => x.id === id && x.status !== 'deleted');
+  if (l) return l.ownerId;
+  const p = getProperty(id);
+  if (!p) return undefined;
+  return hostPropertyIds.includes(id) ? 'demo' : `host-${p.hostId}`;
 }
 
 /** Это объект текущего хозяина? */

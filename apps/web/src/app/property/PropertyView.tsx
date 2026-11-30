@@ -1,11 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { AmenityId } from '@solnce/types';
 import {
   APPROX_RADIUS_M,
-  conversationIdForProperty,
   approxLocation,
   circlePolygon,
   houseRules,
@@ -19,7 +18,9 @@ import {
   getProperty,
   getReviews,
   guestsLabel,
-  hostPerformance,
+  rangeIsFree,
+  toISODate,
+  startOfToday,
   getLocalListing,
   plural,
   quote,
@@ -39,6 +40,8 @@ import { useAuth, useRole } from '@/lib/auth';
 import { useApp } from '@/lib/store';
 import { isOwn } from '@/lib/listings';
 import { routes } from '@/lib/routes';
+import { chatId } from '@/lib/chats';
+import { recordView, useViews } from '@/lib/views';
 
 const AMENITY_ICON: Partial<Record<AmenityId, string>> = {
   private_pool: 'icon_pool',
@@ -55,7 +58,14 @@ const AMENITY_ICON: Partial<Record<AmenityId, string>> = {
  * Страница объекта. Объявления, созданные хозяином в приложении, живут пока в браузере —
  * поэтому сначала ждём загрузки данных, а черновики и скрытые показываем только владельцу.
  */
-export function PropertyView({ id }: { id: string }) {
+/** Даты и гости из поиска (ссылка с карточки) */
+export interface SearchContext {
+  checkIn?: string | null;
+  checkOut?: string | null;
+  guests?: number | null;
+}
+
+export function PropertyView({ id, search }: { id: string; search?: SearchContext }) {
   const { ready, listings } = useApp();
   const { profile } = useAuth();
   const p = getProperty(id);
@@ -67,7 +77,7 @@ export function PropertyView({ id }: { id: string }) {
   }
   // администратор видит любое объявление (в том числе снятое) — для модерации
   if (local && local.status !== 'published' && !mine && profile?.role !== 'admin') return <Gone title="Объявление снято с публикации" text="Хозяин временно убрал его из поиска." />;
-  return <PropertyContent id={id} mine={mine} />;
+  return <PropertyContent id={id} mine={mine} search={search} />;
 }
 
 function Gone({ title, text }: { title: string; text: string }) {
@@ -83,22 +93,38 @@ function Gone({ title, text }: { title: string; text: string }) {
   );
 }
 
-function PropertyContent({ id, mine }: { id: string; mine: boolean }) {
+function PropertyContent({ id, mine, search }: { id: string; mine: boolean; search?: SearchContext }) {
   const p = getProperty(id)!;
+  const { profile } = useAuth();
+  const { bookings } = useApp();
   const host = getHost(p.hostId)!;
   const reviews = getReviews(p.id);
   const [photo, setPhoto] = useState(0);
   const [tourOpen, setTourOpen] = useState(false);
-  const [range, setRange] = useState<Range>(() => suggestDates(p.id));
+  // даты из поиска, если они свободны, в будущем и не короче минимума; иначе — ближайшие свободные
+  const [range, setRange] = useState<Range>(() => {
+    const ci = search?.checkIn;
+    const co = search?.checkOut;
+    const minN = p.minNights ?? 1;
+    if (ci && co && ci >= toISODate(startOfToday()) && co > ci && rangeIsFree(p.id, ci, co) && diffNights(ci, co) >= minN) return { checkIn: ci, checkOut: co };
+    return suggestDates(p.id, Math.max(6, minN));
+  });
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [guests, setGuests] = useState({ adults: 2, children: 0, pets: 0 });
+  const [guests, setGuests] = useState(() => ({ adults: Math.max(1, Math.min(search?.guests ?? 2, p.guestsMax)), children: 0, pets: 0 }));
   // Хозяин не бронирует: своё объявление он смотрит «глазами гостя», чужое — только для просмотра
   const isHost = useRole() !== 'guest'; // хозяин и администратор смотрят без брони
   const own = isHost && mine;
-  const perf = hostPerformance.find((h) => h.propertyId === p.id) ?? { propertyId: p.id, views: 0, requests: 0 };
+  const views = useViews();
+  // настоящие просмотры и запросы этого объявления
+  const perf = { views: views[p.id]?.length ?? 0, requests: bookings.filter((b) => b.propertyId === p.id).length };
+  // просмотр засчитываем только от гостей, не от хозяина и администратора
+  useEffect(() => {
+    if (!isHost) recordView(p.id);
+  }, [p.id, isHost]);
   const status = getLocalListing(p.id)?.status;
   // Чат с хозяином именно этого объявления; ?from= возвращает назад к нему
-  const chatHref = routes.chat(conversationIdForProperty(p.id), p.id);
+  // чат с хозяином: свой диалог гостя по этому объявлению; без входа — сначала вход
+  const chatHref = profile?.id ? routes.chat(chatId(p.id, profile.id), p.id) : `/login?next=${encodeURIComponent(routes.property(p.id))}`;
   const area = useMemo(() => {
     const c = approxLocation(p);
     return { ...c, polygon: circlePolygon(c, APPROX_RADIUS_M) };
@@ -397,7 +423,7 @@ function PropertyContent({ id, mine }: { id: string; mine: boolean }) {
               </div>
             )}
             <div className="mt-3 rounded-btn border border-line px-4 py-1">
-              <Stepper label="Взрослые" value={guests.adults} min={1} max={p.guestsMax} onChange={(v) => setGuests((g) => ({ ...g, adults: v }))} />
+              <Stepper label="Взрослые" value={guests.adults} min={1} max={Math.max(1, p.guestsMax - guests.children)} onChange={(v) => setGuests((g) => ({ ...g, adults: v }))} />
               <Stepper label="Дети" hint="до 12 лет" value={guests.children} max={Math.max(0, p.guestsMax - guests.adults)} onChange={(v) => setGuests((g) => ({ ...g, children: v }))} />
             </div>
 
@@ -527,4 +553,9 @@ function HostAside({ own, price, views, requests }: { own: boolean; price: numbe
       <p className="mt-3 text-center text-xs text-muted">Изменение объявления появится вместе с добавлением объектов</p>
     </div>
   );
+}
+
+/** Число ночей между датами ГГГГ-ММ-ДД */
+function diffNights(a: string, b: string): number {
+  return Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 86400000);
 }

@@ -67,7 +67,7 @@ export function HostCalendar({ blocked, onChange }: { blocked: string[]; onChang
               type="button"
               disabled={past}
               aria-pressed={on}
-              aria-label={`${i + 1} ${MONTHS[first.getMonth()].toLowerCase()}${on ? ', занято' : ''}`}
+              aria-label={`${new Date(first.getFullYear(), first.getMonth(), i + 1).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}${on ? ', занято' : ''}`}
               onClick={() => toggle(iso)}
               className={`aspect-square rounded-xl text-sm font-semibold transition ${
                 past ? 'text-ink/25' : on ? 'bg-coral text-white line-through decoration-white/70' : 'bg-white hover:bg-teal-soft'

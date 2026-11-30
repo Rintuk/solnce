@@ -1,6 +1,6 @@
 'use client';
 
-import { adIsLive, type AdSlot } from '@/lib/ads';
+import { adIsLive, safeAdHref, type AdSlot } from '@/lib/ads';
 import { Kapi } from '@/components/kapi/Kapi';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
 
@@ -23,10 +23,11 @@ export function AdBlock({ ad, large = false, preview = false }: { ad: AdSlot; la
       </>
     );
     const cls = `group relative block overflow-hidden rounded-card text-left shadow-soft ${h}`;
-    return preview || !ad.href ? (
+    const href = ad.href ? safeAdHref(ad.href) : null;
+    return preview || !href ? (
       <div className={cls}>{body}</div>
     ) : (
-      <a href={ad.href} target="_blank" rel="sponsored noopener noreferrer" className={cls}>
+      <a href={href} target="_blank" rel="sponsored noopener noreferrer" className={cls}>
         {body}
       </a>
     );

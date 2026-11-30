@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { BookingStatus } from '@solnce/types';
-import { bookingRequests, formatNumber, formatRange, guestsLabel, hostStatsByPeriod, plural } from '@solnce/api-client';
+import { formatNumber, formatRange, guestsLabel, plural } from '@solnce/api-client';
 import { Icon, type IconName } from '@/components/Icon';
 import { HostShell } from '@/components/host/HostShell';
 import { RequestCard, type RequestView } from '@/components/host/HostCards';
@@ -10,19 +10,27 @@ import { useApp } from '@/lib/store';
 import { useAuth } from '@/lib/auth';
 import { useOwnListings } from '@/lib/useOwnListings';
 import { routes } from '@/lib/routes';
+import { propertyOwner } from '@/lib/listings';
+import { useViews } from '@/lib/views';
 
 /** Панель хозяина: то, что нужно каждый день — запросы на бронь и календарь */
 export default function HostPage() {
-  const { bookings, updateBookingStatus, requestStatus, setRequestStatus } = useApp();
+  const { bookings, updateBookingStatus, listings } = useApp();
   const { profile } = useAuth();
-  const month = hostStatsByPeriod['30d'];
-  const { items } = useOwnListings();
+  const { items, ownerId } = useOwnListings();
+  const views = useViews();
+  const monthAgo = new Date(Date.now() - 30 * 864e5).toISOString();
+  const monthViews = items.reduce((s, i) => s + (views[i.id] ?? []).filter((t) => t >= monthAgo).length, 0);
   const drafts = items.filter((i) => i.status === 'draft').length;
 
   const allRequests: RequestView[] = [
-    ...bookings.map((b) => ({
+    // только запросы к объектам этого хозяина
+    ...bookings
+      .filter((b) => ownerId && propertyOwner(listings, b.propertyId) === ownerId)
+      .map((b) => ({
       id: b.id,
       live: true,
+      guestId: b.guestId,
       propertyId: b.propertyId,
       guestName: b.guestName ?? 'Гость',
       dates: formatRange(b.checkIn, b.checkOut),
@@ -32,11 +40,12 @@ export default function HostPage() {
       flexDays: b.flexDays,
       status: b.status,
     })),
-    ...bookingRequests.map((r) => ({ ...r, live: false, flexDays: undefined, status: requestStatus[r.id] ?? ('pending' as BookingStatus) })),
   ];
   const pending = allRequests.filter((r) => r.status === 'pending').length;
-  const setStatus = (r: RequestView, status: BookingStatus) =>
-    r.live ? updateBookingStatus(r.id, status) : setRequestStatus(r.id, status);
+  const setStatus = (r: RequestView, status: BookingStatus) => {
+    // ещё раз проверяем, что объект — этого хозяина
+    if (ownerId && propertyOwner(listings, r.propertyId) === ownerId) updateBookingStatus(r.id, status);
+  };
 
   const firstName = profile?.full_name?.split(' ')[0];
 
@@ -46,7 +55,7 @@ export default function HostPage() {
       <div className="mt-5 grid grid-cols-3 gap-3">
         <Summary icon="chat" value={String(pending)} label={plural(pending, ['новый запрос', 'новых запроса', 'новых запросов'])} href="#zaprosy" />
         <Summary icon="home" value={String(items.length)} label={drafts ? `${plural(items.length, ['объект', 'объекта', 'объектов'])}, черновиков: ${drafts}` : plural(items.length, ['объект', 'объекта', 'объектов'])} href="/host/objects" />
-        <Summary icon="search" value={formatNumber(month.views)} label="просмотров за 30 дней" href="/host/stats" />
+        <Summary icon="search" value={formatNumber(monthViews)} label="просмотров за 30 дней" href="/host/stats" />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">

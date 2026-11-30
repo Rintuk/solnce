@@ -27,11 +27,12 @@ function shortDistance(m: number): string {
 const GLASS = 'border border-white/35 bg-[rgba(10,47,53,0.38)] backdrop-blur-md';
 
 /** Карточка объекта: фото на всю карточку и стеклянная инфо-панель поверх */
-export function PropertyCard({ property, compact = false }: { property: Property; compact?: boolean }) {
+/** linkQuery — даты и гости из поиска, чтобы объявление открылось с ними */
+export function PropertyCard({ property, compact = false, linkQuery = '' }: { property: Property; compact?: boolean; linkQuery?: string }) {
   const host = getHost(property.hostId);
   return (
     <article className="group relative overflow-hidden rounded-[24px] shadow-soft transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(10,47,53,0.16)]">
-      <Link href={routes.property(property.id)} className="block focus-visible:outline-2 focus-visible:outline-teal">
+      <Link href={routes.property(property.id, linkQuery)} className="block focus-visible:outline-2 focus-visible:outline-teal">
         <div className={`relative ${compact ? 'aspect-[4/3]' : 'aspect-[10/9]'}`}>
           <PropertyPhoto
             src={property.images?.[0]}

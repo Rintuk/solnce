@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { Guests } from '@solnce/types';
 import {
-  conversationIdForProperty,
   formatDistance,
   formatPrice,
   formatRange,
@@ -16,6 +15,9 @@ import {
   plural,
   quote,
   suggestDates,
+  startOfToday,
+  toISODate,
+  rangeIsFree,
 } from '@solnce/api-client';
 import { Calendar, type Range } from '@/components/Calendar';
 import { Icon } from '@/components/Icon';
@@ -27,6 +29,7 @@ import { useApp } from '@/lib/store';
 import { useAuth, useRole } from '@/lib/auth';
 import { Kapi } from '@/components/kapi/Kapi';
 import { routes } from '@/lib/routes';
+import { chatId } from '@/lib/chats';
 
 const FLEX = [0, 1, 3, 7];
 
@@ -73,13 +76,17 @@ function BookingForm({
   const [range, setRange] = useState<Range>(() =>
     initial.checkIn && initial.checkOut ? { checkIn: initial.checkIn, checkOut: initial.checkOut } : suggestDates(p.id),
   );
-  const [guests, setGuests] = useState<Guests>(initial.guests);
+  // гостей из адреса не больше, чем вмещает объект
+  const [guests, setGuests] = useState<Guests>(() => {
+    const adults = Math.max(1, Math.min(initial.guests.adults, p.guestsMax));
+    return { adults, children: Math.max(0, Math.min(initial.guests.children, p.guestsMax - adults)), pets: Math.max(0, Math.min(initial.guests.pets, 2)) };
+  });
   const [flex, setFlex] = useState(0);
   const [message, setMessage] = useState('');
   const [agree, setAgree] = useState(true);
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
-  const chatHref = routes.chat(conversationIdForProperty(p.id), p.id);
+  const chatHref = profile?.id ? routes.chat(chatId(p.id, profile.id), p.id) : `/login?next=${encodeURIComponent(routes.property(p.id))}`;
 
   const q = useMemo(
     () => (range.checkIn && range.checkOut ? quote(p, range.checkIn, range.checkOut, { guests }) : null),
@@ -88,9 +95,14 @@ function BookingForm({
 
   const minNights = p.minNights ?? 1;
   const tooShort = !!q && q.nights < minNights;
+  // даты и гости могли прийти из адреса — перепроверяем перед отправкой
+  const pastDates = !!range.checkIn && range.checkIn < toISODate(startOfToday());
+  const busy = !!range.checkIn && !!range.checkOut && !rangeIsFree(p.id, range.checkIn, range.checkOut);
+  const tooMany = guests.adults + guests.children > p.guestsMax;
+  const invalid = tooShort || pastDates || busy || tooMany;
 
   const send = () => {
-    if (!q || !range.checkIn || !range.checkOut || tooShort) return;
+    if (!q || !range.checkIn || !range.checkOut || invalid) return;
     // Запрос хозяину — только после входа; выбранные даты и гости сохраняем в адресе возврата
     if (!signedIn) {
       const back = new URLSearchParams({
@@ -113,6 +125,8 @@ function BookingForm({
         total: q.total,
         status: 'pending',
         guestName: profile?.full_name || 'Гость',
+        guestId: profile?.id,
+        createdAt: new Date().toISOString(),
         message: message.trim() || undefined,
         flexDays: flex || undefined,
       });
@@ -145,7 +159,7 @@ function BookingForm({
         <h1 className="mt-6 font-display text-3xl font-bold">Запрос отправлен!</h1>
         <p className="mt-3 text-muted">
           {p.title}, {formatRange(range.checkIn, range.checkOut)}. {guestsLabel(guests.adults, guests.children, guests.pets)}.{' '}
-          Договоритесь с {host.name} в чате — после этого хозяин подтвердит бронь. Статус запроса будет виден в «Поездках».
+          Хозяин — {host.name}. Договоритесь в чате о деталях — после этого он подтвердит бронь. Статус запроса будет виден в «Поездках».
         </p>
         <p className="mt-4 rounded-btn bg-sand-soft px-4 py-3 text-sm">
           Ориентировочно <span className="font-bold">{formatPrice(q.total)}</span> — оплата напрямую хозяину при заселении.
@@ -277,12 +291,17 @@ function BookingForm({
               Согласен с правилами дома и условиями сервиса
             </label>
 
+            {(pastDates || busy || tooMany) && (
+              <p className="mt-3 rounded-btn bg-coral-soft px-3 py-2 text-sm font-semibold text-coral-text">
+                {pastDates ? 'Дата заезда уже прошла — выберите новые даты.' : busy ? 'На эти даты жильё занято — выберите другие.' : `Объект вмещает до ${p.guestsMax} гостей.`}
+              </p>
+            )}
             {tooShort && (
               <p role="alert" className="mt-3 rounded-btn bg-coral-soft px-3 py-2 text-sm text-coral-text">
                 Хозяин принимает от {minNights} {plural(minNights, ['ночи', 'ночей', 'ночей'])}. Выберите даты подольше.
               </p>
             )}
-            <TactileButton onClick={send} disabled={!q || !agree || sending || tooShort} className="mt-4">
+            <TactileButton onClick={send} disabled={!q || !agree || sending || invalid} className="mt-4">
               {sending ? 'Отправляем…' : signedIn ? 'Отправить запрос' : 'Войти и отправить запрос'}
             </TactileButton>
             {!signedIn && <p className="mt-2 text-center text-xs text-muted">Вход через Google, Telegram или почту — без пароля</p>}

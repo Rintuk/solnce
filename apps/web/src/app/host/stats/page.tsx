@@ -1,8 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Period } from '@solnce/types';
-import { formatNumber, hostStatsByPeriod } from '@solnce/api-client';
+import { formatNumber } from '@solnce/api-client';
+import { computeStats, deltaLabel } from '@/lib/stats';
+import { useViews } from '@/lib/views';
+import { useApp } from '@/lib/store';
 import { ViewsChart } from '@/components/ViewsChart';
 import { HostShell } from '@/components/host/HostShell';
 import { Kpi } from '@/components/host/HostCards';
@@ -18,9 +21,15 @@ const PERIODS: { id: Period; label: string; compare: string }[] = [
 /** Статистика хозяина (бесплатная версия): просмотры, запросы, ответы, оценки — без денег */
 export default function HostStatsPage() {
   const [period, setPeriod] = useState<Period>('30d');
-  const s = hostStatsByPeriod[period];
   const cmp = PERIODS.find((p) => p.id === period)!.compare;
   const { items } = useOwnListings();
+  const views = useViews();
+  const { bookings } = useApp();
+  // настоящие цифры: просмотры объявлений этого хозяина и запросы к ним
+  const s = useMemo(
+    () => computeStats(items.map((i) => i.id), views, bookings, period, items.map((i) => i.property.rating)),
+    [items, views, bookings, period],
+  );
   const shown = items.filter((i) => i.status !== 'draft');
   const maxViews = Math.max(1, ...shown.map((h) => h.views));
 
@@ -41,10 +50,16 @@ export default function HostStatsPage() {
       </div>
 
       <section aria-label="Ключевые показатели" className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Kpi icon="search" label="Просмотры" value={formatNumber(s.views)} delta={`▲ +${s.viewsDelta}%`} note={cmp} />
-        <Kpi icon="chat" label="Запросы на бронь" value={String(s.requests)} delta={`▲ +${s.requestsDelta}`} note={cmp} />
-        <Kpi icon="check" label="Ответили на запросы" value={`${s.responseRate}%`} note="Быстрые ответы поднимают в поиске" bar={s.responseRate} />
-        <Kpi icon="star" label="Оценка гостей" value={s.guestRating.toString().replace('.', ',')} note="средняя по отзывам" />
+        <Kpi icon="search" label="Просмотры" value={formatNumber(s.views)} delta={deltaLabel(s.viewsDelta)} note={cmp} />
+        <Kpi icon="chat" label="Запросы на бронь" value={String(s.requests)} delta={deltaLabel(s.requestsDelta, '')} note={cmp} />
+        <Kpi
+          icon="check"
+          label="Ответили на запросы"
+          value={s.responseRate == null ? '—' : `${s.responseRate}%`}
+          note={s.responseRate == null ? 'Запросов за период нет' : 'Быстрые ответы поднимают в поиске'}
+          bar={s.responseRate ?? undefined}
+        />
+        <Kpi icon="star" label="Оценка гостей" value={s.guestRating == null ? '—' : s.guestRating.toString().replace('.', ',')} note={s.guestRating == null ? 'Отзывов пока нет' : 'средняя по отзывам'} />
       </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">

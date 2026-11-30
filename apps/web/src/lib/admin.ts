@@ -1,9 +1,7 @@
 import type { HostListing, Property } from '@solnce/types';
-import { baseProperties, getHost, hostPropertyIds } from '@solnce/api-client';
-import { fromProperty } from './listings';
+import { baseProperties, getHost } from '@solnce/api-client';
+import { fromProperty, propertyOwner } from './listings';
 
-/** Владелец объектов-примеров в демо (тот же id, что у демо-хозяина) */
-const DEMO_OWNER = 'demo';
 
 /** Строка в списке объявлений администратора */
 export interface AdminListing {
@@ -31,7 +29,7 @@ export function allListings(local: HostListing[]): AdminListing[] {
       property: l ?? p,
       listing: l,
       status: l?.status ?? 'published',
-      ownerId: l?.ownerId ?? exampleOwner(p.id, p.hostId),
+      ownerId: l?.ownerId ?? propertyOwner([], p.id) ?? `host-${p.hostId}`,
       hostName: l?.hostName || getHost(p.hostId)?.name || 'Хозяин',
       settlement: l?.settlement || p.city,
       updatedAt: l?.updatedAt ?? '',
@@ -54,9 +52,6 @@ export function allListings(local: HostListing[]): AdminListing[] {
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-function exampleOwner(id: string, hostId: string): string {
-  return hostPropertyIds.includes(id) ? DEMO_OWNER : `host-${hostId}`;
-}
 
 /** Редактируемая копия объявления (у примера её может ещё не быть) */
 export function editable(row: AdminListing): HostListing {

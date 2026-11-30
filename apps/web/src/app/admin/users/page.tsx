@@ -49,6 +49,18 @@ function AdminUsers() {
   });
   const me = profile ? demoUserKey(profile) : '';
 
+  const admins = list.filter(({ u }) => u.role === 'admin' && !u.blocked).length;
+  /** Назначить или снять администратора (себя — нельзя; последнего администратора — нельзя) */
+  const setAdmin = (key: string, on: boolean) => {
+    const next = { ...readDemoUsers() };
+    const u = next[key];
+    if (!u || key === me || (!on && admins <= 1)) return;
+    // снятый администратор становится гостем; прежнюю роль хозяина восстановить нельзя автоматически
+    next[key] = { ...u, role: on ? 'admin' : 'guest' };
+    writeDemoUsers(next);
+    setUsers(next);
+  };
+
   const setBlocked = (key: string, blocked: boolean) => {
     const next = { ...readDemoUsers() };
     if (!next[key]) return;
@@ -103,8 +115,23 @@ function AdminUsers() {
                 </div>
                 {u.blocked && <span className="shrink-0 rounded-full bg-coral-soft px-2 py-0.5 text-xs font-semibold text-coral-text">Заблокирован</span>}
               </div>
+              {key !== me && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {u.role === 'admin' ? (
+                    <button type="button" disabled={admins <= 1} onClick={() => setAdmin(key, false)} className="btn-3d-light h-10 rounded-btn border border-line px-4 text-sm font-semibold disabled:opacity-50">
+                      Снять права администратора
+                    </button>
+                  ) : (
+                    !u.blocked && (
+                      <button type="button" onClick={() => setAdmin(key, true)} className="btn-3d-light h-10 rounded-btn border border-line px-4 text-sm font-semibold">
+                        Сделать администратором
+                      </button>
+                    )
+                  )}
+                </div>
+              )}
               {key !== me && u.role !== 'admin' && (
-                <div className="mt-3">
+                <div className="mt-2">
                   {confirm === key ? (
                     <div className="rounded-btn bg-coral-soft p-3">
                       <p className="text-sm font-semibold">Заблокировать? Человек не сможет пользоваться сайтом, пока вы не разблокируете.</p>

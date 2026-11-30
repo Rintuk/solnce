@@ -97,7 +97,7 @@ NEXT_PUBLIC_TELEGRAM_BOT_ID=<цифры до двоеточия>
 
 ## 8. Администратор
 
-1. Выполните `supabase/migrations/004_admin.sql` и `005_reports.sql` в **SQL Editor** (после 001–003).
+1. Выполните `supabase/migrations/004_admin.sql`, `005_reports.sql` и `006_security.sql` в **SQL Editor** (после 001–003).
 2. Войдите на сайт своим аккаунтом (любым способом), затем в **SQL Editor**:
 
    ```sql

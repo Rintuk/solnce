@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { bookingRequests } from '@solnce/api-client';
 import { AdminShell, Stat } from '@/components/admin/AdminShell';
 import { Icon } from '@/components/Icon';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
@@ -28,7 +27,7 @@ export default function AdminHome() {
   const recheck = rows.filter((r) => r.status === 'blocked' && r.listing?.moderation?.recheckRequested);
   const fresh = rows.filter((r) => r.status === 'published' && r.listing).slice(0, 5);
   const people = Object.values(users);
-  const requests = bookings.length + bookingRequests.length;
+  const requests = bookings.length;
 
   return (
     <AdminShell title="Обзор" subtitle="Панель администратора">

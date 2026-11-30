@@ -231,9 +231,8 @@ export function quote(p: Property, checkIn: string, checkOut: string, opts: { ex
   });
   const accommodation = nightly.reduce((s, n) => s + n.price, 0);
   const cleaning = nights ? p.cleaningFee : 0;
-  const people = opts.guests ? opts.guests.adults + opts.guests.children : 1;
-  const exp = (opts.experienceIds ?? []).reduce((s, id) => s + experiencePrice(p, id) * Math.max(1, Math.min(people, 2)), 0);
-  return { nights, nightly, accommodation, cleaning, experiences: exp, total: accommodation + cleaning + exp };
+  // Занятия рядом — только прайс, оплачиваются на месте: в сумму брони не входят
+  return { nights, nightly, accommodation, cleaning, experiences: 0, total: accommodation + cleaning };
 }
 
 /** Есть ли в диапазоне занятые даты */

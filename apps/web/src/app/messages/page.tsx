@@ -2,7 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
-import { getConversation, getProperty } from '@solnce/api-client';
+import { getProperty } from '@solnce/api-client';
 import { Messenger } from '@/components/Messenger';
 
 /** Сообщения: список; ?c=… — открытый чат, ?from=… — объявление, откуда пришли */
@@ -18,5 +18,6 @@ function Chat() {
   const sp = useSearchParams();
   const c = sp.get('c');
   const from = sp.get('from');
-  return <Messenger activeId={c && getConversation(c) ? c : null} fromPropertyId={from && getProperty(from) ? from : null} />;
+  // доступ к диалогу проверяет Messenger: только гость диалога или хозяин объявления
+  return <Messenger activeId={c && c.length <= 140 ? c : null} fromPropertyId={from && getProperty(from) ? from : null} />;
 }

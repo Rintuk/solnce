@@ -66,6 +66,19 @@ export function writeDemoUsers(u: DemoUsers) {
     /* игнорируем */
   }
 }
+/**
+ * Демо: у каждого аккаунта свой постоянный id (по почте или Telegram),
+ * иначе разные люди в одном браузере видели бы объявления и брони друг друга.
+ * Аккаунт, который уже есть в списке (в том числе старый с id «demo»), сохраняет свой id.
+ */
+function demoIdFor(key: string): string {
+  const known = readDemoUsers()[key]?.id;
+  if (known) return known;
+  let h = 5381;
+  for (let i = 0; i < key.length; i++) h = ((h << 5) + h + key.charCodeAt(i)) >>> 0;
+  return `u-${h.toString(36)}`;
+}
+
 /** Демо-администратор: отдельный аккаунт, чтобы не трогать профили гостя и хозяина */
 const DEMO_ADMIN: Profile = {
   id: 'demo-admin',
@@ -152,7 +165,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             users[key] = { ...p, blocked: false, lastSeen: new Date().toISOString() };
             writeDemoUsers(users);
           }
-          setProfile({ ...p, blocked: users[key].blocked ?? false });
+          // решения администратора: блокировка и роль
+          setProfile({ ...p, blocked: users[key].blocked ?? false, role: users[key].role ?? p.role });
         }
       } catch {
         /* нет доступа к хранилищу */
@@ -189,7 +203,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [loadProfile]);
 
-  const saveDemo = (p: Profile | null) => {
+  const saveDemo = (input: Profile | null) => {
+    // блокировку берём из общего списка — иначе повторный вход снимал бы её
+    const reg = input ? readDemoUsers()[demoUserKey(input)] : undefined;
+    const p = input && reg ? { ...input, blocked: reg.blocked ?? false } : input;
     setProfile(p);
     try {
       if (p) localStorage.setItem(DEMO_KEY, JSON.stringify(p));
@@ -249,7 +266,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!sb) {
           const acc = readDemoAccounts()[mail];
           if (!acc || acc.hash !== (await sha256(password))) return { error: 'Неверная почта или пароль. Можно войти по коду из письма' };
-          saveDemo(acc.profile);
+          // роль и блокировку мог поменять администратор — берём из общего списка
+          const reg = readDemoUsers()[demoUserKey(acc.profile)];
+          saveDemo(reg ? { ...acc.profile, role: reg.role, full_name: reg.full_name, onboarded: reg.onboarded } : acc.profile);
           return {};
         }
         const { error } = await sb.auth.signInWithPassword({ email: mail, password });
@@ -275,15 +294,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       demoAdminSignIn: () => saveDemo({ ...DEMO_ADMIN }),
       demoSignIn: (provider, email) => {
-        // демо: если на эту почту уже задан пароль — это тот же аккаунт
+        // демо: тот же человек (почта или Telegram) — тот же аккаунт; общий список пользователей свежее,
+        // чем копия профиля у пароля (в нём изменения администратора)
         const existing = provider === 'email' && email ? readDemoAccounts()[email.trim().toLowerCase()] : undefined;
-        if (existing) return saveDemo({ ...existing.profile, blocked: readDemoUsers()[demoUserKey(existing.profile)]?.blocked ?? false });
+        const mail = provider === 'telegram' ? null : (email ?? 'demo@example.com').trim().toLowerCase();
+        const tg = provider === 'telegram' ? 'demo_user' : null;
+        const key = mail ?? `@${tg}`;
+        const known = readDemoUsers()[key];
+        // уже входил — тот же профиль (имя, роль, регистрация), только с актуальной блокировкой
+        if (known) return saveDemo({ ...known, blocked: known.blocked ?? false });
+        if (existing) return saveDemo(existing.profile);
         saveDemo({
-          id: 'demo',
+          id: demoIdFor(key),
           full_name: '',
           avatar_url: null,
-          email: provider === 'telegram' ? null : (email ?? 'demo@example.com').toLowerCase(),
-          telegram_username: provider === 'telegram' ? 'demo_user' : null,
+          email: mail,
+          telegram_username: tg,
           auth_provider: provider,
           role: 'guest',
           currency: 'KGS',

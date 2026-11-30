@@ -43,6 +43,10 @@ export function Calendar({
     setHint(null);
     const { checkIn, checkOut } = value;
     if (!checkIn || checkOut || iso <= checkIn) {
+      if (blocked.has(iso)) {
+        setHint('Эта ночь занята — выберите другую дату заезда.');
+        return;
+      }
       onChange({ checkIn: iso, checkOut: null });
       return;
     }
@@ -94,7 +98,9 @@ export function Calendar({
                   const iso = toISODate(cell);
                   const past = iso < todayIso;
                   const isBlocked = blocked.has(iso);
-                  const disabled = past || isBlocked;
+                  // утром занятого дня можно выехать: ночь перед ним свободна
+                  const asCheckOut = !!value.checkIn && !value.checkOut && iso > value.checkIn && rangeIsFree(property.id, value.checkIn, iso);
+                  const disabled = past || (isBlocked && !asCheckOut);
                   const edge = iso === value.checkIn || iso === value.checkOut;
                   const inRange = value.checkIn && value.checkOut && iso > value.checkIn && iso < value.checkOut;
                   return (

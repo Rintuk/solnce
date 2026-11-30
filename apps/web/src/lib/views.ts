@@ -1,0 +1,45 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+/**
+ * Просмотры объявлений для статистики хозяина: даты просмотров по объявлению.
+ * Демо: в этом браузере; после Supabase — таблица событий.
+ */
+const KEY = 'solnce-views-v1';
+type Views = Record<string, string[]>;
+
+function read(): Views {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    return v && typeof v === 'object' ? (v as Views) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Засчитать просмотр (не чаще раза в 30 минут на объявление в этой вкладке) */
+export function recordView(propertyId: string) {
+  try {
+    const mark = `solnce-viewed-${propertyId}`;
+    const last = Number(sessionStorage.getItem(mark) ?? 0);
+    if (Date.now() - last < 30 * 60 * 1000) return;
+    sessionStorage.setItem(mark, String(Date.now()));
+    const v = read();
+    v[propertyId] = [...(v[propertyId] ?? []), new Date().toISOString()].slice(-5000);
+    localStorage.setItem(KEY, JSON.stringify(v));
+  } catch {
+    /* хранилище недоступно — просмотр не считаем */
+  }
+}
+
+export function useViews(): Views {
+  const [v, setV] = useState<Views>({});
+  useEffect(() => {
+    setV(read());
+    const on = (e: StorageEvent) => e.key === KEY && setV(read());
+    window.addEventListener('storage', on);
+    return () => window.removeEventListener('storage', on);
+  }, []);
+  return v;
+}

@@ -18,9 +18,16 @@ export function stripBase(path: string): string {
 
 const q = (v: string) => encodeURIComponent(v);
 
+/** Настоящая дата ГГГГ-ММ-ДД (2027-02-31 — нет) */
+export function isRealDate(v: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(Date.UTC(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8, 10)));
+  return d.toISOString().slice(0, 10) === v;
+}
+
 export const routes = {
   /** Страница объявления */
-  property: (id: string) => `/property?id=${q(id)}`,
+  property: (id: string, extra = '') => `/property?id=${q(id)}${extra ? `&${extra}` : ''}`,
   /** Запрос на бронь; extra — даты и гости (уже собранная строка параметров) */
   booking: (id: string, extra = '') => `/booking?id=${q(id)}${extra ? `&${extra}` : ''}`,
   /** Чат; from — объявление, с которого пришли (кнопка «назад») */

@@ -3,8 +3,9 @@
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { BookingFlow } from './BookingFlow';
+import { isRealDate } from '@/lib/routes';
 
-const isDate = (v: string | null) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const isDate = (v: string | null): v is string => !!v && isRealDate(v);
 
 /** Запрос на бронь: /booking?id=…&checkIn=…&checkOut=…&adults=… */
 export default function BookingPage() {

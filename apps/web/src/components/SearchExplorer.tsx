@@ -17,6 +17,13 @@ export function SearchExplorer() {
   const all = getProperties();
   const [filters, setFilters] = useState<SearchFilters>({});
   const { ads } = useAds();
+  // даты и гости из поиска передаём в объявление
+  const linkQuery = [
+    filters.checkIn && filters.checkOut ? `checkIn=${filters.checkIn}&checkOut=${filters.checkOut}` : '',
+    filters.guests ? `guests=${filters.guests}` : '',
+  ]
+    .filter(Boolean)
+    .join('&');
   const [view, setView] = useState<'list' | 'map'>('list');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -115,7 +122,7 @@ export function SearchExplorer() {
       ) : view === 'list' ? (
         <div className="grid gap-5 pb-16 pt-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((p) => (
-            <PropertyCard key={p.id} property={p} />
+            <PropertyCard key={p.id} property={p} linkQuery={linkQuery} />
           ))}
         </div>
       ) : (
@@ -123,7 +130,7 @@ export function SearchExplorer() {
           <div className="order-2 grid content-start gap-5 sm:grid-cols-2 lg:order-1">
             {items.map((p) => (
               <div key={p.id} onMouseEnter={() => setSelected(p.id)}>
-                <PropertyCard property={p} compact />
+                <PropertyCard property={p} compact linkQuery={linkQuery} />
               </div>
             ))}
           </div>

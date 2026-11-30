@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import type { BookingStatus } from '@solnce/types';
-import { conversationIdForProperty, formatPrice, getProperty } from '@solnce/api-client';
+import { formatPrice, getProperty } from '@solnce/api-client';
+import { chatId } from '@/lib/chats';
 import { Icon, type IconName } from '@/components/Icon';
 import { routes } from '@/lib/routes';
 
@@ -12,6 +13,8 @@ export interface RequestView {
   /** true — запрос гостя из приложения, false — тестовый */
   live: boolean;
   propertyId: string;
+  /** id гостя — для чата с ним */
+  guestId?: string;
   guestName: string;
   dates: string;
   guests: string;
@@ -24,8 +27,8 @@ export interface RequestView {
 /** Карточка запроса: хозяин подтверждает бронь после договорённости или отменяет */
 export function RequestCard({ r, onConfirm, onCancel }: { r: RequestView; onConfirm: () => void; onCancel: () => void }) {
   const [asking, setAsking] = useState(false);
-  const p = getProperty(r.propertyId)!;
-  const chatHref = routes.chat(conversationIdForProperty(r.propertyId));
+  const p = getProperty(r.propertyId);
+  const chatHref = r.guestId ? routes.chat(chatId(r.propertyId, r.guestId)) : '/messages';
 
   return (
     <li className={`rounded-btn border p-4 ${r.status === 'pending' ? 'border-teal/40 bg-teal-soft/40' : 'border-line'}`}>
@@ -35,7 +38,7 @@ export function RequestCard({ r, onConfirm, onCancel }: { r: RequestView; onConf
             {r.guestName}
             {r.live && <span className="ml-2 rounded-full bg-coral-soft px-2 py-0.5 text-xs font-semibold text-coral-text">новый</span>}
           </p>
-          <p className="text-sm text-muted">{p.title}</p>
+          <p className="text-sm text-muted">{p?.title ?? 'Объявление снято'}</p>
         </div>
         <p className="font-bold">≈ {formatPrice(r.total)}</p>
       </div>
