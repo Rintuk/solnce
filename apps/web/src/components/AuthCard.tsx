@@ -1,5 +1,4 @@
 import Image from 'next/image';
-import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { LogoMark } from '@/components/Logo';
@@ -15,7 +14,6 @@ export function AuthCard({
   subtitle,
   error,
   onBack,
-  homeHref = '/',
   children,
 }: {
   /** Без заголовка — на главном экране входа (и так понятно) */
@@ -23,7 +21,6 @@ export function AuthCard({
   subtitle?: ReactNode;
   error?: string | null;
   onBack?: () => void;
-  homeHref?: string;
   children: ReactNode;
 }) {
   return (
@@ -53,10 +50,7 @@ export function AuthCard({
           )}
         </div>
 
-        <Link
-          href={homeHref}
-          aria-label={`${BRAND.name} — на главную`}
-          className="-mt-6 flex flex-col items-center self-center text-center short:-mt-8"
+        <div className="-mt-6 flex flex-col items-center self-center text-center short:-mt-8"
         >
           <span className="short:hidden">
             <LogoMark size={128} />
@@ -70,7 +64,7 @@ export function AuthCard({
           <span className="mt-2.5 text-sm font-bold tracking-[0.25em] text-teal-text short:text-xs">
             {BRAND.tagline}
           </span>
-        </Link>
+        </div>
 
         {/* на телефоне блок входа прижат к низу экрана, на компьютере — под логотипом */}
         <div className="mt-auto pt-6 md:mt-10 md:pt-0">
