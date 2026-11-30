@@ -63,7 +63,16 @@ Deno.serve(async (req) => {
 
   const botToken = Deno.env.get('TELEGRAM_BOT_TOKEN');
   const url = Deno.env.get('SUPABASE_URL');
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  // старый ключ service_role или новый секретный ключ (sb_secret_…) — Supabase подставляет сам
+  let serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!serviceKey) {
+    try {
+      const keys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}');
+      serviceKey = keys.default ?? Object.values(keys)[0];
+    } catch {
+      /* нет новых ключей */
+    }
+  }
   if (!botToken || !url || !serviceKey) return new Response(JSON.stringify({ error: 'Вход через Telegram ещё не настроен' }), { status: 503, headers });
 
   let body: Record<string, unknown>;
