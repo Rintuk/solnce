@@ -8,10 +8,11 @@ import { KGS_PER_USD, formatNumber } from '@solnce/api-client';
 import { Icon, type IconName } from '@/components/Icon';
 import { InstallApp } from '@/components/InstallApp';
 import { useApp } from '@/lib/store';
-import { initialsOf, useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth';
 import { PasswordField, passwordProblems } from '@/components/PasswordField';
 import { PushCard } from '@/components/PushCard';
 import { DemandNotifyToggle } from '@/components/host/DemandNotifyToggle';
+import { AvatarPicker, DeleteAccount, ProfileDetails, SecuritySection } from '@/components/profile/ProfileSections';
 
 const CURRENCIES: { id: Currency; label: string }[] = [
   { id: 'KGS', label: 'Сом' },
@@ -40,14 +41,7 @@ export default function ProfilePage() {
         <div className="h-16 animate-pulse rounded-card bg-white/60" aria-label="Загружаем профиль" />
       ) : signedIn ? (
         <div className="flex items-center gap-4">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sand font-display text-2xl font-bold">
-            {profile?.avatar_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-            ) : (
-              initialsOf(profile?.full_name, '☺')
-            )}
-          </span>
+          <AvatarPicker />
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-3xl font-bold">Привет{profile?.full_name ? `, ${profile.full_name.split(' ')[0]}` : ''}!</h1>
             <p className="truncate text-sm text-muted">
@@ -71,6 +65,8 @@ export default function ProfilePage() {
           </Link>
         </div>
       )}
+
+      {signedIn && profile && <ProfileDetails key={profile.id} />}
 
       <section aria-labelledby="currency-title" className="mt-6 rounded-card bg-white p-5 shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -99,6 +95,7 @@ export default function ProfilePage() {
       </section>
 
       {signedIn && profile?.auth_provider === 'email' && <PasswordSection email={profile.email ?? ''} />}
+      {signedIn && <SecuritySection />}
 
       {signedIn && (
         <div className="mt-6 space-y-3">
@@ -128,6 +125,7 @@ export default function ProfilePage() {
           Выйти из аккаунта
         </button>
       )}
+      {signedIn && <DeleteAccount />}
       {!configured && <p className="mt-3 text-center text-xs text-muted">Демо-режим: вход имитируется в этом браузере</p>}
     </div>
   );
@@ -158,7 +156,7 @@ function PasswordSection({ email }: { email: string }) {
           <h2 id="pw-title" className="font-semibold">
             Пароль для входа
           </h2>
-          <p className="text-xs text-muted">{hasPassword ? 'Задан. Входите по почте и паролю или по коду из письма' : 'Не задан — вы входите по коду из письма'}</p>
+          <p className="text-xs text-muted">{hasPassword ? 'Сменить пароль для входа по почте. Забыли — восстановите через «Забыли пароль?» на странице входа' : 'Задайте пароль, чтобы входить по почте и паролю'}</p>
         </div>
         {!open && (
           <button type="button" onClick={() => setOpen(true)} className="h-10 rounded-full border border-line px-4 text-sm font-semibold hover:border-ink">

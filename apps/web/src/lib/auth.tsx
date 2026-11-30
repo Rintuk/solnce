@@ -23,6 +23,9 @@ export interface Profile {
   travel_style: 'beach' | 'mountains' | 'city' | null;
   /** Хозяину: уведомлять о новом «Спросе рядом» (миграция 015) */
   notify_demand?: boolean;
+  /** Телефон и «о себе» (миграция 016) — видит только сам пользователь */
+  phone?: string | null;
+  about?: string | null;
 }
 
 interface AuthState {
@@ -33,8 +36,12 @@ interface AuthState {
   profile: Profile | null;
   signedIn: boolean;
   /** Сохранить изменения профиля (имя, роль, валюта, регистрация завершена) */
-  updateProfile: (patch: Partial<Pick<Profile, 'full_name' | 'role' | 'currency' | 'onboarded' | 'travel_style' | 'notify_demand'>>) => Promise<{ error?: string }>;
+  updateProfile: (patch: Partial<Pick<Profile, 'full_name' | 'role' | 'currency' | 'onboarded' | 'travel_style' | 'notify_demand' | 'avatar_url' | 'phone' | 'about'>>) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
+  /** Выйти на всех устройствах */
+  signOutEverywhere: () => Promise<void>;
+  /** Удалить аккаунт навсегда (со всеми объявлениями, бронями и сообщениями) */
+  deleteAccount: () => Promise<{ error?: string }>;
   /** Задан ли пароль (у входа по почте пароль необязателен — можно входить по коду) */
   hasPassword: boolean;
   /** Вход по почте и паролю */
@@ -273,6 +280,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (sb) await sb.auth.signOut();
         saveDemo(null);
         setUser(null);
+      },
+      signOutEverywhere: async () => {
+        const sb = getSupabaseBrowser();
+        if (sb) await sb.auth.signOut({ scope: 'global' });
+        saveDemo(null);
+        setUser(null);
+      },
+      deleteAccount: async () => {
+        const sb = getSupabaseBrowser();
+        if (!sb) {
+          // демо: убираем аккаунт из списка этого браузера
+          if (profile) {
+            const users = readDemoUsers();
+            delete users[demoUserKey(profile)];
+            writeDemoUsers(users);
+          }
+          saveDemo(null);
+          return {};
+        }
+        if (!user) return { error: 'Нужно войти' };
+        // свои фото в хранилище (аватар, фото объявлений) — убираем, пока ещё есть доступ
+        for (const bucket of ['avatars', 'listing-photos']) {
+          try {
+            const { data } = await sb.storage.from(bucket).list(user.id, { limit: 1000 });
+            const paths = (data ?? []).map((f) => `${user.id}/${f.name}`);
+            if (paths.length) await sb.storage.from(bucket).remove(paths);
+          } catch {
+            /* не мешает удалению аккаунта */
+          }
+        }
+        const { error } = await sb.rpc('delete_my_account');
+        if (error) return { error: error.message.includes('администратор') ? error.message : 'Не удалось удалить аккаунт. Попробуйте ещё раз' };
+        await sb.auth.signOut().catch(() => undefined);
+        setUser(null);
+        setProfile(null);
+        return {};
       },
       hasPassword,
       signInWithPassword: async (email, password) => {
