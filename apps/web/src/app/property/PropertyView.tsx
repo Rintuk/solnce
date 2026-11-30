@@ -123,7 +123,7 @@ function PropertyContent({ id, mine, search }: { id: string; mine: boolean; sear
   const perf = { views: views[p.id]?.length ?? 0, requests: bookings.filter((b) => b.propertyId === p.id).length };
   // просмотр засчитываем только от гостей, не от хозяина и администратора
   useEffect(() => {
-    if (!isHost) recordView(p.id);
+    if (!isHost && !isShowcase(p.id)) recordView(p.id);
   }, [p.id, isHost]);
   const status = getLocalListing(p.id)?.status;
   // Чат с хозяином именно этого объявления; ?from= возвращает назад к нему

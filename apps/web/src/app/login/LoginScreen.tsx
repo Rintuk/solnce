@@ -139,7 +139,11 @@ export function LoginScreen() {
     const sb = getSupabaseBrowser();
     if (sb) {
       setBusy('send');
-      const { error: e } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+      // в письме — код и/или ссылка (зависит от шаблона письма); ссылка вернёт на этот же сайт
+      const { error: e } = await sb.auth.signInWithOtp({
+        email: email.trim(),
+        options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}${BASE_PATH}/auth/callback/?next=${encodeURIComponent(next)}` },
+      });
       setBusy(null);
       if (e) return setError(e.status === 429 ? 'Слишком много попыток. Давай подождём минутку' : 'Не получилось отправить код. Проверь адрес почты');
     }
@@ -324,7 +328,7 @@ export function LoginScreen() {
       {step === 'code' && (
         <div>
           <p className="text-center text-sm text-ink/80">
-            Код отправлен на <b className="text-ink">{email.trim()}</b>. Нет письма — загляни в «Спам».
+            Письмо отправлено на <b className="text-ink">{email.trim()}</b>. Введи код из письма или нажми в нём ссылку на этом же устройстве. Нет письма — загляни в «Спам».
           </p>
           <div className="mt-4 flex justify-center gap-2" aria-busy={busy === 'verify'}>
             {code.map((d, i) => (
