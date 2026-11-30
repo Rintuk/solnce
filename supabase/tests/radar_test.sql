@@ -9,6 +9,8 @@ declare
   d1 date := current_date + 10;
   d2 date := current_date + 13;
   bid uuid;
+  imgs text[];
+  descr text := 'Тестовое объявление для проверки радара: дом у озера, рядом пляж и магазин.';
   res text;
 begin
   delete from auth.users where id in (g, g2, h);
@@ -17,25 +19,26 @@ begin
   from (values (g, 'radar-g@solnce.test', 'Гость Радар'), (g2, 'radar-g2@solnce.test', 'Гость Два'), (h, 'radar-h@solnce.test', 'Хозяин Тест')) as u(id, email, name);
   update public.profiles set onboarded = true where id in (g, g2, h);
   update public.profiles set role = 'host' where id = h;
+  imgs := array[h::text || '/1.jpg', h::text || '/2.jpg', h::text || '/3.jpg'];
 
   -- радар гостя: Бостери, 2 гостя, до 6000 сом, даты d1–d2
   insert into public.radars (user_id, title, filters)
   values (g, 'Бостери', jsonb_build_object('query', 'бостери', 'guests', 2, 'priceMax', 6000, 'checkIn', d1, 'checkOut', d2));
 
   -- 1) опубликовано, но дорого → радар молчит; потом цена снизилась → «цена снизилась»
-  insert into public.listings (id, owner_id, status, host_name, title, settlement, price_per_night, guests_max, type)
-  values ('rt-l1', h, 'published', 'Хозяин Тест', 'Дом у озера', 'Бостери', 7000, 4, 'house');
+  insert into public.listings (id, owner_id, status, host_name, title, settlement, price_per_night, guests_max, type, scene, description, images)
+  values ('rt-l1', h, 'published', 'Хозяин Тест', 'Дом у озера Тест', 'Бостери', 7000, 4, 'house', 'beach', descr, imgs);
   update public.listings set price_per_night = 5500 where id = 'rt-l1';
 
   -- 2) даты были заняты → освободились → «освободились даты»
-  insert into public.listings (id, owner_id, status, host_name, title, settlement, price_per_night, guests_max, type, blocked_dates)
-  values ('rt-l2', h, 'published', 'Хозяин Тест', 'Коттедж', 'Бостери', 5000, 4, 'house', array[d1 + 1]);
+  insert into public.listings (id, owner_id, status, host_name, title, settlement, price_per_night, guests_max, type, blocked_dates, scene, description, images)
+  values ('rt-l2', h, 'published', 'Хозяин Тест', 'Коттедж у пляжа Тест', 'Бостери', 5000, 4, 'house', array[d1 + 1], 'beach', descr, imgs);
   update public.listings set blocked_dates = '{}' where id = 'rt-l2';
 
   -- 3) черновик → опубликован → «новое жильё»; не подходит по городу → молчит
-  insert into public.listings (id, owner_id, status, host_name, title, settlement, price_per_night, guests_max, type)
-  values ('rt-l3', h, 'draft', 'Хозяин Тест', 'Юрта', 'Бостери', 4000, 3, 'yurt'),
-         ('rt-l4', h, 'draft', 'Хозяин Тест', 'Квартира', 'Каракол', 3000, 3, 'apartment');
+  insert into public.listings (id, owner_id, status, host_name, title, settlement, price_per_night, guests_max, type, scene, description, images)
+  values ('rt-l3', h, 'draft', 'Хозяин Тест', 'Юрта в Бостери Тест', 'Бостери', 4000, 3, 'yurt', 'beach', descr, imgs),
+         ('rt-l4', h, 'draft', 'Хозяин Тест', 'Квартира в Караколе Тест', 'Каракол', 3000, 3, 'apartment', 'city', descr, imgs);
   update public.listings set status = 'published' where id in ('rt-l3', 'rt-l4');
 
   -- 4) бронь гостя 2 на эти даты: запрос → хозяину; подтвердили → гостю 2; отменили → гостю 2 и радару
