@@ -11,8 +11,8 @@ import { safeNext } from '@/lib/supabase/config';
 import type { TravelStyle } from './steps';
 
 /**
- * Знакомство с Капи после первого входа — шаги 3–6:
- * имя → гость или хозяин → где отдыхать (Капи переодевается) → готово.
+ * Знакомство с Капи после регистрации (на странице входа Капи нет):
+ * Капи представляется и спрашивает имя → гость или хозяин → где отдыхать (Капи переодевается) → готово.
  */
 type Step = 'name' | 'role' | 'style' | 'password' | 'done';
 type Role = 'guest' | 'host';
@@ -84,7 +84,7 @@ export function WelcomeScreen() {
   const isHost = role === 'host';
 
   const scene: Record<Step, { pose: KapiPose; say: ReactNode }> = {
-    name: { pose: 'deal', say: 'Отлично, вход выполнен! Как тебя зовут?' },
+    name: { pose: 'welcome', say: 'Привет, я Капи! Помогу найти или сдать жильё у моря. Как тебя зовут?' },
     role: {
       pose: role === 'host' ? 'host' : role === 'guest' ? 'search' : 'map',
       say: `Приятно познакомиться, ${firstName}! Ты ищешь жильё или сдаёшь своё?`,
@@ -105,7 +105,7 @@ export function WelcomeScreen() {
   const { pose, say } = error ? { pose: 'empty' as KapiPose, say: error } : scene[step];
 
   return (
-    <KapiStage pose={pose} say={say} step={idx + 3} total={ORDER.length + 2} onBack={back}>
+    <KapiStage pose={pose} say={say} step={idx + 1} total={ORDER.length} onBack={back}>
       {step === 'name' && (
         <form
           onSubmit={(e) => {
