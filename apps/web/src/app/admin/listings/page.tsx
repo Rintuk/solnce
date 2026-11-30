@@ -13,6 +13,7 @@ import { STATUS_LABEL } from '@/lib/listings';
 import { useApp } from '@/lib/store';
 import { closeReports, reasonLabel, useReports, type Report } from '@/lib/reports';
 import { routes } from '@/lib/routes';
+import { isShowcase } from '@/lib/db';
 
 const FILTERS = [
   { id: 'all', label: 'Все' },
@@ -155,7 +156,9 @@ function Row({
       )}
       {r.status === 'blocked' && r.listing?.moderation?.reason && <p className="mt-2 rounded-btn bg-coral-soft px-3 py-2 text-sm">Причина: {r.listing.moderation.reason}</p>}
 
-      {mode === 'block' ? (
+      {isShowcase(r.id) ? (
+        <p className="mt-3 text-sm text-muted">Пример из витрины — модерация не нужна.</p>
+      ) : mode === 'block' ? (
         <div className="mt-3 space-y-2 rounded-btn bg-cream p-3">
           <p className="text-sm font-semibold">Почему снимаем? Хозяин увидит причину</p>
           <div className="flex flex-wrap gap-1.5">

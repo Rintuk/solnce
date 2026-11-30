@@ -30,6 +30,7 @@ import { useAuth, useRole } from '@/lib/auth';
 import { Kapi } from '@/components/kapi/Kapi';
 import { routes } from '@/lib/routes';
 import { chatId } from '@/lib/chats';
+import { isShowcase } from '@/lib/db';
 
 const FLEX = [0, 1, 3, 7];
 
@@ -86,6 +87,7 @@ function BookingForm({
   const [agree, setAgree] = useState(true);
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const chatHref = profile?.id ? routes.chat(chatId(p.id, profile.id), p.id) : `/login?next=${encodeURIComponent(routes.property(p.id))}`;
 
   const q = useMemo(
@@ -115,8 +117,8 @@ function BookingForm({
       return router.push(`/login?next=${encodeURIComponent(routes.booking(p.id, String(back)))}`);
     }
     setSending(true);
-    setTimeout(() => {
-      addBooking({
+    setSendError(null);
+    void addBooking({
         id: `b-${Date.now()}`,
         propertyId: p.id,
         checkIn: range.checkIn!,
@@ -129,12 +131,28 @@ function BookingForm({
         createdAt: new Date().toISOString(),
         message: message.trim() || undefined,
         flexDays: flex || undefined,
+      }).then(({ error }) => {
+        setSending(false);
+        // база перепроверяет даты, гостей и занятость — её ответ показываем как есть
+        if (error) return setSendError(error.includes('заняты') || error.includes('прошла') || error.includes('гостей') || error.includes('короткое') ? error : 'Не удалось отправить запрос. Попробуйте ещё раз');
+        setDone(true);
+        window.scrollTo({ top: 0 });
       });
-      setSending(false);
-      setDone(true);
-      window.scrollTo({ top: 0 });
-    }, 600);
   };
+
+  // Примеры из витрины не бронируются
+  if (isShowcase(p.id)) {
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center px-5 py-14 text-center">
+        <Kapi pose="happy" height={150} />
+        <h1 className="mt-4 font-display text-3xl font-bold">Это пример объявления</h1>
+        <p className="mt-2 text-muted">Бронировать можно настоящие объявления хозяев.</p>
+        <Link href="/" className="btn-3d mt-6 flex h-12 items-center rounded-btn bg-coral px-6 font-semibold text-white">
+          Смотреть жильё
+        </Link>
+      </div>
+    );
+  }
 
   // Хозяева не бронируют (роль выбирается при регистрации)
   if (isHost) {
@@ -291,6 +309,11 @@ function BookingForm({
               Согласен с правилами дома и условиями сервиса
             </label>
 
+            {sendError && (
+              <p role="alert" className="mt-3 rounded-btn bg-coral-soft px-3 py-2 text-sm font-semibold text-coral-text">
+                {sendError}
+              </p>
+            )}
             {(pastDates || busy || tooMany) && (
               <p className="mt-3 rounded-btn bg-coral-soft px-3 py-2 text-sm font-semibold text-coral-text">
                 {pastDates ? 'Дата заезда уже прошла — выберите новые даты.' : busy ? 'На эти даты жильё занято — выберите другие.' : `Объект вмещает до ${p.guestsMax} гостей.`}

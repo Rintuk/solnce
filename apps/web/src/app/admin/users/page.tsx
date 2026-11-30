@@ -1,9 +1,10 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
-import { initialsOf, readDemoUsers, useAuth, writeDemoUsers, demoUserKey, type DemoUsers, type Profile } from '@/lib/auth';
+import { initialsOf, type Profile } from '@/lib/auth';
+import { useUsers } from '@/lib/useUsers';
 
 const FILTERS = [
   { id: 'all', label: 'Все' },
@@ -28,12 +29,10 @@ export default function AdminUsersPage() {
 function AdminUsers() {
   const params = useSearchParams();
   const router = useRouter();
-  const { profile } = useAuth();
   const f = params.get('f') ?? 'all';
   const [q, setQ] = useState('');
-  const [users, setUsers] = useState<DemoUsers>({});
+  const { users, me, patch } = useUsers();
   const [confirm, setConfirm] = useState<string | null>(null);
-  useEffect(() => setUsers(readDemoUsers()), []);
 
   const list = useMemo(
     () =>
@@ -47,26 +46,18 @@ function AdminUsers() {
     const s = q.trim().toLowerCase();
     return !s || `${u.full_name} ${u.email ?? ''} ${u.telegram_username ?? ''}`.toLowerCase().includes(s);
   });
-  const me = profile ? demoUserKey(profile) : '';
 
   const admins = list.filter(({ u }) => u.role === 'admin' && !u.blocked).length;
   /** Назначить или снять администратора (себя — нельзя; последнего администратора — нельзя) */
   const setAdmin = (key: string, on: boolean) => {
-    const next = { ...readDemoUsers() };
-    const u = next[key];
+    const u = users[key];
     if (!u || key === me || (!on && admins <= 1)) return;
     // снятый администратор становится гостем; прежнюю роль хозяина восстановить нельзя автоматически
-    next[key] = { ...u, role: on ? 'admin' : 'guest' };
-    writeDemoUsers(next);
-    setUsers(next);
+    void patch(key, { role: on ? 'admin' : 'guest' });
   };
 
   const setBlocked = (key: string, blocked: boolean) => {
-    const next = { ...readDemoUsers() };
-    if (!next[key]) return;
-    next[key] = { ...next[key], blocked };
-    writeDemoUsers(next);
-    setUsers(next);
+    void patch(key, { blocked });
     setConfirm(null);
   };
 

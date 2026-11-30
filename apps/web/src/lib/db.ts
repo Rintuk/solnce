@@ -1,0 +1,277 @@
+'use client';
+
+/**
+ * Работа с базой Supabase (боевая версия). Включается, когда заданы
+ * NEXT_PUBLIC_SUPABASE_URL и NEXT_PUBLIC_SUPABASE_ANON_KEY; без них сайт — демо в браузере.
+ * Права проверяет сама база (RLS, supabase/migrations) — здесь только запросы и перевод полей.
+ */
+import type { Booking, BookingStatus, HostListing } from '@solnce/types';
+import { getSupabaseBrowser } from './supabase/client';
+import { SUPABASE_URL } from './supabase/config';
+import { newDraft, normalize } from './listings';
+import { baseProperties, getLocalListing } from '@solnce/api-client';
+
+export const sb = () => getSupabaseBrowser();
+export const dbOn = () => !!getSupabaseBrowser();
+
+type Row = Record<string, unknown>;
+const arr = <T,>(v: unknown, d: T[] = []): T[] => (Array.isArray(v) ? (v as T[]) : d);
+const num = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+const str = (v: unknown, d = '') => (typeof v === 'string' ? v : d);
+
+/* ---------- Объявления ---------- */
+
+/** Пример из витрины: в боевой версии его можно смотреть, но не бронировать и не писать хозяину */
+export function isShowcase(id: string): boolean {
+  return dbOn() && !getLocalListing(id) && baseProperties().some((p) => p.id === id);
+}
+
+/** Строка таблицы listings (или витрины listings_public) → объявление */
+export function rowToListing(r: Row): HostListing {
+  const base = newDraft(str(r.owner_id), str(r.host_name));
+  const l: HostListing = {
+    ...base,
+    id: str(r.id),
+    status: (str(r.status) || 'published') as HostListing['status'],
+    moderation: (r.moderation as HostListing['moderation']) ?? undefined,
+    ownerId: str(r.owner_id),
+    hostName: str(r.host_name),
+    hostId: `u-${str(r.owner_id) || str(r.id)}`,
+    type: (str(r.type) || 'house') as HostListing['type'],
+    scene: (r.scene as HostListing['scene']) ?? null,
+    settlement: str(r.settlement),
+    region: (r.region as string) ?? undefined,
+    resort: (r.resort as string) ?? undefined,
+    area: (r.area as HostListing['area']) ?? undefined,
+    location: { lat: num(r.lat, base.location.lat), lng: num(r.lng, base.location.lng) },
+    beachDistanceM: num(r.beach_distance_m, 500),
+    address: str(r.address),
+    images: arr<string>(r.images),
+    title: str(r.title),
+    description: str(r.description),
+    guestsMax: num(r.guests_max, 2),
+    bedrooms: num(r.bedrooms, 1),
+    beds: num(r.beds, 1),
+    baths: num(r.baths, 1),
+    areaM2: num(r.area_m2),
+    amenities: arr(r.amenities),
+    experiences: arr(r.experiences),
+    experiencePrices: (r.experience_prices as HostListing['experiencePrices']) ?? {},
+    customAmenities: arr(r.custom_amenities),
+    customExperiences: arr(r.custom_experiences),
+    rules: arr(r.rules),
+    customRules: arr(r.custom_rules),
+    customFees: arr(r.custom_fees),
+    pricePerNight: num(r.price_per_night),
+    cleaningFee: num(r.cleaning_fee),
+    weekendPrice: typeof r.weekend_price === 'number' ? r.weekend_price : undefined,
+    seasonalPrices: arr(r.seasonal_prices),
+    minNights: num(r.min_nights, 1),
+    freeCancellation: r.free_cancellation !== false,
+    blockedDates: arr<string>(r.blocked_dates),
+    createdAt: str(r.created_at, base.createdAt),
+    updatedAt: str(r.updated_at, base.updatedAt),
+  };
+  return normalize(l);
+}
+
+/** Объявление → строка для сохранения (только свои поля таблицы) */
+export function listingToRow(l: HostListing): Row {
+  return {
+    id: l.id,
+    owner_id: l.ownerId,
+    status: l.status,
+    host_name: (l.hostName || '').slice(0, 80),
+    type: l.type,
+    scene: l.scene,
+    settlement: l.settlement,
+    region: l.region ?? null,
+    resort: l.resort?.trim() || null,
+    area: l.area ?? null,
+    lat: l.location?.lat ?? null,
+    lng: l.location?.lng ?? null,
+    beach_distance_m: l.beachDistanceM,
+    address: l.address,
+    images: l.images ?? [],
+    title: l.title,
+    description: l.description,
+    guests_max: l.guestsMax,
+    bedrooms: l.bedrooms,
+    beds: l.beds,
+    baths: l.baths,
+    area_m2: l.areaM2,
+    amenities: l.amenities,
+    experiences: l.experiences,
+    experience_prices: l.experiencePrices ?? {},
+    custom_amenities: l.customAmenities ?? [],
+    custom_experiences: l.customExperiences ?? [],
+    rules: l.rules ?? [],
+    custom_rules: l.customRules ?? [],
+    custom_fees: l.customFees ?? [],
+    price_per_night: l.pricePerNight,
+    cleaning_fee: l.cleaningFee,
+    weekend_price: l.weekendPrice || null,
+    seasonal_prices: l.seasonalPrices ?? [],
+    min_nights: l.minNights ?? 1,
+    free_cancellation: l.freeCancellation,
+    blocked_dates: l.blockedDates,
+    moderation: l.moderation ?? null,
+  };
+}
+
+/** Видимые объявления: витрина для всех + свои (хозяин) или все (администратор) */
+export async function fetchListings(uid: string | null, role: string | undefined): Promise<HostListing[]> {
+  const c = sb();
+  if (!c) return [];
+  const [pub, own] = await Promise.all([
+    c.from('listings_public').select('*'),
+    uid && (role === 'host' || role === 'admin') ? (role === 'admin' ? c.from('listings').select('*') : c.from('listings').select('*').eq('owner_id', uid)) : Promise.resolve({ data: [] as Row[], error: null }),
+  ]);
+  if (pub.error) console.warn('[db] listings_public:', pub.error.message);
+  if (own.error) console.warn('[db] listings:', own.error.message);
+  const map = new Map<string, HostListing>();
+  for (const r of (pub.data ?? []) as Row[]) map.set(str(r.id), rowToListing({ ...r, status: 'published' }));
+  // полные строки (свои/все для админа) важнее витрины: в них статус, адрес, модерация
+  for (const r of (own.data ?? []) as Row[]) map.set(str(r.id), rowToListing(r));
+  return [...map.values()].filter((l) => l.status !== 'deleted' || l.ownerId === uid);
+}
+
+export async function saveListingDb(l: HostListing): Promise<string | null> {
+  const c = sb();
+  if (!c) return null;
+  const { error } = await c.from('listings').upsert(listingToRow(l));
+  if (error) {
+    console.warn('[db] сохранение объявления:', error.message);
+    return error.message;
+  }
+  return null;
+}
+
+/* ---------- Фото (Storage) ---------- */
+
+const PHOTO_BUCKET = 'listing-photos';
+const publicPrefix = (bucket: string) => `${SUPABASE_URL}/storage/v1/object/public/${bucket}/`;
+
+/** Загрузить фото в папку пользователя, вернуть публичный адрес */
+export async function uploadImage(blob: Blob, bucket: 'listing-photos' | 'ads' = PHOTO_BUCKET): Promise<string> {
+  const c = sb();
+  if (!c) throw new Error('База не подключена');
+  const { data: u } = await c.auth.getUser();
+  if (!u.user) throw new Error('Нужно войти');
+  const path = `${bucket === 'ads' ? 'ads' : u.user.id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const { error } = await c.storage.from(bucket).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+  if (error) throw new Error(error.message);
+  return publicPrefix(bucket) + path;
+}
+
+export async function removeImage(url: string): Promise<void> {
+  const c = sb();
+  if (!c) return;
+  for (const bucket of [PHOTO_BUCKET, 'ads']) {
+    const p = publicPrefix(bucket);
+    if (url.startsWith(p)) {
+      await c.storage.from(bucket).remove([url.slice(p.length)]);
+      return;
+    }
+  }
+}
+
+/* ---------- Брони ---------- */
+
+function rowToBooking(r: Row): Booking {
+  return {
+    id: str(r.id),
+    propertyId: str(r.listing_id),
+    checkIn: str(r.check_in),
+    checkOut: str(r.check_out),
+    guests: (r.guests as Booking['guests']) ?? { adults: 1, children: 0, pets: 0 },
+    total: num(r.total),
+    status: (str(r.status) || 'pending') as BookingStatus,
+    guestName: str(r.guest_name),
+    message: (r.message as string) ?? undefined,
+    flexDays: (r.flex_days as number) ?? undefined,
+    guestId: str(r.guest_id),
+    createdAt: str(r.created_at),
+  };
+}
+
+export async function fetchBookings(): Promise<Booking[]> {
+  const c = sb();
+  if (!c) return [];
+  const { data, error } = await c.from('bookings').select('*').order('created_at', { ascending: false });
+  if (error) console.warn('[db] bookings:', error.message);
+  return ((data ?? []) as Row[]).map(rowToBooking);
+}
+
+export async function insertBooking(b: Booking): Promise<{ booking?: Booking; error?: string }> {
+  const c = sb();
+  if (!c) return { error: 'База не подключена' };
+  const { data, error } = await c
+    .from('bookings')
+    .insert({
+      listing_id: b.propertyId,
+      guest_name: (b.guestName ?? '').slice(0, 80),
+      check_in: b.checkIn,
+      check_out: b.checkOut,
+      guests: b.guests,
+      total: Math.round(b.total),
+      message: b.message ?? null,
+      flex_days: b.flexDays ?? null,
+    })
+    .select('*')
+    .single();
+  if (error) return { error: error.message };
+  return { booking: rowToBooking(data as Row) };
+}
+
+export async function updateBookingDb(id: string, status: BookingStatus): Promise<string | null> {
+  const c = sb();
+  if (!c) return null;
+  const { error } = await c.from('bookings').update({ status }).eq('id', id);
+  return error?.message ?? null;
+}
+
+/* ---------- Избранное ---------- */
+
+export async function fetchFavorites(): Promise<string[]> {
+  const c = sb();
+  if (!c) return [];
+  const { data } = await c.from('favorites').select('listing_id');
+  return ((data ?? []) as Row[]).map((r) => str(r.listing_id));
+}
+
+export async function setFavoriteDb(listingId: string, on: boolean): Promise<void> {
+  const c = sb();
+  if (!c) return;
+  if (on) await c.from('favorites').upsert({ listing_id: listingId });
+  else await c.from('favorites').delete().eq('listing_id', listingId);
+}
+
+/* ---------- Просмотры ---------- */
+
+export async function addViewDb(listingId: string): Promise<void> {
+  const c = sb();
+  if (!c) return;
+  await c.from('listing_views').insert({ listing_id: listingId });
+}
+
+/** Просмотры своих объявлений (база отдаёт только свои) */
+export async function fetchViews(): Promise<Record<string, string[]>> {
+  const c = sb();
+  if (!c) return {};
+  const since = new Date(Date.now() - 730 * 864e5).toISOString();
+  const { data } = await c.from('listing_views').select('listing_id, viewed_at').gte('viewed_at', since).limit(20000);
+  const out: Record<string, string[]> = {};
+  for (const r of (data ?? []) as Row[]) (out[str(r.listing_id)] ??= []).push(str(r.viewed_at));
+  return out;
+}
+
+/* ---------- Имена ---------- */
+
+export async function fetchNames(ids: string[]): Promise<Record<string, string>> {
+  const c = sb();
+  const uniq = [...new Set(ids.filter(Boolean))];
+  if (!c || !uniq.length) return {};
+  const { data } = await c.from('public_profiles').select('id, full_name').in('id', uniq);
+  return Object.fromEntries(((data ?? []) as Row[]).map((r) => [str(r.id), str(r.full_name)]));
+}

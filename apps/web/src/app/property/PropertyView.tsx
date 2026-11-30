@@ -42,6 +42,8 @@ import { isOwn } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import { chatId } from '@/lib/chats';
 import { recordView, useViews } from '@/lib/views';
+import { isShowcase } from '@/lib/db';
+import { BRAND } from '@/lib/brand';
 
 const AMENITY_ICON: Partial<Record<AmenityId, string>> = {
   private_pool: 'icon_pool',
@@ -113,6 +115,8 @@ function PropertyContent({ id, mine, search }: { id: string; mine: boolean; sear
   const [guests, setGuests] = useState(() => ({ adults: Math.max(1, Math.min(search?.guests ?? 2, p.guestsMax)), children: 0, pets: 0 }));
   // Хозяин не бронирует: своё объявление он смотрит «глазами гостя», чужое — только для просмотра
   const isHost = useRole() !== 'guest'; // хозяин и администратор смотрят без брони
+  // пример из витрины (боевая версия): только просмотр
+  const showcase = isShowcase(p.id);
   const own = isHost && mine;
   const views = useViews();
   // настоящие просмотры и запросы этого объявления
@@ -258,7 +262,7 @@ function PropertyContent({ id, mine, search }: { id: string; mine: boolean; sear
                 {host.responseTime} · говорит: {host.languages.join(', ')}
               </p>
             </div>
-            {!isHost && (
+            {!isHost && !showcase && (
               <Link href={chatHref} className="hidden h-11 items-center rounded-btn border border-ink px-4 text-sm font-semibold hover:bg-cream sm:flex">
                 Написать
               </Link>
@@ -387,7 +391,17 @@ function PropertyContent({ id, mine, search }: { id: string; mine: boolean; sear
         </div>
 
         {/* Виджет бронирования (у хозяина — сводка по объекту) */}
-        {isHost ? (
+        {showcase && !isHost ? (
+          <aside aria-label="Пример объявления" className="lg:sticky lg:top-24 lg:self-start">
+            <div className="rounded-card bg-sand-soft p-5 shadow-soft">
+              <p className="font-display text-xl font-bold">Это пример объявления</p>
+              <p className="mt-2 text-sm text-ink/80">Так выглядят объявления на «{BRAND.name}». Бронировать и писать хозяину можно в настоящих объявлениях — их размещают хозяева Иссык-Куля.</p>
+              <Link href="/" className="btn-3d mt-4 flex h-12 items-center justify-center rounded-btn bg-coral font-semibold text-white">
+                Смотреть жильё
+              </Link>
+            </div>
+          </aside>
+        ) : isHost ? (
           <aside aria-label="Для хозяина" className="lg:sticky lg:top-24 lg:self-start">
             <HostAside own={own} price={p.pricePerNight} views={perf?.views} requests={perf?.requests} />
           </aside>
@@ -481,7 +495,7 @@ function PropertyContent({ id, mine, search }: { id: string; mine: boolean; sear
           </Link>
         </div>
       )}
-      {!isHost && (
+      {!isHost && !showcase && (
       <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-line bg-white/95 px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
         <div className="shrink-0">
           <p className="whitespace-nowrap font-bold">{formatPrice(q?.total ?? p.pricePerNight)}</p>

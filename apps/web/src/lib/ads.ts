@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { dbOn, sb } from './db';
+import { useAuth } from './auth';
 
 /**
  * Рекламные блоки на главной. Заводит и меняет администратор (раздел «Реклама»).
@@ -53,10 +55,42 @@ function read(): AdSlot[] {
 }
 
 /** Рекламные слоты + сохранение; изменения в соседней вкладке подхватываются */
+type AdRow = { id: string; position: number; title: string | null; note: string | null; image: string | null; href: string | null; advertiser?: string | null; until?: string | null; paused?: boolean };
+const fromRow = (r: AdRow): AdSlot => ({
+  id: r.id,
+  title: r.title ?? undefined,
+  note: r.note ?? undefined,
+  image: r.image ?? undefined,
+  href: r.href ?? undefined,
+  advertiser: r.advertiser ?? undefined,
+  until: r.until ?? undefined,
+  paused: r.paused ?? false,
+});
+
 export function useAds(): { ads: AdSlot[]; ready: boolean; saveAds: (next: AdSlot[]) => void } {
   const [ads, setAds] = useState<AdSlot[]>(DEFAULT_ADS);
   const [ready, setReady] = useState(false);
+  const { profile } = useAuth();
+  const isAdmin = profile?.role === 'admin';
+  const current = useRef<AdSlot[]>(DEFAULT_ADS);
+  current.current = ads;
   useEffect(() => {
+    // боевая версия: гостям — только действующая реклама (ads_public), администратору — все места
+    if (dbOn()) {
+      const c = sb();
+      let alive = true;
+      void (isAdmin ? c?.from('ads').select('*').order('position') : c?.from('ads_public').select('*'))?.then(({ data }) => {
+        if (!alive) return;
+        const list = ((data ?? []) as AdRow[]).map(fromRow);
+        // свободные места до трёх — заглушки «Место для рекламы»
+        const filled = isAdmin && list.length ? list : [...list, ...DEFAULT_ADS].slice(0, Math.max(3, list.length));
+        setAds(filled);
+        setReady(true);
+      });
+      return () => {
+        alive = false;
+      };
+    }
     setAds(read());
     setReady(true);
     const onStorage = (e: StorageEvent) => e.key === KEY && setAds(read());
@@ -64,6 +98,30 @@ export function useAds(): { ads: AdSlot[]; ready: boolean; saveAds: (next: AdSlo
     return () => window.removeEventListener('storage', onStorage);
   }, []);
   const saveAds = useCallback((next: AdSlot[]) => {
+    if (dbOn()) {
+      const c = sb();
+      const keep = new Set(next.map((a) => a.id));
+      const removed = current.current.filter((a) => !keep.has(a.id)).map((a) => a.id);
+      setAds(next);
+      void c
+        ?.from('ads')
+        .upsert(
+          next.map((a, i) => ({
+            id: a.id,
+            position: i,
+            title: a.title?.trim() || null,
+            note: a.note?.trim() || null,
+            image: a.image ?? null,
+            href: a.href ?? null,
+            advertiser: a.advertiser?.trim() || null,
+            until: a.until || null,
+            paused: !!a.paused,
+          })),
+        )
+        .then(({ error }) => error && console.warn('[db] реклама:', error.message));
+      if (removed.length) void c?.from('ads').delete().in('id', removed);
+      return;
+    }
     setAds(next);
     try {
       localStorage.setItem(KEY, JSON.stringify(next));

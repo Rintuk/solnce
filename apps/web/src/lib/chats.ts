@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { dbOn, fetchNames, sb } from './db';
+import { useAuth } from './auth';
 
 /**
  * Переписка гостя с хозяином по объявлению. Один диалог = объявление + гость.
@@ -54,10 +56,69 @@ function write(v: Record<string, Chat>) {
   }
 }
 
+/* ---------- Боевая версия: сообщения в базе, «прочитано» — в этом браузере ---------- */
+const SEEN_KEY = 'solnce-chat-seen-v1';
+const readSeen = (): Record<string, string> => {
+  try {
+    return JSON.parse(localStorage.getItem(SEEN_KEY) ?? '{}');
+  } catch {
+    return {};
+  }
+};
+
+async function loadDbChats(me: string): Promise<Record<string, Chat>> {
+  const c = sb();
+  if (!c) return {};
+  const { data, error } = await c.from('messages').select('id, listing_id, guest_id, host_id, sender_id, body, created_at').order('created_at').limit(5000);
+  if (error) console.warn('[db] messages:', error.message);
+  const rows = (data ?? []) as { id: string; listing_id: string; guest_id: string; host_id: string; sender_id: string; body: string; created_at: string }[];
+  const names = await fetchNames(rows.map((r) => r.guest_id));
+  const seen = readSeen();
+  const out: Record<string, Chat> = {};
+  for (const r of rows) {
+    const id = chatId(r.listing_id, r.guest_id);
+    const ch = (out[id] ??= { id, propertyId: r.listing_id, guestId: r.guest_id, guestName: names[r.guest_id] || 'Гость', messages: [], updatedAt: r.created_at });
+    ch.messages.push({ id: r.id, from: r.sender_id === r.guest_id ? 'guest' : 'host', text: r.body, at: r.created_at });
+    ch.updatedAt = r.created_at;
+  }
+  for (const ch of Object.values(out)) {
+    const side = ch.guestId === me ? 'guest' : 'host';
+    ch.seen = { [side]: seen[ch.id] ?? '' };
+  }
+  return out;
+}
+
 export function useChats() {
+  const db = dbOn();
+  const { profile } = useAuth();
+  const me = profile?.id ?? null;
   const [chats, setChats] = useState<Record<string, Chat>>({});
   const [ready, setReady] = useState(false);
+
+  // боевая версия: загрузка и новые сообщения в реальном времени
   useEffect(() => {
+    if (!db) return;
+    const c = sb();
+    if (!c || !me) {
+      setChats({});
+      setReady(true);
+      return;
+    }
+    let alive = true;
+    const load = () => void loadDbChats(me).then((v) => alive && (setChats(v), setReady(true)));
+    load();
+    const ch = c
+      .channel(`messages-${me}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, load)
+      .subscribe();
+    return () => {
+      alive = false;
+      void c.removeChannel(ch);
+    };
+  }, [db, me]);
+
+  useEffect(() => {
+    if (db) return;
     setChats(read());
     setReady(true);
     const on = (e: StorageEvent) => e.key === KEY && setChats(read());
@@ -69,6 +130,20 @@ export function useChats() {
   const send = useCallback((meta: { propertyId: string; guestId: string; guestName: string }, from: ChatMessage['from'], text: string) => {
     const t = text.trim().slice(0, 2000);
     if (!t) return;
+    if (db) {
+      const c = sb();
+      const id = chatId(meta.propertyId, meta.guestId);
+      const now = new Date().toISOString();
+      // сразу показываем своё сообщение; база проверит, что пишет участник диалога
+      setChats((all) => {
+        const prev = all[id] ?? { id, ...meta, messages: [], updatedAt: now };
+        return { ...all, [id]: { ...prev, messages: [...prev.messages, { id: `tmp-${Date.now()}`, from, text: t, at: now }], updatedAt: now } };
+      });
+      void c?.from('messages').insert({ listing_id: meta.propertyId, guest_id: meta.guestId, body: t }).then(({ error }) => {
+        if (error) console.warn('[db] сообщение:', error.message);
+      });
+      return;
+    }
     const all = read();
     const id = chatId(meta.propertyId, meta.guestId);
     const now = new Date().toISOString();
@@ -82,16 +157,26 @@ export function useChats() {
     };
     write(all);
     setChats(all);
-  }, []);
+  }, [db]);
 
   /** Отметить диалог прочитанным для стороны */
   const markSeen = useCallback((id: string, side: ChatMessage['from']) => {
+    if (db) {
+      const now = new Date().toISOString();
+      try {
+        localStorage.setItem(SEEN_KEY, JSON.stringify({ ...readSeen(), [id]: now }));
+      } catch {
+        /* игнорируем */
+      }
+      setChats((all) => (all[id] ? { ...all, [id]: { ...all[id], seen: { ...all[id].seen, [side]: now } } } : all));
+      return;
+    }
     const all = read();
     if (!all[id]) return;
     all[id] = { ...all[id], seen: { ...all[id].seen, [side]: new Date().toISOString() } };
     write(all);
     setChats(all);
-  }, []);
+  }, [db]);
 
   return { chats, ready, send, markSeen };
 }

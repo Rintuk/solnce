@@ -20,7 +20,7 @@ export default function AdminAdsPage() {
     saveAds(next);
   };
   const remove = (a: AdSlot) => {
-    if (a.image?.startsWith('idb:')) void deletePhoto(a.image);
+    if (a.image) void deletePhoto(a.image);
     saveAds(ads.filter((x) => x.id !== a.id));
   };
   const add = () => {
@@ -104,8 +104,8 @@ function AdForm({ ad, onChange, onDone, onRemove, canRemove }: { ad: AdSlot; onC
     setErr('');
     setBusy(true);
     try {
-      const ref = await savePhoto(await compressImage(f));
-      if (ad.image?.startsWith('idb:')) void deletePhoto(ad.image);
+      const ref = await savePhoto(await compressImage(f), 'ads');
+      if (ad.image) void deletePhoto(ad.image);
       onChange({ image: ref });
     } catch {
       setErr('Не удалось загрузить картинку');
@@ -144,7 +144,7 @@ function AdForm({ ad, onChange, onDone, onRemove, canRemove }: { ad: AdSlot; onC
           </button>
           {ad.image && (
             <button type="button" onClick={() => {
-                if (ad.image?.startsWith('idb:')) void deletePhoto(ad.image);
+                if (ad.image) void deletePhoto(ad.image);
                 onChange({ image: undefined });
               }} className="h-10 px-2 text-sm font-semibold text-coral-text">
               Убрать
@@ -178,7 +178,7 @@ function AdForm({ ad, onChange, onDone, onRemove, canRemove }: { ad: AdSlot; onC
         <button
           type="button"
           onClick={() => {
-            if (ad.image?.startsWith('idb:')) void deletePhoto(ad.image);
+            if (ad.image) void deletePhoto(ad.image);
             setLink('');
             onChange({ title: undefined, note: undefined, href: undefined, image: undefined, advertiser: undefined, until: undefined, paused: undefined });
           }}

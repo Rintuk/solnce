@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { AdminShell, Stat } from '@/components/admin/AdminShell';
 import { Icon } from '@/components/Icon';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
 import { allListings } from '@/lib/admin';
 import { adIsLive, useAds } from '@/lib/ads';
-import { readDemoUsers, type DemoUsers } from '@/lib/auth';
+import { useUsers } from '@/lib/useUsers';
 import { STATUS_LABEL } from '@/lib/listings';
 import { useApp } from '@/lib/store';
 import { useReports } from '@/lib/reports';
@@ -19,8 +19,7 @@ export default function AdminHome() {
   const { reports } = useReports();
   const complaints = reports.filter((r) => r.status === 'open');
   const complained = new Set(complaints.map((r) => r.propertyId)).size;
-  const [users, setUsers] = useState<DemoUsers>({});
-  useEffect(() => setUsers(readDemoUsers()), []);
+  const { users } = useUsers();
 
   const rows = useMemo(() => allListings(listings), [listings]);
   const count = (s: string) => rows.filter((r) => r.status === s).length;

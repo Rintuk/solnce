@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { addViewDb, dbOn, fetchViews } from './db';
 
 /**
  * Просмотры объявлений для статистики хозяина: даты просмотров по объявлению.
@@ -25,6 +26,10 @@ export function recordView(propertyId: string) {
     const last = Number(sessionStorage.getItem(mark) ?? 0);
     if (Date.now() - last < 30 * 60 * 1000) return;
     sessionStorage.setItem(mark, String(Date.now()));
+    if (dbOn()) {
+      void addViewDb(propertyId);
+      return;
+    }
     const v = read();
     v[propertyId] = [...(v[propertyId] ?? []), new Date().toISOString()].slice(-5000);
     localStorage.setItem(KEY, JSON.stringify(v));
@@ -36,6 +41,14 @@ export function recordView(propertyId: string) {
 export function useViews(): Views {
   const [v, setV] = useState<Views>({});
   useEffect(() => {
+    // боевая версия: база отдаёт просмотры только объявлений этого хозяина
+    if (dbOn()) {
+      let alive = true;
+      void fetchViews().then((x) => alive && setV(x));
+      return () => {
+        alive = false;
+      };
+    }
     setV(read());
     const on = (e: StorageEvent) => e.key === KEY && setV(read());
     window.addEventListener('storage', on);

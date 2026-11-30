@@ -1,9 +1,10 @@
 'use client';
 
-import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Booking, BookingStatus, Currency, HostListing } from '@solnce/types';
 import { setDisplayCurrency, setLocalListings } from '@solnce/api-client';
 import { useAuth } from '@/lib/auth';
+import { dbOn, fetchBookings, fetchFavorites, fetchListings, insertBooking, saveListingDb, sb, setFavoriteDb, updateBookingDb } from '@/lib/db';
 
 interface AppState {
   bookings: Booking[];
@@ -18,7 +19,8 @@ interface AppStore extends AppState {
   favorites: string[];
   isFavorite: (id: string) => boolean;
   toggleFavorite: (id: string) => void;
-  addBooking: (b: Booking) => void;
+  /** Отправить запрос на бронь (в боевой версии — в базу; ошибка — текстом) */
+  addBooking: (b: Booking) => Promise<{ error?: string }>;
   /** Хозяин подтверждает или отменяет бронь после договорённости в чате */
   updateBookingStatus: (id: string, status: Booking['status']) => void;
   /** Подтвердить или отменить тестовый запрос на панели хозяина */
@@ -50,6 +52,40 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [legacyFav, setLegacyFav] = useState<string[] | null>(null);
   const { signedIn, user, profile } = useAuth();
   const owner = signedIn ? (user?.id ?? profile?.id ?? null) : null;
+  // боевая версия: данные в базе Supabase, иначе — демо в браузере
+  const db = dbOn();
+  const [dbReady, setDbReady] = useState(false);
+  const [dbFav, setDbFav] = useState<string[]>([]);
+  const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+  // загрузка из базы: при входе/выходе и смене роли
+  const role = profile?.role;
+  const reload = useCallback(async () => {
+    if (!db) return;
+    const [ls, bs, fs] = await Promise.all([fetchListings(owner, role), owner ? fetchBookings() : Promise.resolve([] as Booking[]), owner ? fetchFavorites() : Promise.resolve([] as string[])]);
+    setListings(ls);
+    setState((s) => ({ ...s, bookings: bs }));
+    setDbFav(fs);
+    setDbReady(true);
+  }, [db, owner, role]);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  // новые запросы и смена их статуса приходят сразу
+  useEffect(() => {
+    const c = db ? sb() : null;
+    if (!c || !owner) return;
+    const ch = c
+      .channel(`bookings-${owner}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, () => {
+        void fetchBookings().then((bs) => setState((s) => ({ ...s, bookings: bs })));
+      })
+      .subscribe();
+    return () => {
+      void c.removeChannel(ch);
+    };
+  }, [db, owner]);
 
   useEffect(() => {
     try {
@@ -61,7 +97,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       const rawF = localStorage.getItem(FAVORITES_KEY);
       if (rawF) setFavByUser(JSON.parse(rawF));
-      const rawL = localStorage.getItem(LISTINGS_KEY);
+      const rawL = db ? null : localStorage.getItem(LISTINGS_KEY);
       if (rawL) setListings(JSON.parse(rawL));
     } catch {
       /* хранилище недоступно — работаем без него */
@@ -72,7 +108,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      // в боевой версии брони хранит база, в браузере — только валюта
+      localStorage.setItem(KEY, JSON.stringify(db ? { ...state, bookings: [] } : state));
     } catch {
       /* игнорируем */
     }
@@ -110,7 +147,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || db) return;
     try {
       localStorage.setItem(LISTINGS_KEY, JSON.stringify(listings));
     } catch {
@@ -118,25 +155,53 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [listings, ready]);
 
-  const favorites = (owner && favByUser[owner]) || NO_FAVORITES;
+  const favorites = db ? (owner ? dbFav : NO_FAVORITES) : (owner && favByUser[owner]) || NO_FAVORITES;
   const toggleFavorite = useCallback(
     (id: string) => {
       if (!owner) return; // без входа избранного нет — кнопка ведёт на вход
+      if (db) {
+        setDbFav((f) => {
+          const on = !f.includes(id);
+          void setFavoriteDb(id, on);
+          return on ? [...f, id] : f.filter((x) => x !== id);
+        });
+        return;
+      }
       setFavByUser((m) => {
         const list = m[owner] ?? [];
         return { ...m, [owner]: list.includes(id) ? list.filter((f) => f !== id) : [...list, id] };
       });
     },
-    [owner],
+    [owner, db],
   );
 
   // Стабильные функции: иначе каждое сохранение создавало бы новую функцию,
   // и подписанные на неё эффекты (автосохранение редактора) срабатывали бы по кругу
   const saveListing = useCallback(
-    (l: HostListing) => setListings((list) => (list.some((x) => x.id === l.id) ? list.map((x) => (x.id === l.id ? l : x)) : [l, ...list])),
-    [],
+    (l: HostListing) => {
+      setListings((list) => (list.some((x) => x.id === l.id) ? list.map((x) => (x.id === l.id ? l : x)) : [l, ...list]));
+      if (db) {
+        // редактор сохраняет на каждое изменение — в базу пишем с паузой
+        clearTimeout(timers.current[l.id]);
+        timers.current[l.id] = setTimeout(() => void saveListingDb(l), l.status === 'draft' ? 900 : 300);
+      }
+    },
+    [db],
   );
-  const removeListing = useCallback((id: string) => setListings((list) => list.filter((x) => x.id !== id)), []);
+  const removeListing = useCallback(
+    (id: string) => {
+      setListings((list) => {
+        const l = list.find((x) => x.id === id);
+        if (db && l) void saveListingDb({ ...l, status: 'deleted' });
+        return list.filter((x) => x.id !== id);
+      });
+    },
+    [db],
+  );
+
+  const updateLocalBooking = (id: string, status: Booking['status']) =>
+    setState((s) => ({ ...s, bookings: s.bookings.map((b) => (b.id === id ? { ...b, status } : b)) }));
+  const allReady = ready && (!db || dbReady);
 
   const value = useMemo<AppStore>(
     () => ({
@@ -144,16 +209,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
       favorites,
       isFavorite: (id) => favorites.includes(id),
       toggleFavorite,
-      addBooking: (b) => setState((s) => ({ ...s, bookings: [b, ...s.bookings] })),
+      addBooking: async (b) => {
+        if (db) {
+          const { booking, error } = await insertBooking(b);
+          if (error || !booking) return { error: error ?? 'Не удалось отправить запрос' };
+          setState((s) => ({ ...s, bookings: [booking, ...s.bookings] }));
+          return {};
+        }
+        setState((s) => ({ ...s, bookings: [b, ...s.bookings] }));
+        return {};
+      },
       setRequestStatus: (id, status) => setState((s) => ({ ...s, requestStatus: { ...s.requestStatus, [id]: status } })),
-      updateBookingStatus: (id, status) => setState((s) => ({ ...s, bookings: s.bookings.map((b) => (b.id === id ? { ...b, status } : b)) })),
+      updateBookingStatus: (id, status) => {
+        if (db) void updateBookingDb(id, status).then((err) => err && void reload());
+        updateLocalBooking(id, status);
+      },
       setCurrency: (currency) => setState((s) => ({ ...s, currency: currency === 'USD' ? 'USD' : 'KGS' })),
       listings,
-      ready,
+      ready: allReady,
       saveListing,
       removeListing,
     }),
-    [state, favorites, toggleFavorite, listings, ready, saveListing, removeListing],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state, favorites, toggleFavorite, listings, allReady, saveListing, removeListing, db, reload],
   );
 
   // Модульная валюта api-client должна совпадать с выбранной до отрисовки цен
@@ -165,7 +243,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={value}>
       {/* ready в ключе: один раз перерисовываем всё после загрузки данных из браузера */}
-      <Fragment key={`${state.currency}-${ready}`}>{children}</Fragment>
+      <Fragment key={`${state.currency}-${allReady}`}>{children}</Fragment>
     </Ctx.Provider>
   );
 }

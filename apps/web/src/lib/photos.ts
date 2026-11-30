@@ -6,6 +6,8 @@
  * ссылкой вида «idb:<id>». После подключения Supabase фото поедут в Storage,
  * а в объявлении останется обычный https-адрес.
  */
+import { dbOn, removeImage, uploadImage } from './db';
+
 const DB = 'solnce-photos';
 const STORE = 'photos';
 export const IDB_PREFIX = 'idb:';
@@ -46,14 +48,16 @@ export async function compressImage(file: File): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('jpeg'))), 'image/jpeg', 0.82));
 }
 
-/** Сохранить фото, вернуть ссылку «idb:…» для объявления */
-export async function savePhoto(blob: Blob): Promise<string> {
+/** Сохранить фото: в боевой версии — в Storage (https-адрес), в демо — в браузер («idb:…») */
+export async function savePhoto(blob: Blob, bucket: 'listing-photos' | 'ads' = 'listing-photos'): Promise<string> {
+  if (dbOn()) return uploadImage(blob, bucket);
   const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   await tx('readwrite', (s) => s.put(blob, id));
   return IDB_PREFIX + id;
 }
 
 export async function deletePhoto(ref: string): Promise<void> {
+  if (ref.startsWith('http') && dbOn()) return removeImage(ref).catch(() => undefined);
   if (!ref.startsWith(IDB_PREFIX)) return;
   urlCache.delete(ref);
   await tx('readwrite', (s) => s.delete(ref.slice(IDB_PREFIX.length))).catch(() => undefined);

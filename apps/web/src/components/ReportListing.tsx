@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { Kapi } from '@/components/kapi/Kapi';
 import { demoUserKey, useAuth } from '@/lib/auth';
+import { dbOn } from '@/lib/db';
 import { REPORT_REASONS, reasonLabel, useReports, type ReportReason } from '@/lib/reports';
 import { routes } from '@/lib/routes';
 
@@ -20,7 +21,8 @@ export function ReportListing({ propertyId }: { propertyId: string }) {
   const [text, setText] = useState('');
   const [sent, setSent] = useState(false);
 
-  const me = profile ? demoUserKey(profile) : '';
+  // кто пожаловался: в боевой версии — id пользователя, в демо — почта/Telegram
+  const me = profile ? (dbOn() ? profile.id : demoUserKey(profile)) : '';
   const already = ready && reports.some((r) => r.propertyId === propertyId && r.reporterKey === me && r.status === 'open');
 
   const start = () => {

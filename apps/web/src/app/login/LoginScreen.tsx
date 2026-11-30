@@ -9,7 +9,8 @@ import { homeFor, useAuth } from '@/lib/auth';
 import { PasswordField } from '@/components/PasswordField';
 import { BRAND } from '@/lib/brand';
 import { getSupabaseBrowser } from '@/lib/supabase/client';
-import { TELEGRAM_BOT_ID, safeNext } from '@/lib/supabase/config';
+import { SUPABASE_ANON_KEY, SUPABASE_URL, TELEGRAM_BOT_ID, safeNext } from '@/lib/supabase/config';
+import { BASE_PATH } from '@/lib/routes';
 import { ONBOARDING_TOTAL } from '@/app/welcome/steps';
 
 /**
@@ -86,7 +87,7 @@ export function LoginScreen() {
     }
     const { error: e } = await sb.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`, queryParams: { prompt: 'select_account' } },
+      options: { redirectTo: `${window.location.origin}${BASE_PATH}/auth/callback/?next=${encodeURIComponent(next)}`, queryParams: { prompt: 'select_account' } },
     });
     if (e) {
       setBusy(null);
@@ -113,14 +114,23 @@ export function LoginScreen() {
         setBusy(null);
         return setError('Вход через Telegram отменён. Можно выбрать другой способ');
       }
-      const res = await fetch('/api/auth/telegram', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
+      // подпись Telegram проверяет функция Supabase (telegram-login) и выдаёт одноразовый ключ входа
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/telegram-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+        body: JSON.stringify(data),
+      }).catch(() => null);
+      const body = res ? await res.json().catch(() => ({})) : {};
+      if (!res?.ok || !body.token_hash) {
         setBusy(null);
         return setError(body.error ?? 'Не получилось войти через Telegram');
       }
-      // сессия уже в cookie — перезагружаем, чтобы её подхватил клиент
-      window.location.replace(`/welcome?next=${encodeURIComponent(next)}`);
+      const { error: otpError } = await getSupabaseBrowser()!.auth.verifyOtp({ token_hash: body.token_hash, type: 'email' });
+      if (otpError) {
+        setBusy(null);
+        return setError('Не получилось войти через Telegram. Попробуйте ещё раз');
+      }
+      router.replace(`/welcome?next=${encodeURIComponent(next)}`);
     });
   };
 
