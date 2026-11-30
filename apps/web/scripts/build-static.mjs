@@ -6,7 +6,9 @@ import { cpSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const SERVER_ONLY = ['src/middleware.ts', 'src/app/api', 'src/app/auth'];
+// Только серверные части (если появятся снова). Страница src/app/auth/callback — обычная страница
+// браузера (возврат после входа через Google), её не трогаем.
+const SERVER_ONLY = ['src/middleware.ts', 'src/app/api'];
 const stash = mkdtempSync(join(tmpdir(), 'solnce-static-'));
 const moved = [];
 try {
