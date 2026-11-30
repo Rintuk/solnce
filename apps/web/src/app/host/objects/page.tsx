@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { formatNumber, formatPrice, plural } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
@@ -14,7 +15,8 @@ import { routes } from '@/lib/routes';
 /** Мои объекты: объявления хозяина, добавление и переход к редактированию */
 export default function HostObjectsPage() {
   const router = useRouter();
-  const { items, ready, ownerId, hostName, saveListing } = useOwnListings();
+  const { items, ready, ownerId, hostName, saveListing, removeListing } = useOwnListings();
+  const [confirm, setConfirm] = useState<string | null>(null);
 
   const add = () => {
     if (!ownerId) return router.push('/login?next=/host/objects');
@@ -67,6 +69,32 @@ export default function HostObjectsPage() {
                 </div>
                 <Icon name="chevron" size={18} className="mt-1 shrink-0 text-muted" />
               </Link>
+              {it.status === 'draft' && (
+                <div className="flex items-center justify-end gap-2 border-t border-line px-3 py-2">
+                  {confirm === it.id ? (
+                    <>
+                      <span className="mr-auto text-sm font-medium">Удалить черновик навсегда?</span>
+                      <button type="button" onClick={() => setConfirm(null)} className="h-9 rounded-full px-3 text-sm font-semibold hover:bg-cream">
+                        Нет
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          removeListing(it.id);
+                          setConfirm(null);
+                        }}
+                        className="h-9 rounded-full bg-coral px-4 text-sm font-semibold text-white"
+                      >
+                        Удалить
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" onClick={() => setConfirm(it.id)} className="h-9 rounded-full px-3 text-sm font-semibold text-coral-text hover:bg-coral-soft">
+                      Удалить черновик
+                    </button>
+                  )}
+                </div>
+              )}
             </li>
           );
         })}

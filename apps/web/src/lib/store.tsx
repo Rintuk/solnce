@@ -4,7 +4,7 @@ import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, u
 import type { Booking, BookingStatus, Currency, HostListing } from '@solnce/types';
 import { setDisplayCurrency, setLocalListings } from '@solnce/api-client';
 import { useAuth } from '@/lib/auth';
-import { dbOn, isShowcase, isTestBooking, fetchBookings, fetchFavorites, fetchListings, insertBooking, saveListingDb, sb, setFavoriteDb, updateBookingDb } from '@/lib/db';
+import { dbOn, deleteListingDb, isShowcase, isTestBooking, fetchBookings, fetchFavorites, fetchListings, insertBooking, saveListingDb, sb, setFavoriteDb, updateBookingDb } from '@/lib/db';
 
 interface AppState {
   bookings: Booking[];
@@ -192,11 +192,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (id: string) => {
       setListings((list) => {
         const l = list.find((x) => x.id === id);
-        if (db && l) void saveListingDb({ ...l, status: 'deleted' });
+        // отложенное сохранение этого объявления отменяем — иначе оно вернуло бы удалённое
+        clearTimeout(timers.current[id]);
+        delete timers.current[id];
+        if (db && l) void deleteListingDb(l).then((err) => err && void reload());
         return list.filter((x) => x.id !== id);
       });
     },
-    [db],
+    [db, reload],
   );
 
   const updateLocalBooking = (id: string, status: Booking['status']) =>

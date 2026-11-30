@@ -158,6 +158,21 @@ export async function saveListingDb(l: HostListing): Promise<string | null> {
   return null;
 }
 
+/** Удалить объявление: его фото из хранилища и саму запись (только своё — проверяет база) */
+export async function deleteListingDb(l: HostListing): Promise<string | null> {
+  const c = sb();
+  if (!c) return null;
+  for (const img of l.images ?? []) {
+    if (img.startsWith('http')) await removeImage(img).catch(() => undefined);
+  }
+  const { error } = await c.from('listings').delete().eq('id', l.id);
+  if (error) {
+    console.warn('[db] удаление объявления:', error.message);
+    return error.message;
+  }
+  return null;
+}
+
 /* ---------- Фото (Storage) ---------- */
 
 const PHOTO_BUCKET = 'listing-photos';
