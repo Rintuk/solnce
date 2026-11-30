@@ -77,6 +77,32 @@ begin
   select count(*) into n from public.notifications where user_id = g and kind = 'offer';
   res := res || 'уведомление гостю=' || n || ' (ожид. 1); ';
 
+  -- хозяин отзывает; бронь по отозванному — нельзя; предлагает снова на 3 часа
+  perform set_config('request.jwt.claims', json_build_object('sub', g2, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin
+    perform public.withdraw_offer(oid);
+    res := res || 'отзыв чужим=ПРОШЛО(плохо); ';
+  exception when others then res := res || 'отзыв чужим=запрет ✓; ';
+  end;
+  perform set_config('request.jwt.claims', json_build_object('sub', h, 'role', 'authenticated')::text, true);
+  perform public.withdraw_offer(oid);
+  execute 'reset role';
+  select status into reason from public.offers where id = oid;
+  res := res || 'после отзыва=' || reason || '; ';
+  begin
+    insert into public.bookings (listing_id, guest_id, host_id, guest_name, check_in, check_out, total, offer_id)
+    values ('ot-l1', g, h, 'Гость Один', d1, d2, 14400, oid);
+    res := res || 'бронь по отозванному=ПРОШЛО(плохо); ';
+  exception when others then res := res || 'бронь по отозванному=запрет ✓; ';
+  end;
+  perform set_config('request.jwt.claims', json_build_object('sub', h, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  oid := public.make_offer(rid, 'ot-l1', 4900, null, 3);
+  execute 'reset role';
+  select round(extract(epoch from expires_at - now()) / 3600) into n from public.offers where id = oid;
+  res := res || 'снова на 3 ч, осталось часов=' || n || '; ';
+
   -- бронь по предложению на другие даты — нельзя; на даты предложения — можно, предложение принято
   begin
     insert into public.bookings (listing_id, guest_id, host_id, guest_name, check_in, check_out, total, offer_id)
