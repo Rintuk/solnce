@@ -7,19 +7,19 @@ import { HostShell } from '@/components/host/HostShell';
 import { Icon } from '@/components/Icon';
 import { Kapi } from '@/components/kapi/Kapi';
 import { routes } from '@/lib/routes';
-import { useDemand, type DemandRow } from '@/lib/offers';
+import { OFFER_DURATIONS, timeLeft, useDemand, type DemandRow } from '@/lib/offers';
 
 /**
  * «Спрос рядом»: гости в вашем посёлке или пансионате включили радар, но ваш объект им немного не подходит —
  * цена выше бюджета (не больше чем на 30%) или нужные даты заняты. Можно предложить цену только этому гостю.
  */
 export default function HostDemandPage() {
-  const { items, ready, makeOffer } = useDemand();
+  const { items, ready, makeOffer, withdraw } = useDemand();
   return (
     <HostShell title="Спрос рядом" subtitle="Гости ищут жильё рядом с вами — ваш объект им почти подходит">
       <p className="mt-3 max-w-2xl text-sm text-ink/80">
         Имени и контактов гостя не видно. Предложите цену — гостю придёт уведомление, и он сможет забронировать по ней. Цена действует только для этого
-        гостя и 14 дней.
+        гостя и столько, сколько вы выберете (от часа до двух недель). Отозвать можно в любой момент.
       </p>
       {!ready ? (
         <div className="mt-6 h-32 animate-pulse rounded-card bg-white/60" aria-label="Загружаем" />
@@ -34,7 +34,7 @@ export default function HostDemandPage() {
       ) : (
         <ul className="mt-5 space-y-3">
           {items.map((r) => (
-            <DemandCard key={`${r.radar_id}-${r.listing_id}`} row={r} onOffer={makeOffer} />
+            <DemandCard key={`${r.radar_id}-${r.listing_id}`} row={r} onOffer={makeOffer} onWithdraw={withdraw} />
           ))}
         </ul>
       )}
@@ -42,10 +42,19 @@ export default function HostDemandPage() {
   );
 }
 
-function DemandCard({ row, onOffer }: { row: DemandRow; onOffer: (row: DemandRow, price: number, message: string) => Promise<{ error?: string }> }) {
+function DemandCard({
+  row,
+  onOffer,
+  onWithdraw,
+}: {
+  row: DemandRow;
+  onOffer: (row: DemandRow, price: number, message: string, hours: number) => Promise<{ error?: string }>;
+  onWithdraw: (row: DemandRow) => Promise<{ error?: string }>;
+}) {
   const [open, setOpen] = useState(false);
   const [price, setPrice] = useState(() => String(row.budget ?? Math.round(row.listing_price * 0.9)));
   const [message, setMessage] = useState('');
+  const [hours, setHours] = useState(24);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const n = Number(price);
@@ -57,7 +66,7 @@ function DemandCard({ row, onOffer }: { row: DemandRow; onOffer: (row: DemandRow
     if (!valid || busy) return;
     setBusy(true);
     setError(null);
-    const r = await onOffer(row, n, message.trim());
+    const r = await onOffer(row, n, message.trim(), hours);
     setBusy(false);
     if (r.error) setError(r.error);
     else setOpen(false);
@@ -89,10 +98,30 @@ function DemandCard({ row, onOffer }: { row: DemandRow; onOffer: (row: DemandRow
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-        {row.offer_status ? (
-          <p className="text-sm font-semibold text-teal-text">
-            {row.offer_status === 'accepted' ? '✓ Гость забронировал по вашей цене' : row.offer_status === 'declined' ? 'Гость отказался' : `✓ Предложение отправлено: ${formatPrice(row.offer_price ?? 0)} в сутки`}
-          </p>
+        {row.offer_status === 'sent' ? (
+          <>
+            <p className="mr-auto text-sm">
+              <span className="font-semibold text-teal-text">✓ Предложено {formatPrice(row.offer_price ?? 0)} в сутки</span>
+              {row.offer_expires_at && <span className="text-muted"> · {timeLeft(row.offer_expires_at)}</span>}
+            </p>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setError(null);
+                const r = await onWithdraw(row);
+                setBusy(false);
+                if (r.error) setError(r.error);
+              }}
+              className="h-10 rounded-full border border-line px-4 text-sm font-semibold text-coral-text hover:border-coral disabled:opacity-50"
+            >
+              Отозвать
+            </button>
+            {error && <p className="w-full text-sm font-medium text-coral-text">{error}</p>}
+          </>
+        ) : row.offer_status === 'accepted' || row.offer_status === 'declined' ? (
+          <p className="text-sm font-semibold text-teal-text">{row.offer_status === 'accepted' ? '✓ Гость забронировал по вашей цене' : 'Гость отказался от предложения'}</p>
         ) : open ? (
           <div className="w-full space-y-3">
             <label className="flex flex-wrap items-center gap-2 text-sm">
@@ -109,6 +138,22 @@ function DemandCard({ row, onOffer }: { row: DemandRow; onOffer: (row: DemandRow
               </span>
               {!valid && <span className="text-xs text-coral-text">от 500 и ниже {formatPrice(row.listing_price)}</span>}
             </label>
+            <div>
+              <p className="text-sm font-semibold">Сколько действует предложение</p>
+              <div role="group" aria-label="Срок предложения" className="mt-2 flex flex-wrap gap-2">
+                {OFFER_DURATIONS.map((d) => (
+                  <button
+                    key={d.hours}
+                    type="button"
+                    aria-pressed={hours === d.hours}
+                    onClick={() => setHours(d.hours)}
+                    className={`h-9 rounded-full border px-3 text-sm font-semibold transition ${hours === d.hours ? 'border-teal bg-teal-soft' : 'border-line bg-white hover:border-muted'}`}
+                  >
+                    {d.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <textarea
               value={message}
               onChange={(e) => setMessage(e.target.value.slice(0, 300))}
@@ -128,8 +173,11 @@ function DemandCard({ row, onOffer }: { row: DemandRow; onOffer: (row: DemandRow
           </div>
         ) : (
           <>
+            {(row.offer_status === 'withdrawn' || row.offer_status === 'expired') && (
+              <span className="mr-1 text-sm text-muted">{row.offer_status === 'withdrawn' ? 'Предложение отозвано' : 'Срок предложения истёк'} ·</span>
+            )}
             <button type="button" onClick={() => setOpen(true)} className="btn-3d-teal flex h-10 items-center rounded-full bg-teal px-4 text-sm font-semibold text-white">
-              Предложить цену
+              {row.offer_status ? 'Предложить снова' : 'Предложить цену'}
             </button>
             {datesIssue && (
               <Link href={routes.edit(row.listing_id, 'calendar')} className="flex h-10 items-center rounded-full border border-line px-4 text-sm font-semibold hover:border-ink">

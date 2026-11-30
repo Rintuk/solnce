@@ -21,8 +21,10 @@ export interface DemandRow {
   check_out: string | null;
   budget: number | null;
   reason: NearReason;
+  offer_id: string | null;
   offer_price: number | null;
-  offer_status: 'sent' | 'accepted' | 'declined' | null;
+  offer_status: 'sent' | 'accepted' | 'declined' | 'withdrawn' | 'expired' | null;
+  offer_expires_at: string | null;
   created_at: string;
 }
 
@@ -36,13 +38,37 @@ export interface Offer {
   check_in: string | null;
   check_out: string | null;
   message: string | null;
-  status: 'sent' | 'accepted' | 'declined';
+  status: 'sent' | 'accepted' | 'declined' | 'withdrawn';
   expires_at: string;
   created_at: string;
 }
 
 /** Предложение ещё можно принять */
-export const offerOpen = (o: Offer) => o.status !== 'declined' && new Date(o.expires_at).getTime() > Date.now();
+export const offerOpen = (o: Offer) => o.status === 'sent' && new Date(o.expires_at).getTime() > Date.now();
+
+/** Сроки предложения на выбор хозяину (часы) */
+export const OFFER_DURATIONS: { hours: number; label: string }[] = [
+  { hours: 1, label: '1 час' },
+  { hours: 3, label: '3 часа' },
+  { hours: 6, label: '6 часов' },
+  { hours: 12, label: '12 часов' },
+  { hours: 24, label: 'Сутки' },
+  { hours: 72, label: '3 дня' },
+  { hours: 168, label: 'Неделя' },
+  { hours: 336, label: '2 недели' },
+];
+
+/** «ещё 2 ч 15 мин», «ещё 3 дн» */
+export function timeLeft(iso: string): string {
+  const ms = new Date(iso).getTime() - Date.now();
+  if (ms <= 0) return 'срок истёк';
+  const min = Math.ceil(ms / 60000);
+  if (min < 60) return `ещё ${min} мин`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `ещё ${h} ч${min % 60 ? ` ${min % 60} мин` : ''}`;
+  const d = Math.floor(h / 24);
+  return `ещё ${d} дн${h % 24 ? ` ${h % 24} ч` : ''}`;
+}
 
 /** Для хозяина: запросы гостей рядом с его объектами */
 export function useDemand() {
@@ -69,18 +95,31 @@ export function useDemand() {
   }, [load]);
 
   const makeOffer = useCallback(
-    async (row: DemandRow, price: number, message: string): Promise<{ error?: string }> => {
+    async (row: DemandRow, price: number, message: string, hours: number): Promise<{ error?: string }> => {
       const c = sb();
       if (!c) return { error: 'В демо-версии предложения не отправляются' };
-      const { error } = await c.rpc('make_offer', { p_radar: row.radar_id, p_listing: row.listing_id, p_price: Math.round(price), p_message: message || null });
+      const { error } = await c.rpc('make_offer', { p_radar: row.radar_id, p_listing: row.listing_id, p_price: Math.round(price), p_message: message || null, p_hours: hours });
       if (error) return { error: error.message || 'Не удалось отправить' };
-      setItems((xs) => xs.map((x) => (x.radar_id === row.radar_id && x.listing_id === row.listing_id ? { ...x, offer_price: Math.round(price), offer_status: 'sent' } : x)));
+      await load();
+      return {};
+    },
+    [load],
+  );
+
+  /** Отозвать предложение досрочно */
+  const withdraw = useCallback(
+    async (row: DemandRow): Promise<{ error?: string }> => {
+      const c = sb();
+      if (!c || !row.offer_id) return { error: 'Нет предложения' };
+      const { error } = await c.rpc('withdraw_offer', { p_offer: row.offer_id });
+      if (error) return { error: error.message || 'Не удалось отозвать' };
+      setItems((xs) => xs.map((x) => (x.offer_id === row.offer_id ? { ...x, offer_status: 'withdrawn' } : x)));
       return {};
     },
     [],
   );
 
-  return { items, ready, reload: load, makeOffer };
+  return { items, ready, reload: load, makeOffer, withdraw };
 }
 
 /** Для гостя: его предложения от хозяев */

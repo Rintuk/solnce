@@ -114,7 +114,7 @@ function Summary({ icon, value, label, href }: { icon: IconName; value: string; 
 function DemandBanner() {
   const { items, ready } = useDemand();
   if (!ready || items.length === 0) return null;
-  const fresh = items.filter((r) => !r.offer_status).length;
+  const fresh = items.filter((r) => !r.offer_status || r.offer_status === 'withdrawn' || r.offer_status === 'expired').length;
   return (
     <Link href="/host/demand" className="mt-4 flex items-center gap-3 rounded-card bg-teal-soft p-4 shadow-soft transition hover:brightness-[0.98]">
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-teal-text">
