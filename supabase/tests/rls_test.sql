@@ -95,7 +95,7 @@ select pg_temp.check_as('00000000-0000-4000-8000-0000000000a1', 'гость 1', 
   $q$select 1 where public.listing_address('rls-l1') is not null$q$);
 select pg_temp.check_as('00000000-0000-4000-8000-0000000000a1', 'гость 1', 'пишет хозяину', 'ok',
   $q$insert into public.messages (listing_id, guest_id, body) values ('rls-l1', '00000000-0000-4000-8000-0000000000a1', 'Здравствуйте!')$q$);
-select pg_temp.check_as('00000000-0000-4000-8000-0000000000a1', 'гость 1', 'не подтверждает свою бронь сам', 'error',
+select pg_temp.check_as('00000000-0000-4000-8000-0000000000a1', 'гость 1', 'не подтверждает свою бронь сам', 'rows:0',
   $q$update public.bookings set status = 'confirmed' where guest_id = '00000000-0000-4000-8000-0000000000a1'$q$);
 select pg_temp.check_as('00000000-0000-4000-8000-0000000000a1', 'гость 1', 'добавляет в избранное', 'ok', $q$insert into public.favorites (listing_id) values ('rls-l1')$q$);
 select pg_temp.check_as('00000000-0000-4000-8000-0000000000a1', 'гость 1', 'жалуется', 'ok', $q$insert into public.reports (listing_id, reason, text) values ('rls-l1', 'photos', 'тест')$q$);
