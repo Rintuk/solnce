@@ -261,7 +261,14 @@ export function LoginScreen() {
           <label className="flex cursor-pointer mt-1 items-start gap-2 text-xs font-medium text-ink">
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-4 w-4 accent-teal" />
             <span>
-              Я принимаю условия сервиса и даю согласие на обработку персональных данных
+              Я принимаю{' '}
+              <a href={`${BASE_PATH}/terms/`} target="_blank" rel="noopener" className="underline underline-offset-2">
+                условия сервиса
+              </a>{' '}
+              и даю согласие на{' '}
+              <a href={`${BASE_PATH}/privacy/`} target="_blank" rel="noopener" className="underline underline-offset-2">
+                обработку персональных данных
+              </a>
               {!agree && <span className="block font-semibold text-coral-text">Отметьте, чтобы продолжить</span>}
             </span>
           </label>

@@ -101,6 +101,8 @@ export default function ProfilePage() {
         {signedIn && profile?.role === 'guest' && <Row href="/favorites" icon="heart" label="Избранные места" note={`${favorites.length} в списке`} />}
         <Row icon="globe" label="Язык" note="Русский" />
         <Row icon="help" label="Помощь и поддержка" note="Чат, телефон, e-mail" />
+        <Row href="/terms" icon="file" label="Условия использования" note="Правила сервиса" />
+        <Row href="/privacy" icon="file" label="Политика конфиденциальности" note="Как мы обрабатываем данные" />
       </ul>
 
       {signedIn && (
