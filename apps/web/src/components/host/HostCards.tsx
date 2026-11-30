@@ -1,0 +1,122 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import type { BookingStatus } from '@solnce/types';
+import { conversationIdForProperty, formatPrice, getProperty } from '@solnce/api-client';
+import { Icon, type IconName } from '@/components/Icon';
+import { routes } from '@/lib/routes';
+
+export interface RequestView {
+  id: string;
+  /** true — запрос гостя из приложения, false — тестовый */
+  live: boolean;
+  propertyId: string;
+  guestName: string;
+  dates: string;
+  guests: string;
+  total: number;
+  message?: string;
+  flexDays?: number;
+  status: BookingStatus;
+}
+
+/** Карточка запроса: хозяин подтверждает бронь после договорённости или отменяет */
+export function RequestCard({ r, onConfirm, onCancel }: { r: RequestView; onConfirm: () => void; onCancel: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const p = getProperty(r.propertyId)!;
+  const chatHref = routes.chat(conversationIdForProperty(r.propertyId));
+
+  return (
+    <li className={`rounded-btn border p-4 ${r.status === 'pending' ? 'border-teal/40 bg-teal-soft/40' : 'border-line'}`}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="font-semibold">
+            {r.guestName}
+            {r.live && <span className="ml-2 rounded-full bg-coral-soft px-2 py-0.5 text-xs font-semibold text-coral-text">новый</span>}
+          </p>
+          <p className="text-sm text-muted">{p.title}</p>
+        </div>
+        <p className="font-bold">≈ {formatPrice(r.total)}</p>
+      </div>
+      <p className="mt-2 text-sm">
+        <span className="font-medium">{r.dates}</span> · {r.guests}
+        {r.flexDays ? <span className="text-muted"> · даты ±{r.flexDays} дн.</span> : null}
+      </p>
+      {r.message && <p className="mt-2 text-sm">«{r.message}»</p>}
+
+      {r.status === 'pending' && !asking && (
+        <>
+          <p className="mt-3 text-xs text-muted">Договоритесь с гостем в чате, затем подтвердите бронь.</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+            <button type="button" onClick={onConfirm} className="btn-3d-teal h-11 rounded-btn bg-teal-text px-4 text-sm font-semibold text-white hover:brightness-110">
+              Подтвердить бронь
+            </button>
+            <Link href={chatHref} className="btn-3d-light flex h-11 items-center justify-center gap-1.5 rounded-btn border border-line px-4 text-sm font-semibold hover:border-muted">
+              <Icon name="chat" size={16} /> Написать гостю
+            </Link>
+            <button type="button" onClick={() => setAsking(true)} className="btn-3d-light h-11 rounded-btn border border-line px-4 text-sm font-semibold text-coral-text hover:border-coral">
+              Отменить
+            </button>
+          </div>
+        </>
+      )}
+
+      {asking && (
+        <div role="alertdialog" aria-label="Подтверждение отмены" className="mt-3 rounded-btn bg-coral-soft p-3">
+          <p className="text-sm font-semibold">{r.status === 'confirmed' ? 'Отменить подтверждённую бронь?' : 'Отменить запрос?'}</p>
+          <p className="mt-0.5 text-xs text-ink/80">Гость увидит, что бронь не состоялась. Отменить это действие нельзя.</p>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onCancel();
+                setAsking(false);
+              }}
+              className="btn-3d-danger h-10 rounded-btn bg-coral-text px-4 text-sm font-semibold text-white"
+            >
+              Да, отменить
+            </button>
+            <button type="button" onClick={() => setAsking(false)} className="btn-3d-light h-10 rounded-btn border border-line bg-white px-4 text-sm font-semibold">
+              Назад
+            </button>
+          </div>
+        </div>
+      )}
+
+      {r.status === 'confirmed' && !asking && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-semibold text-teal-text">✓ Бронь подтверждена</p>
+          <button type="button" onClick={() => setAsking(true)} className="h-9 rounded-btn px-2 text-xs font-semibold text-muted underline underline-offset-2 hover:text-coral-text">
+            Отменить бронь
+          </button>
+        </div>
+      )}
+
+      {r.status === 'cancelled' && <p className="mt-3 text-sm font-semibold text-coral-text">Отменено</p>}
+    </li>
+  );
+}
+
+export function Kpi({ icon, label, value, delta, note, bar }: { icon: IconName; label: string; value: string; delta?: string; note: string; bar?: number }) {
+  return (
+    <div className="rounded-card bg-white p-5 shadow-soft">
+      <p className="flex items-center gap-2 text-sm font-medium text-muted">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-soft text-teal-text">
+          <Icon name={icon} size={16} />
+        </span>
+        {label}
+      </p>
+      <p className="mt-3 text-3xl font-bold tabular-nums">{value}</p>
+      {bar != null && (
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={bar} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
+          <div className="h-full rounded-full bg-teal" style={{ width: `${bar}%` }} />
+        </div>
+      )}
+      <p className="mt-2 text-sm">
+        {delta && <span className="mr-1 rounded-md bg-teal-soft px-1.5 py-0.5 font-semibold text-teal-text">{delta}</span>}
+        <span className="text-muted">{note}</span>
+      </p>
+    </div>
+  );
+}

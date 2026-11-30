@@ -1,0 +1,319 @@
+/**
+ * API-клиент «Солнце и Море».
+ * Сейчас работает на моковых данных; при подключении бэкенда (этап 3)
+ * реализация функций заменится запросами к API, сигнатуры останутся.
+ */
+import type { Guests, Host, HostListing, Property, SearchFilters, Trip } from '@solnce/types';
+import * as mock from './mock';
+import { addDays, diffDays, fromISODate, startOfToday, toISODate } from './format';
+
+export * from './format';
+export {
+  amenities,
+  bookingRequests,
+  categories,
+  collectionPhotos,
+  conversations,
+  currentUser,
+  experiences,
+  hostPerformance,
+  houseRules,
+  hostPropertyIds,
+  hostStatsByPeriod,
+  hosts,
+  propertyTypes,
+  quickTemplates,
+  regions,
+  settlements,
+  testPhoto,
+} from './mock';
+
+/* ---------- Объявления хозяев, созданные в приложении ----------
+ * Пока нет бэкенда, веб-приложение передаёт их сюда из браузера (setLocalListings).
+ * Объявление с id объекта-примера заменяет его (хозяин отредактировал свой объект). */
+let localListings: HostListing[] = [];
+
+export function setLocalListings(list: HostListing[]) {
+  localListings = list;
+}
+
+export function getLocalListing(id: string): HostListing | undefined {
+  return localListings.find((l) => l.id === id);
+}
+
+/** Объекты для поиска: только опубликованные */
+export function getProperties(): Property[] {
+  const overridden = new Map(localListings.map((l) => [l.id, l]));
+  const base = mock.properties.flatMap((p) => {
+    const o = overridden.get(p.id);
+    if (!o) return [p];
+    return o.status === 'published' ? [o] : [];
+  });
+  const fresh = localListings.filter((l) => l.status === 'published' && !mock.properties.some((p) => p.id === l.id));
+  return [...base, ...fresh];
+}
+
+/** Объект по id — в любом статусе (страница сама решит, показывать ли черновик) */
+/** Все объекты-примеры, включая скрытые (для администратора) */
+export function baseProperties(): Property[] {
+  return mock.properties;
+}
+
+export function getProperty(id: string): Property | undefined {
+  return getLocalListing(id) ?? mock.properties.find((p) => p.id === id);
+}
+
+export function getHost(id: string): Host | undefined {
+  const known = mock.hosts.find((h) => h.id === id);
+  if (known) return known;
+  const l = localListings.find((x) => x.hostId === id);
+  if (!l) return undefined;
+  const name = l.hostName || 'Хозяин';
+  const initials = name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || 'Х';
+  return { id, name, initials, superhost: false, responseTime: 'новый хозяин', languages: ['русский'] };
+}
+
+export function getReviews(propertyId: string) {
+  return mock.reviews.filter((r) => r.propertyId === propertyId);
+}
+
+export function getAmenity(id: string) {
+  return mock.amenities.find((a) => a.id === id);
+}
+
+export function getExperience(id: string) {
+  return mock.experiences.find((e) => e.id === id);
+}
+
+/** Цена занятия у этого объекта: своё занятие хозяина → его цена из каталога → цена каталога */
+export function experiencePrice(p: Property, id: string): number {
+  const custom = p.customExperiences?.find((c) => c.id === id);
+  if (custom) return custom.price;
+  const own = p.experiencePrices?.[id as keyof NonNullable<Property['experiencePrices']>];
+  return own ?? getExperience(id)?.price ?? 0;
+}
+
+/** Название занятия (из каталога или своё хозяина) */
+export function experienceTitle(p: Property, id: string): string {
+  return p.customExperiences?.find((c) => c.id === id)?.title ?? getExperience(id)?.title ?? '';
+}
+
+/** Все занятия объекта для гостя: из каталога и свои хозяина (icon — выбранная поза Капи) */
+export function propertyExperiences(p: Property): { id: string; title: string; duration: string; price: number; icon?: string }[] {
+  const fromCatalog = mock.experiences
+    .filter((e) => p.experiences.includes(e.id))
+    .map((e) => ({ id: e.id, title: e.title, duration: e.duration, price: experiencePrice(p, e.id) }));
+  const own = (p.customExperiences ?? []).map((c) => ({ id: c.id, title: c.title, duration: c.duration, price: c.price, icon: c.icon }));
+  return [...fromCatalog, ...own];
+}
+
+/** Префикс id нового диалога по объявлению, где переписки ещё не было */
+const NEW_CHAT_PREFIX = 'p-';
+
+/** Диалог по id; для `p-<propertyId>` — новый пустой диалог с хозяином этого объявления */
+export function getConversation(id: string) {
+  const existing = mock.conversations.find((c) => c.id === id);
+  if (existing) return existing;
+  if (!id.startsWith(NEW_CHAT_PREFIX)) return undefined;
+  const p = getProperty(id.slice(NEW_CHAT_PREFIX.length));
+  const host = p && getHost(p.hostId);
+  if (!p || !host) return undefined;
+  return { id, propertyId: p.id, withName: host.name, withInitials: host.initials, bookingLabel: p.title, unread: 0, messages: [] };
+}
+
+/** id диалога с хозяином объявления: существующий или новый */
+export function conversationIdForProperty(propertyId: string): string {
+  return mock.conversations.find((c) => c.propertyId === propertyId)?.id ?? `${NEW_CHAT_PREFIX}${propertyId}`;
+}
+
+export function filterProperties(list: Property[], f: SearchFilters): Property[] {
+  const q = f.query?.trim().toLowerCase();
+  return list.filter((p) => {
+    if (q && !`${p.title} ${p.city} ${p.country} ${p.resort ?? ''} ${p.area === 'private' ? 'частный сектор' : p.area === 'resort' ? 'пансионат' : ''}`.toLowerCase().includes(q)) return false;
+    if (f.category && !p.categories.includes(f.category)) return false;
+    if (f.priceMin != null && p.pricePerNight < f.priceMin) return false;
+    if (f.priceMax != null && p.pricePerNight > f.priceMax) return false;
+    if (f.types?.length && !f.types.includes(p.type)) return false;
+    if (f.amenities?.length && !f.amenities.every((a) => p.amenities.includes(a))) return false;
+    if (f.freeCancellation && !p.freeCancellation) return false;
+    if (f.guests && p.guestsMax < f.guests) return false;
+    if (f.checkIn && f.checkOut && f.checkOut > f.checkIn && !rangeIsFree(p.id, f.checkIn, f.checkOut)) return false;
+    return true;
+  });
+}
+
+export const PRICE_BOUNDS = { min: 5000, max: 35000, step: 500 };
+
+/** Гистограмма цен для слайдера фильтра */
+export function priceHistogram(list: Property[], bins = 12): number[] {
+  const { min, max } = PRICE_BOUNDS;
+  const size = (max - min) / bins;
+  const counts = Array(bins).fill(0);
+  for (const p of list) {
+    const i = Math.min(bins - 1, Math.max(0, Math.floor((p.pricePerNight - min) / size)));
+    counts[i] += 1;
+  }
+  return counts;
+}
+
+/* ---------- Календарь и цены ---------- */
+
+function seedOf(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+/** Занятые даты на ближайшие 90 дней (детерминированно по объекту) */
+export function getBlockedDates(propertyId: string): Set<string> {
+  const local = getLocalListing(propertyId);
+  if (local) return new Set(local.blockedDates);
+  const today = startOfToday();
+  const seed = seedOf(propertyId);
+  const blocked = new Set<string>();
+  for (let block = 0; block < 6; block++) {
+    const start = ((seed >> (block * 3)) % 9) + block * 14 + 8;
+    const len = 2 + ((seed >> block) % 3);
+    for (let i = 0; i < len; i++) blocked.add(toISODate(addDays(today, start + i)));
+  }
+  return blocked;
+}
+
+/**
+ * Тариф дня. Никаких автоматических наценок: всё задаёт хозяин.
+ * high — особая цена хозяина на период; weekend — его цена на пятницу и субботу; иначе обычная.
+ */
+export type DayTariff = 'regular' | 'weekend' | 'high';
+
+function seasonFor(p: Property, date: string) {
+  return p.seasonalPrices?.find((s) => s.from <= date && date <= s.to && s.price > 0);
+}
+
+export function tariffFor(date: string, p?: Property): DayTariff {
+  if (!p) return 'regular';
+  if (seasonFor(p, date)) return 'high';
+  const wd = fromISODate(date).getDay();
+  return p.weekendPrice && (wd === 5 || wd === 6) ? 'weekend' : 'regular';
+}
+
+/** Цена ночи, начинающейся в этот день: особый период → выходные → обычная */
+export function priceForDate(p: Property, date: string): number {
+  const s = seasonFor(p, date);
+  if (s) return s.price;
+  const wd = fromISODate(date).getDay();
+  if (p.weekendPrice && (wd === 5 || wd === 6)) return p.weekendPrice;
+  return p.pricePerNight;
+}
+
+/** Название особого периода хозяина для подсказки */
+export function seasonLabel(p: Property, date: string): string | undefined {
+  return seasonFor(p, date)?.label;
+}
+
+/**
+ * Ориентировочная стоимость проживания в сомах. Бесплатная версия:
+ * без сервисного сбора и онлайн-оплаты — гость платит напрямую хозяину.
+ */
+export interface PriceQuote {
+  nights: number;
+  nightly: { date: string; price: number }[];
+  accommodation: number;
+  cleaning: number;
+  experiences: number;
+  total: number;
+}
+
+export function quote(p: Property, checkIn: string, checkOut: string, opts: { experienceIds?: string[]; guests?: Guests } = {}): PriceQuote {
+  const nights = Math.max(0, diffDays(checkIn, checkOut));
+  const nightly = Array.from({ length: nights }, (_, i) => {
+    const date = toISODate(addDays(fromISODate(checkIn), i));
+    return { date, price: priceForDate(p, date) };
+  });
+  const accommodation = nightly.reduce((s, n) => s + n.price, 0);
+  const cleaning = nights ? p.cleaningFee : 0;
+  const people = opts.guests ? opts.guests.adults + opts.guests.children : 1;
+  const exp = (opts.experienceIds ?? []).reduce((s, id) => s + experiencePrice(p, id) * Math.max(1, Math.min(people, 2)), 0);
+  return { nights, nightly, accommodation, cleaning, experiences: exp, total: accommodation + cleaning + exp };
+}
+
+/** Есть ли в диапазоне занятые даты */
+export function rangeIsFree(propertyId: string, checkIn: string, checkOut: string): boolean {
+  const blocked = getBlockedDates(propertyId);
+  const n = diffDays(checkIn, checkOut);
+  for (let i = 0; i < n; i++) if (blocked.has(toISODate(addDays(fromISODate(checkIn), i)))) return false;
+  return true;
+}
+
+/** Ближайшие свободные даты (по умолчанию 6 ночей) */
+export function suggestDates(propertyId: string, nights = 6): { checkIn: string; checkOut: string } {
+  const today = startOfToday();
+  for (let offset = 7; offset < 80; offset++) {
+    const a = toISODate(addDays(today, offset));
+    const b = toISODate(addDays(today, offset + nights));
+    if (rangeIsFree(propertyId, a, b)) return { checkIn: a, checkOut: b };
+  }
+  return { checkIn: toISODate(addDays(today, 7)), checkOut: toISODate(addDays(today, 7 + nights)) };
+}
+
+/* ---------- Карта ---------- */
+
+/** Радиус круга «район» на странице объекта до оплаты, м */
+export const APPROX_RADIUS_M = 450;
+
+/**
+ * Примерное место: центр смещён от реального адреса на 120–250 м в стабильную сторону,
+ * чтобы по кругу района нельзя было вычислить дом.
+ */
+export function approxLocation(p: Property): { lat: number; lng: number } {
+  const s = seedOf(p.id);
+  const angle = ((s % 360) * Math.PI) / 180;
+  const dist = 120 + (s % 130);
+  const dLat = (dist * Math.cos(angle)) / 111_320;
+  const dLng = (dist * Math.sin(angle)) / (111_320 * Math.cos((p.location.lat * Math.PI) / 180));
+  return { lat: p.location.lat + dLat, lng: p.location.lng + dLng };
+}
+
+/** GeoJSON-полигон круга (для слоя «район» на карте) */
+export function circlePolygon(center: { lat: number; lng: number }, radiusM: number, steps = 48) {
+  const coords: [number, number][] = [];
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * 2 * Math.PI;
+    const dLat = (radiusM * Math.cos(a)) / 111_320;
+    const dLng = (radiusM * Math.sin(a)) / (111_320 * Math.cos((center.lat * Math.PI) / 180));
+    coords.push([center.lng + dLng, center.lat + dLat]);
+  }
+  return { type: 'Feature' as const, properties: {}, geometry: { type: 'Polygon' as const, coordinates: [coords] } };
+}
+
+/* ---------- Поездки ---------- */
+
+export function getUpcomingTrip(): Trip {
+  const today = startOfToday();
+  const checkIn = toISODate(addDays(today, 3));
+  const checkOut = toISODate(addDays(today, 9));
+  const p = mock.properties[0];
+  return {
+    id: 't1',
+    propertyId: p.id,
+    checkIn,
+    checkOut,
+    guests: { adults: 2, children: 1, pets: 0 },
+    total: quote(p, checkIn, checkOut).total,
+    status: 'confirmed',
+    wifiName: 'BeachVibe_Guest',
+    wifiPassword: 'BeachVibe2026',
+    address: 'Тулум, Карретера Тулум-Бока-Пайла, км 7',
+    checkInTime: '15:00',
+    checkOutTime: '11:00',
+    houseRules: ['Заезд после 15:00, выезд до 11:00', 'Тишина после 23:00', 'Без вечеринок', 'Курение только на террасе'],
+    recommendations: [
+      { title: 'Кафе «Ла Плайита»', note: 'Завтраки с видом на море, 300 м' },
+      { title: 'Серф-спот у руин', note: 'Лучшие волны утром, 2 км' },
+      { title: 'Прокат велосипедов', note: 'У въезда в посёлок, от 400 сом в день' },
+    ],
+  };
+}
+
+export function daysUntil(iso: string): number {
+  return diffDays(toISODate(startOfToday()), iso);
+}

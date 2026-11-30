@@ -1,0 +1,180 @@
+'use client';
+
+import { useEffect, useMemo, useRef } from 'react';
+import type { AmenityId, Property, PropertyType, SearchFilters } from '@solnce/types';
+import { PRICE_BOUNDS, amenities, filterProperties, formatPrice, plural, priceHistogram, propertyTypes } from '@solnce/api-client';
+import { Icon, KitIcon } from './Icon';
+
+const TYPE_ICONS: Record<PropertyType, string> = { villa: 'icon_villa', bungalow: 'icon_bungalow', eco: 'icon_beachfront', apartment: 'icon_search', house: 'icon_villa', guesthouse: 'icon_bungalow', yurt: 'icon_beachfront' };
+const FILTER_AMENITIES: AmenityId[] = ['private_pool', 'beach_first_line', 'fast_wifi', 'air_conditioning', 'surf_rental', 'outdoor_shower', 'airport_transfer'];
+
+export function countActive(f: SearchFilters): number {
+  let n = 0;
+  if ((f.priceMin ?? PRICE_BOUNDS.min) > PRICE_BOUNDS.min || (f.priceMax ?? PRICE_BOUNDS.max) < PRICE_BOUNDS.max) n++;
+  n += f.types?.length ?? 0;
+  n += f.amenities?.length ?? 0;
+  if (f.freeCancellation) n++;
+  return n;
+}
+
+export function FiltersPanel({
+  open,
+  onClose,
+  all,
+  filters,
+  onChange,
+}: {
+  open: boolean;
+  onClose: () => void;
+  all: Property[];
+  filters: SearchFilters;
+  onChange: (f: SearchFilters) => void;
+}) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const hist = useMemo(() => priceHistogram(all), [all]);
+  const histMax = Math.max(...hist, 1);
+  const count = filterProperties(all, filters).length;
+  const min = filters.priceMin ?? PRICE_BOUNDS.min;
+  const max = filters.priceMax ?? PRICE_BOUNDS.max;
+
+  useEffect(() => {
+    if (!open) return;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const toggle = <T,>(list: T[] | undefined, v: T): T[] => (list?.includes(v) ? list.filter((x) => x !== v) : [...(list ?? []), v]);
+  const binWidth = (PRICE_BOUNDS.max - PRICE_BOUNDS.min) / hist.length;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 md:items-stretch md:justify-end" onClick={onClose}>
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="filters-title"
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[92vh] w-full flex-col rounded-t-sheet bg-white md:max-h-none md:w-[440px] md:rounded-none md:rounded-l-sheet"
+      >
+        <div className="flex items-center justify-between border-b border-line px-6 py-4">
+          <h2 id="filters-title" className="font-display text-2xl font-bold">Фильтры</h2>
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Закрыть фильтры" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-cream">
+            <Icon name="close" />
+          </button>
+        </div>
+
+        <div className="flex-1 space-y-8 overflow-y-auto px-6 py-6">
+          <fieldset>
+            <legend className="text-base font-semibold">Цена за ночь</legend>
+            <p className="mt-1 text-sm text-muted">
+              {formatPrice(min)} — {formatPrice(max)}
+            </p>
+            <div className="mt-4 flex h-16 items-end gap-1" aria-hidden="true">
+              {hist.map((c, i) => {
+                const from = PRICE_BOUNDS.min + i * binWidth;
+                const inRange = from + binWidth > min && from < max;
+                return <div key={i} className={`flex-1 rounded-t ${inRange ? 'bg-teal' : 'bg-line'}`} style={{ height: `${Math.max(8, (c / histMax) * 100)}%` }} />;
+              })}
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-4">
+              <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+                Минимум
+                <input
+                  type="range"
+                  min={PRICE_BOUNDS.min}
+                  max={PRICE_BOUNDS.max}
+                  step={PRICE_BOUNDS.step}
+                  value={min}
+                  onChange={(e) => onChange({ ...filters, priceMin: Math.min(Number(e.target.value), max - PRICE_BOUNDS.step) })}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+                Максимум
+                <input
+                  type="range"
+                  min={PRICE_BOUNDS.min}
+                  max={PRICE_BOUNDS.max}
+                  step={PRICE_BOUNDS.step}
+                  value={max}
+                  onChange={(e) => onChange({ ...filters, priceMax: Math.max(Number(e.target.value), min + PRICE_BOUNDS.step) })}
+                />
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="text-base font-semibold">Тип жилья</legend>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {propertyTypes.map((t) => {
+                const on = filters.types?.includes(t.id) ?? false;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => onChange({ ...filters, types: toggle(filters.types, t.id) })}
+                    className={`flex h-12 items-center gap-2 rounded-btn border px-3 text-sm font-medium transition ${on ? 'border-teal bg-teal-soft' : 'border-line hover:border-muted'}`}
+                  >
+                    <KitIcon name={TYPE_ICONS[t.id]} size={22} />
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="text-base font-semibold">Удобства</legend>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {FILTER_AMENITIES.map((id) => {
+                const a = amenities.find((x) => x.id === id)!;
+                const on = filters.amenities?.includes(id) ?? false;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => onChange({ ...filters, amenities: toggle(filters.amenities, id) })}
+                    className={`h-10 rounded-full border px-4 text-sm font-medium transition ${on ? 'border-teal bg-teal-soft text-teal-text' : 'border-line hover:border-muted'}`}
+                  >
+                    {a.label}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend className="text-base font-semibold">Правила отмены</legend>
+            <label className="mt-3 flex min-h-11 cursor-pointer items-center justify-between gap-4 text-sm">
+              Бесплатная отмена до заезда
+              <input
+                type="checkbox"
+                checked={!!filters.freeCancellation}
+                onChange={(e) => onChange({ ...filters, freeCancellation: e.target.checked })}
+                className="h-5 w-5 accent-teal"
+              />
+            </label>
+          </fieldset>
+        </div>
+
+        <div className="grid grid-cols-[auto_1fr] gap-3 border-t border-line px-6 py-4">
+          <button type="button" onClick={() => onChange({ query: filters.query, category: filters.category })} className="h-12 rounded-btn px-4 text-sm font-semibold underline underline-offset-4">
+            Сбросить
+          </button>
+          <button type="button" onClick={onClose} disabled={count === 0} className="btn-3d h-12 rounded-btn bg-coral text-base font-semibold text-white transition hover:bg-coral-dark disabled:opacity-50">
+            {count === 0 ? 'Нет вариантов' : `Показать ${count} ${plural(count, ['вариант', 'варианта', 'вариантов'])}`}
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}

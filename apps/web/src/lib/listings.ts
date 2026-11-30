@@ -1,0 +1,261 @@
+import type { AmenityId, CategoryId, ExperienceId, HostListing, Property, PropertyType, Scene } from '@solnce/types';
+import { experiences as catalogExperiences, getProperty, hostPerformance, hostPropertyIds, regions, settlements } from '@solnce/api-client';
+import type { KapiPose } from '@/components/kapi/Kapi';
+
+/**
+ * Объявления хозяина: шаги редактора, проверки и создание.
+ * Пока Supabase не подключён — объявления хранятся в браузере (store.tsx → localStorage),
+ * фото — в IndexedDB (photos.ts). Таблица для Supabase: supabase/migrations/003_listings.sql.
+ */
+
+export type StepId = 'place' | 'photos' | 'about' | 'amenities' | 'activities' | 'price' | 'calendar' | 'publish';
+
+export const STEPS: { id: StepId; title: string; short: string; pose: KapiPose; optional?: boolean }[] = [
+  { id: 'place', title: 'Тип и место', short: 'Место', pose: 'map' },
+  { id: 'photos', title: 'Фотографии', short: 'Фото', pose: 'excursion' },
+  { id: 'about', title: 'Описание', short: 'Описание', pose: 'discovery' },
+  { id: 'amenities', title: 'Удобства', short: 'Удобства', pose: 'perfect-day', optional: true },
+  { id: 'activities', title: 'Занятия рядом', short: 'Занятия', pose: 'sport-sup', optional: true },
+  { id: 'price', title: 'Цена и правила', short: 'Цена', pose: 'deal' },
+  { id: 'calendar', title: 'Календарь', short: 'Календарь', pose: 'waitlist', optional: true },
+  { id: 'publish', title: 'Публикация', short: 'Публикация', pose: 'success' },
+];
+
+/** Подсказки Капи на каждом шаге */
+export const STEP_TIPS: Record<StepId, string> = {
+  place: 'Что сдаёшь и где? Точный адрес гости увидят только после подтверждения брони',
+  photos: 'Фото решают всё! Добавь хотя бы 3, лучше 5–10: комнаты, санузел, вид, двор. Первое станет обложкой',
+  about: 'Расскажи о жилье: что рядом, чем удобно, как добраться. Пиши как другу',
+  amenities: 'Отметь, что есть. Гости часто ищут Wi-Fi, кухню, парковку и отопление',
+  activities: 'Чем заняться рядом? Отметь, платно или бесплатно. Платные гости оплачивают на месте, по факту',
+  price: 'Цены задаёшь ты: обычную, на выходные и на праздники. Гость платит тебе напрямую — без комиссии',
+  calendar: 'Отметь даты, когда жильё занято, — на них не будут приходить запросы',
+  publish: 'Проверим всё и опубликуем!',
+};
+
+export const TYPE_OPTIONS: { id: PropertyType; label: string; note: string }[] = [
+  { id: 'house', label: 'Коттедж', note: 'целиком для гостей' },
+  { id: 'apartment', label: 'Квартира', note: 'в городе или у озера' },
+  { id: 'guesthouse', label: 'Гостевой дом', note: 'комнаты с хозяином' },
+  { id: 'villa', label: 'Вилла', note: 'большой дом с участком' },
+  { id: 'yurt', label: 'Юрта', note: 'в горах или на берегу' },
+  { id: 'eco', label: 'Эко-дом', note: 'на природе' },
+];
+
+export const SCENE_OPTIONS: { id: Scene; label: string }[] = [
+  { id: 'beach', label: 'У озера' },
+  { id: 'mountains', label: 'В горах' },
+  { id: 'city', label: 'В городе' },
+];
+
+export const AMENITY_ORDER: AmenityId[] = [
+  'fast_wifi',
+  'kitchen',
+  'parking',
+  'heating',
+  'air_conditioning',
+  'washer',
+  'tv',
+  'sauna',
+  'private_pool',
+  'beach_first_line',
+  'outdoor_shower',
+  'airport_transfer',
+  'surf_rental',
+];
+
+export const LIMITS = {
+  title: [10, 60] as const,
+  description: [40, 2000] as const,
+  price: [500, 500_000] as const,
+  photosMin: 3,
+  photosMax: 20,
+};
+
+const nowIso = () => new Date().toISOString();
+
+/** Новый черновик */
+export function newDraft(ownerId: string, hostName: string): HostListing {
+  const id = `l-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  return {
+    id,
+    status: 'draft',
+    ownerId,
+    hostName,
+    hostId: `u-${ownerId}`,
+    scene: null,
+    settlement: '',
+    address: '',
+    blockedDates: [],
+    createdAt: nowIso(),
+    updatedAt: nowIso(),
+    title: '',
+    type: 'house',
+    categories: [],
+    city: '',
+    country: 'Кыргызстан',
+    location: { lat: 42.65, lng: 77.08 },
+    beachDistanceM: 500,
+    pricePerNight: 0,
+    rating: 0,
+    reviewsCount: 0,
+    tags: [],
+    amenities: [],
+    experiences: [],
+    experiencePrices: {},
+    guestsMax: 2,
+    bedrooms: 1,
+    beds: 1,
+    baths: 1,
+    areaM2: 0,
+    photos: ['lagoon'],
+    images: [],
+    description: '',
+    freeCancellation: true,
+    cleaningFee: 0,
+    instantBook: false,
+    minNights: 1,
+  };
+}
+
+/** Объект-пример хозяина → редактируемое объявление (первое изменение создаёт копию) */
+export function fromProperty(p: Property, ownerId: string, hostName: string): HostListing {
+  return {
+    ...p,
+    images: [...(p.images ?? [])],
+    experiencePrices: { ...(p.experiencePrices ?? {}) },
+    status: 'published',
+    ownerId,
+    hostName,
+    scene: p.beachDistanceM <= 1000 ? 'beach' : null,
+    settlement: p.city,
+    address: '',
+    blockedDates: [],
+    createdAt: nowIso(),
+    updatedAt: nowIso(),
+  };
+}
+
+/** Категории ленты выводим из ответов хозяина */
+export function deriveCategories(l: HostListing): CategoryId[] {
+  const c = new Set<CategoryId>();
+  if (l.beachDistanceM <= 100) c.add('beachfront');
+  if (l.type === 'villa' || l.type === 'house') c.add('villa');
+  if (l.type === 'bungalow' || l.type === 'yurt' || l.type === 'eco') c.add('bungalow');
+  if (l.amenities.includes('private_pool')) c.add('pool');
+  return [...c];
+}
+
+/** Что ещё нужно заполнить на шаге (пусто — шаг готов) */
+export function stepIssues(l: HostListing, step: StepId): string[] {
+  const out: string[] = [];
+  switch (step) {
+    case 'place':
+      if (!l.scene) out.push('Выберите: у озера, в горах или в городе');
+      if (!l.settlement.trim()) out.push('Укажите посёлок или город');
+      else if (!isKnownSettlement(l.settlement) && !l.region) out.push(`Выберите область для «${l.settlement.trim()}»`);
+      break;
+    case 'photos':
+      if ((l.images?.length ?? 0) < LIMITS.photosMin) out.push(`Добавьте хотя бы ${LIMITS.photosMin} фото (сейчас ${l.images?.length ?? 0})`);
+      break;
+    case 'about':
+      if (l.title.trim().length < LIMITS.title[0]) out.push(`Название — от ${LIMITS.title[0]} символов`);
+      if (l.description.trim().length < LIMITS.description[0]) out.push(`Описание — от ${LIMITS.description[0]} символов`);
+      if (l.guestsMax < 1) out.push('Сколько гостей можно разместить?');
+      if (l.beds < 1) out.push('Сколько спальных мест?');
+      break;
+    case 'price':
+      if (!l.pricePerNight || l.pricePerNight < LIMITS.price[0]) out.push(`Укажите цену за ночь — от ${LIMITS.price[0]} сом`);
+      if (l.pricePerNight > LIMITS.price[1]) out.push('Цена за ночь слишком большая — проверьте');
+      if (l.weekendPrice && l.weekendPrice < LIMITS.price[0]) out.push(`Цена в выходные — от ${LIMITS.price[0]} сом или оставьте пустой`);
+      for (const s of l.seasonalPrices ?? []) {
+        const name = s.label.trim() || 'без названия';
+        if (!s.from || !s.to || s.to < s.from) out.push(`Период «${name}»: проверьте даты`);
+        if (!s.price || s.price < LIMITS.price[0]) out.push(`Период «${name}»: укажите цену от ${LIMITS.price[0]} сом`);
+      }
+      break;
+    default:
+      break;
+  }
+  return out;
+}
+
+/** Все недочёты перед публикацией */
+export function publishIssues(l: HostListing): { step: StepId; text: string }[] {
+  return STEPS.filter((s) => s.id !== 'publish').flatMap((s) => stepIssues(l, s.id).map((text) => ({ step: s.id, text })));
+}
+
+/** Место из нашего списка? (иначе введено вручную) */
+export function isKnownSettlement(name: string): boolean {
+  return settlements.some((s) => s.name.toLowerCase() === name.trim().toLowerCase());
+}
+
+/** Подготовить объявление к сохранению: город, координаты, категории */
+export function normalize(l: HostListing): HostListing {
+  const name = l.settlement.trim();
+  const s = settlements.find((x) => x.name.toLowerCase() === name.toLowerCase());
+  const r = regions.find((x) => x.name === l.region);
+  return {
+    ...l,
+    settlement: s?.name ?? name,
+    region: s ? s.region : l.region,
+    city: s?.name ?? (name || l.city),
+    country: 'Кыргызстан',
+    location: s ? { lat: s.lat, lng: s.lng } : r ? { lat: r.lat, lng: r.lng } : l.location,
+    categories: deriveCategories(l),
+    // занятия, убранные из каталога, не храним
+    experiences: l.experiences.filter((id) => catalogExperiences.some((e) => e.id === id)),
+    tags: [l.settlement, l.scene === 'beach' ? 'У озера' : l.scene === 'mountains' ? 'В горах' : l.scene === 'city' ? 'В городе' : ''].filter(Boolean),
+    updatedAt: nowIso(),
+  };
+}
+
+export const STATUS_LABEL: Record<HostListing['status'], { text: string; cls: string }> = {
+  published: { text: 'Опубликовано', cls: 'bg-teal-soft text-teal-text' },
+  draft: { text: 'Черновик', cls: 'bg-sand-soft text-ink' },
+  hidden: { text: 'Скрыто из поиска', cls: 'bg-line text-ink' },
+  deleted: { text: 'Удалено', cls: 'bg-coral-soft text-coral-text' },
+  blocked: { text: 'Снято модератором', cls: 'bg-coral-soft text-coral-text' },
+};
+
+/** Объект хозяина для списков: объявление + статистика */
+export interface OwnItem {
+  id: string;
+  property: Property;
+  listing?: HostListing;
+  status: HostListing['status'];
+  views: number;
+  requests: number;
+}
+
+/**
+ * Объекты текущего хозяина. Демо: объекты-примеры (hostPropertyIds) считаются его,
+ * плюс созданные им объявления. После Supabase — запрос listings where owner_id = auth.uid().
+ */
+export function ownItems(listings: HostListing[], ownerId: string | undefined): OwnItem[] {
+  if (!ownerId) return [];
+  const mine = listings.filter((l) => l.ownerId === ownerId);
+  const examples: OwnItem[] = hostPropertyIds.flatMap((id) => {
+    const l = mine.find((x) => x.id === id);
+    if (l?.status === 'deleted') return [];
+    const p = l ?? getProperty(id);
+    if (!p) return [];
+    const perf = hostPerformance.find((h) => h.propertyId === id);
+    return [{ id, property: p, listing: l, status: l?.status ?? 'published', views: perf?.views ?? 0, requests: perf?.requests ?? 0 }];
+  });
+  const created: OwnItem[] = mine
+    .filter((l) => !hostPropertyIds.includes(l.id) && l.status !== 'deleted')
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map((l) => ({ id: l.id, property: l, listing: l, status: l.status, views: 0, requests: 0 }));
+  return [...created, ...examples];
+}
+
+/** Это объект текущего хозяина? */
+export function isOwn(listings: HostListing[], ownerId: string | undefined, id: string): boolean {
+  return ownItems(listings, ownerId).some((i) => i.id === id);
+}
+
+/** Есть ли у занятия цена хозяина */
+export function experienceOwnPrice(l: HostListing, id: ExperienceId): number | undefined {
+  return l.experiencePrices?.[id];
+}

@@ -1,0 +1,294 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useMemo, useState } from 'react';
+import type { Guests } from '@solnce/types';
+import {
+  conversationIdForProperty,
+  formatDistance,
+  formatPrice,
+  formatRange,
+  getHost,
+  getLocalListing,
+  getProperty,
+  guestsLabel,
+  plural,
+  quote,
+  suggestDates,
+} from '@solnce/api-client';
+import { Calendar, type Range } from '@/components/Calendar';
+import { Icon } from '@/components/Icon';
+import { PropertyPhoto } from '@/components/PropertyPhoto';
+import { Rating } from '@/components/PropertyCard';
+import { TactileButton } from '@/components/TactileButton';
+import { Stepper } from '@/components/Stepper';
+import { useApp } from '@/lib/store';
+import { useAuth, useRole } from '@/lib/auth';
+import { Kapi } from '@/components/kapi/Kapi';
+import { routes } from '@/lib/routes';
+
+const FLEX = [0, 1, 3, 7];
+
+/**
+ * Запрос на бронь (бесплатная версия): без онлайн-оплаты и сборов.
+ * Хозяин подтверждает в чате, гость платит ему напрямую при заселении.
+ */
+type Initial = { checkIn: string | null; checkOut: string | null; guests: Guests; experiences: string[] };
+
+/** Обёртка: ждём объявления из браузера хозяина; черновики и скрытые не бронируются */
+export function BookingFlow({ id, initial }: { id: string; initial: Initial }) {
+  const { ready } = useApp();
+  const p = getProperty(id);
+  const local = getLocalListing(id);
+  if (!p || (local && local.status !== 'published')) {
+    if (!ready) return <p className="py-24 text-center text-muted">Загружаем…</p>;
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center px-5 py-16 text-center">
+        <Kapi pose="empty" height={140} />
+        <h1 className="mt-4 font-display text-2xl font-bold">Объявление недоступно</h1>
+        <p className="mt-2 text-muted">Хозяин удалил его или убрал из поиска.</p>
+        <Link href="/" className="btn-3d mt-6 flex h-12 items-center rounded-btn bg-coral px-6 font-semibold text-white">
+          К поиску жилья
+        </Link>
+      </div>
+    );
+  }
+  return <BookingForm id={id} initial={initial} />;
+}
+
+function BookingForm({
+  id,
+  initial,
+}: {
+  id: string;
+  initial: { checkIn: string | null; checkOut: string | null; guests: Guests; experiences: string[] };
+}) {
+  const p = getProperty(id)!;
+  const host = getHost(p.hostId)!;
+  const { addBooking } = useApp();
+  const { signedIn, profile } = useAuth();
+  const isHost = useRole() !== 'guest'; // хозяин и администратор не бронируют
+  const router = useRouter();
+  const [range, setRange] = useState<Range>(() =>
+    initial.checkIn && initial.checkOut ? { checkIn: initial.checkIn, checkOut: initial.checkOut } : suggestDates(p.id),
+  );
+  const [guests, setGuests] = useState<Guests>(initial.guests);
+  const [flex, setFlex] = useState(0);
+  const [message, setMessage] = useState('');
+  const [agree, setAgree] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [done, setDone] = useState(false);
+  const chatHref = routes.chat(conversationIdForProperty(p.id), p.id);
+
+  const q = useMemo(
+    () => (range.checkIn && range.checkOut ? quote(p, range.checkIn, range.checkOut, { guests }) : null),
+    [p, range, guests],
+  );
+
+  const minNights = p.minNights ?? 1;
+  const tooShort = !!q && q.nights < minNights;
+
+  const send = () => {
+    if (!q || !range.checkIn || !range.checkOut || tooShort) return;
+    // Запрос хозяину — только после входа; выбранные даты и гости сохраняем в адресе возврата
+    if (!signedIn) {
+      const back = new URLSearchParams({
+        checkIn: range.checkIn,
+        checkOut: range.checkOut,
+        adults: String(guests.adults),
+        children: String(guests.children),
+        pets: String(guests.pets),
+      });
+      return router.push(`/login?next=${encodeURIComponent(routes.booking(p.id, String(back)))}`);
+    }
+    setSending(true);
+    setTimeout(() => {
+      addBooking({
+        id: `b-${Date.now()}`,
+        propertyId: p.id,
+        checkIn: range.checkIn!,
+        checkOut: range.checkOut!,
+        guests,
+        total: q.total,
+        status: 'pending',
+        guestName: profile?.full_name || 'Гость',
+        message: message.trim() || undefined,
+        flexDays: flex || undefined,
+      });
+      setSending(false);
+      setDone(true);
+      window.scrollTo({ top: 0 });
+    }, 600);
+  };
+
+  // Хозяева не бронируют (роль выбирается при регистрации)
+  if (isHost) {
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center px-5 py-14 text-center">
+        <Kapi pose="happy" height={150} />
+        <h1 className="mt-4 font-display text-3xl font-bold">Бронируют только гости</h1>
+        <p className="mt-2 text-muted">Вы вошли как хозяин. Запросы гостей на ваше жильё — в панели.</p>
+        <Link href="/host" className="btn-3d mt-6 flex h-12 items-center rounded-btn bg-coral px-6 font-semibold text-white">
+          В панель хозяина
+        </Link>
+      </div>
+    );
+  }
+
+  if (done && range.checkIn && range.checkOut && q) {
+    return (
+      <div className="mx-auto flex max-w-lg flex-col items-center px-4 py-16 text-center">
+        <span className="flex h-20 w-20 items-center justify-center rounded-full bg-teal-soft text-teal-text">
+          <Icon name="check" size={40} />
+        </span>
+        <h1 className="mt-6 font-display text-3xl font-bold">Запрос отправлен!</h1>
+        <p className="mt-3 text-muted">
+          {p.title}, {formatRange(range.checkIn, range.checkOut)}. {guestsLabel(guests.adults, guests.children, guests.pets)}.{' '}
+          Договоритесь с {host.name} в чате — после этого хозяин подтвердит бронь. Статус запроса будет виден в «Поездках».
+        </p>
+        <p className="mt-4 rounded-btn bg-sand-soft px-4 py-3 text-sm">
+          Ориентировочно <span className="font-bold">{formatPrice(q.total)}</span> — оплата напрямую хозяину при заселении.
+        </p>
+        <div className="mt-8 grid w-full gap-3">
+          <Link href={chatHref} className="btn-3d flex h-12 items-center justify-center rounded-btn bg-coral font-semibold text-white">
+            Открыть чат с хозяином
+          </Link>
+          <Link href="/trips" className="btn-3d-light flex h-12 items-center justify-center rounded-btn border border-line font-semibold">
+            К поездкам
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-[1200px] px-4 pb-16 md:px-8">
+      <div className="flex items-center gap-2 py-4">
+        <Link href={routes.property(p.id)} aria-label="Назад к объекту" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-white">
+          <Icon name="back" />
+        </Link>
+        <h1 className="font-display text-2xl font-bold md:text-3xl">Запрос на бронь</h1>
+      </div>
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="min-w-0 space-y-6">
+          <section className="rounded-card bg-white p-5 shadow-soft">
+            <h2 className="font-display text-xl font-bold">Даты поездки</h2>
+            <p className="mt-1 text-sm text-muted">
+              {range.checkIn && range.checkOut ? `${formatRange(range.checkIn, range.checkOut)} · ${q?.nights} ${plural(q?.nights ?? 0, ['ночь', 'ночи', 'ночей'])}` : 'Выберите дату выезда'}
+            </p>
+            <div className="mt-4">
+              <Calendar property={p} value={range} onChange={setRange} />
+            </div>
+            <div className="mt-5">
+              <p className="text-sm font-semibold">Гибкие даты</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {FLEX.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    aria-pressed={flex === d}
+                    onClick={() => setFlex(d)}
+                    className={`h-10 rounded-full border px-4 text-sm font-medium ${flex === d ? 'border-teal bg-teal-soft text-teal-text' : 'border-line hover:border-muted'}`}
+                  >
+                    {d === 0 ? 'Точные даты' : `±${d} ${plural(d, ['день', 'дня', 'дней'])}`}
+                  </button>
+                ))}
+              </div>
+              {flex > 0 && <p className="mt-2 text-xs text-muted">Хозяин увидит, что вам подходят даты со сдвигом до {flex} {plural(flex, ['дня', 'дней', 'дней'])}.</p>}
+            </div>
+          </section>
+
+          <section className="rounded-card bg-white p-5 shadow-soft">
+            <h2 className="font-display text-xl font-bold">Гости</h2>
+            <div className="mt-2 divide-y divide-line">
+              <Stepper label="Взрослые" hint="от 13 лет" value={guests.adults} min={1} max={p.guestsMax - guests.children} onChange={(v) => setGuests((g) => ({ ...g, adults: v }))} />
+              <Stepper label="Дети" hint="2–12 лет" value={guests.children} max={p.guestsMax - guests.adults} onChange={(v) => setGuests((g) => ({ ...g, children: v }))} />
+              <Stepper label="Питомцы" hint="по согласованию с хозяином" value={guests.pets} max={2} onChange={(v) => setGuests((g) => ({ ...g, pets: v }))} />
+            </div>
+          </section>
+
+          <section className="rounded-card bg-white p-5 shadow-soft">
+            <label htmlFor="msg" className="font-display text-xl font-bold">
+              Сообщение хозяину
+            </label>
+            <p className="mt-1 text-sm text-muted">Расскажите, кто едет и зачем — {host.name} быстрее подтвердит запрос.</p>
+            <textarea
+              id="msg"
+              rows={3}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Например: едем с ребёнком, приедем вечером на машине"
+              className="mt-3 w-full resize-none rounded-btn border border-line p-3 outline-none focus:border-teal"
+            />
+          </section>
+        </div>
+
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <div className="rounded-card bg-white p-5 shadow-soft">
+            <div className="flex gap-3">
+              <PropertyPhoto src={p.images?.[0]} tone={p.photos[0]} variant={p.title.length} className="h-20 w-24 shrink-0 rounded-xl" />
+              <div className="min-w-0">
+                <p className="font-display font-semibold leading-snug">{p.title}</p>
+                <p className="text-xs text-muted">
+                  {p.city} · {formatDistance(p.beachDistanceM)}
+                </p>
+                <Rating value={p.rating} count={p.reviewsCount} />
+              </div>
+            </div>
+
+            {q ? (
+              <dl className="mt-5 space-y-2 border-t border-line pt-4 text-sm">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted">Ориентировочная стоимость</p>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">
+                    {formatPrice(Math.round(q.accommodation / Math.max(1, q.nights)))} × {q.nights} {plural(q.nights, ['ночь', 'ночи', 'ночей'])}
+                  </dt>
+                  <dd>{formatPrice(q.accommodation)}</dd>
+                </div>
+                {q.cleaning > 0 && (
+                  <div className="flex justify-between">
+                    <dt className="text-muted">Уборка</dt>
+                    <dd>{formatPrice(q.cleaning)}</dd>
+                  </div>
+                )}
+                <div className="flex justify-between border-t border-line pt-3 text-lg font-bold">
+                  <dt>Итого</dt>
+                  <dd>{formatPrice(q.total)}</dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="mt-5 text-sm text-muted">Выберите даты, чтобы увидеть стоимость.</p>
+            )}
+
+            <div className="mt-4 flex gap-3 rounded-btn bg-teal-soft px-4 py-3 text-sm">
+              <Icon name="check" size={20} className="mt-0.5 shrink-0 text-teal-text" />
+              <p>
+                <span className="font-semibold">Бронирование бесплатно.</span> Оплата — напрямую хозяину при заселении или как договоритесь в чате.
+              </p>
+            </div>
+
+            <p className="mt-3 text-xs leading-relaxed text-muted">
+              {p.freeCancellation ? 'Хозяин разрешает бесплатную отмену до дня заезда.' : 'Условия отмены уточните у хозяина в чате.'}
+            </p>
+            <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs">
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-4 w-4 accent-teal" />
+              Согласен с правилами дома и условиями сервиса
+            </label>
+
+            {tooShort && (
+              <p role="alert" className="mt-3 rounded-btn bg-coral-soft px-3 py-2 text-sm text-coral-text">
+                Хозяин принимает от {minNights} {plural(minNights, ['ночи', 'ночей', 'ночей'])}. Выберите даты подольше.
+              </p>
+            )}
+            <TactileButton onClick={send} disabled={!q || !agree || sending || tooShort} className="mt-4">
+              {sending ? 'Отправляем…' : signedIn ? 'Отправить запрос' : 'Войти и отправить запрос'}
+            </TactileButton>
+            {!signedIn && <p className="mt-2 text-center text-xs text-muted">Вход через Google, Telegram или почту — без пароля</p>}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

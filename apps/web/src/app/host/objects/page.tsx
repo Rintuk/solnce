@@ -1,0 +1,76 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { formatNumber, formatPrice, plural } from '@solnce/api-client';
+import { Icon } from '@/components/Icon';
+import { PropertyPhoto } from '@/components/PropertyPhoto';
+import { HostShell } from '@/components/host/HostShell';
+import { Kapi } from '@/components/kapi/Kapi';
+import { STATUS_LABEL, newDraft, publishIssues } from '@/lib/listings';
+import { useOwnListings } from '@/lib/useOwnListings';
+import { routes } from '@/lib/routes';
+
+/** Мои объекты: объявления хозяина, добавление и переход к редактированию */
+export default function HostObjectsPage() {
+  const router = useRouter();
+  const { items, ready, ownerId, hostName, saveListing } = useOwnListings();
+
+  const add = () => {
+    if (!ownerId) return router.push('/login?next=/host/objects');
+    const d = newDraft(ownerId, hostName);
+    saveListing(d);
+    router.push(routes.edit(d.id, 'place'));
+  };
+
+  return (
+    <HostShell title={ready && ownerId ? `Мои объекты (${items.length})` : 'Мои объекты'}>
+      <button
+        type="button"
+        onClick={add}
+        className="btn-3d mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-btn bg-coral font-semibold text-white hover:bg-coral-dark md:w-auto md:px-8"
+      >
+        <Icon name="plus" size={18} /> Добавить объект
+      </button>
+
+      {ready && ownerId && items.length === 0 && (
+        <div className="mt-8 flex flex-col items-center text-center">
+          <Kapi pose="happy" height={140} />
+          <p className="mt-3 font-semibold">Пока нет объявлений</p>
+          <p className="text-sm text-muted">Добавьте первое — Капи поможет по шагам, это займёт минут 10.</p>
+        </div>
+      )}
+
+      <ul className="mt-6 grid gap-4 md:grid-cols-2">
+        {items.map((it) => {
+          const p = it.property;
+          const st = STATUS_LABEL[it.status];
+          const left = it.listing && it.status === 'draft' ? publishIssues(it.listing).length : 0;
+          return (
+            <li key={it.id} className="overflow-hidden rounded-card bg-white shadow-soft">
+              <Link href={routes.object(it.id)} className="flex gap-4 p-3 transition hover:bg-cream/60">
+                <PropertyPhoto src={p.images?.[0]} tone={p.photos[0]} variant={4} className="h-24 w-28 shrink-0 rounded-xl" />
+                <div className="min-w-0 flex-1 py-0.5">
+                  <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${st.cls}`}>{it.listing?.moderation?.recheckRequested && it.status === 'blocked' ? 'На проверке у модератора' : st.text}</span>
+                  <p className="mt-1 truncate font-semibold">{p.title || 'Без названия'}</p>
+                  <p className="text-sm text-muted">
+                    {p.pricePerNight ? `${formatPrice(p.pricePerNight)} / ночь` : 'Цена не указана'}
+                    {p.city ? ` · ${p.city}` : ''}
+                  </p>
+                  {it.status === 'draft' ? (
+                    <p className="mt-1 text-sm font-medium text-coral-text">{left ? `Осталось заполнить: ${left}` : 'Готово к публикации'}</p>
+                  ) : (
+                    <p className="mt-1 text-sm">
+                      {formatNumber(it.views)} просмотров · {it.requests} {plural(it.requests, ['запрос', 'запроса', 'запросов'])}
+                    </p>
+                  )}
+                </div>
+                <Icon name="chevron" size={18} className="mt-1 shrink-0 text-muted" />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </HostShell>
+  );
+}

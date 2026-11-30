@@ -1,0 +1,21 @@
+{
+  "name": "solnce-i-more",
+  "private": true,
+  "description": "«Солнце и Море» — сервис аренды курортного жилья: веб, iOS и Android",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:web": "npm run dev --workspace web",
+    "dev:mobile": "npm run start --workspace mobile",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0"
+  },
+  "packageManager": "npm@10.9.2"
+}

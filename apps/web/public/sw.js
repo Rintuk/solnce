@@ -1,0 +1,64 @@
+// «Солнце и Море» как приложение (PWA): быстрая загрузка, экран «Нет связи».
+// По образцу проекта Манзи. Данные (объявления, чаты, брони) всегда берутся из сети, не из кэша.
+const VERSION = 'v3'; // = SW_VERSION в src/lib/pwa.ts — увеличивать при изменении этого файла
+const STATIC = `solnce-static-${VERSION}`;
+// подпапка сайта (на GitHub Pages — /<репозиторий>/), берём из области действия воркера
+const BASE = new URL(self.registration.scope).pathname; // файлы сборки /_next/static и иконки: под одним именем не меняются
+
+const OFFLINE_HTML = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Нет связи</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#FAF7F2;color:#0A2F35;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+h1{font:700 24px Georgia,serif;margin:16px 0 8px}p{margin:0;color:#5C7276}
+button{margin-top:22px;padding:14px 28px;border:0;border-radius:999px;background:#F4603F;color:#fff;font:700 16px system-ui;box-shadow:0 5px 0 #C4532F}</style></head>
+<body><div><img src="${BASE}icons/icon-192.png" width="72" height="72" alt="" style="border-radius:18px"><h1>Нет связи с интернетом</h1><p>Проверьте интернет и попробуйте ещё раз.</p>
+<button onclick="location.reload()">Обновить</button></div></body></html>`;
+
+self.addEventListener('install', (event) => {
+  // иконка нужна экрану «Нет связи» — кладём её в кэш сразу
+  event.waitUntil(caches.open(STATIC).then((c) => c.addAll([`${BASE}icons/icon-192.png`])).catch(() => {}));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const key of await caches.keys()) {
+        if (key.startsWith('solnce-') && key !== STATIC) await caches.delete(key);
+      }
+      await self.clients.claim();
+    })(),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // Страницы: всегда свежие из сети; без сети — понятный экран «Нет связи»
+  if (req.mode === 'navigate') {
+    event.respondWith(fetch(req).catch(() => new Response(OFFLINE_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
+    return;
+  }
+
+  // Файлы сборки, иконки и позы Капи: из кэша, иначе из сети.
+  // Заменили картинку Капи под тем же именем — увеличьте VERSION, чтобы телефоны скачали новую
+  if (url.origin === self.location.origin && (url.pathname.startsWith(`${BASE}_next/static/`) || url.pathname.startsWith(`${BASE}icons/`) || url.pathname.startsWith(`${BASE}kapi/`))) {
+    event.respondWith(
+      (async () => {
+        const hit = await caches.match(req, { cacheName: STATIC });
+        if (hit) return hit;
+        const res = await fetch(req);
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(STATIC).then((c) => c.put(req, copy)).catch(() => {});
+        }
+        return res;
+      })(),
+    );
+    return;
+  }
+
+  // Всё остальное (фото объектов, карта, API) — напрямую в сеть.
+  // Фото с чужого сервера без CORS кэш считает «непрозрачными» и учитывает как мегабайты каждое,
+  // поэтому их не кэшируем. Когда фото будут в своём хранилище с CORS — можно добавить кэш, как в Манзи.
+});

@@ -1,0 +1,344 @@
+'use client';
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { User } from '@supabase/supabase-js';
+import { getSupabaseBrowser } from './supabase/client';
+import { supabaseConfigured } from './supabase/config';
+
+/** Профиль из таблицы public.profiles (см. supabase/migrations/001_profiles.sql) */
+export interface Profile {
+  id: string;
+  full_name: string;
+  avatar_url: string | null;
+  email: string | null;
+  telegram_username: string | null;
+  auth_provider: 'google' | 'telegram' | 'email';
+  /** admin назначается только вручную (SQL), сам пользователь выбрать не может */
+  role: 'guest' | 'host' | 'admin';
+  /** Заблокирован администратором (миграция 004) */
+  blocked?: boolean;
+  currency: 'KGS' | 'USD';
+  onboarded: boolean;
+  /** Где любит отдыхать / где жильё (миграция 002) */
+  travel_style: 'beach' | 'mountains' | 'city' | null;
+}
+
+interface AuthState {
+  /** Подключён ли настоящий вход (Supabase). false — демо-режим */
+  configured: boolean;
+  loading: boolean;
+  user: User | null;
+  profile: Profile | null;
+  signedIn: boolean;
+  /** Сохранить изменения профиля (имя, роль, валюта, регистрация завершена) */
+  updateProfile: (patch: Partial<Pick<Profile, 'full_name' | 'role' | 'currency' | 'onboarded' | 'travel_style'>>) => Promise<{ error?: string }>;
+  signOut: () => Promise<void>;
+  /** Задан ли пароль (у входа по почте пароль необязателен — можно входить по коду) */
+  hasPassword: boolean;
+  /** Вход по почте и паролю */
+  signInWithPassword: (email: string, password: string) => Promise<{ error?: string }>;
+  /** Задать или сменить пароль текущему пользователю */
+  setPassword: (password: string) => Promise<{ error?: string }>;
+  /** Демо-режим: имитация входа без сервера */
+  demoSignIn: (provider: Profile['auth_provider'], email?: string) => void;
+  /** Демо-режим: войти отдельным аккаунтом администратора */
+  demoAdminSignIn: () => void;
+}
+
+const DEMO_KEY = 'solnce-demo-profile';
+/** Демо-режим: все, кто входил в этом браузере (для раздела «Люди» в админке) — ключ: почта или @telegram */
+export const DEMO_USERS_KEY = 'solnce-demo-users';
+export type DemoUsers = Record<string, Profile & { lastSeen?: string }>;
+export function demoUserKey(p: Pick<Profile, 'email' | 'telegram_username' | 'id'>): string {
+  return p.email ?? (p.telegram_username ? `@${p.telegram_username}` : p.id);
+}
+export function readDemoUsers(): DemoUsers {
+  try {
+    return JSON.parse(localStorage.getItem(DEMO_USERS_KEY) ?? '{}') as DemoUsers;
+  } catch {
+    return {};
+  }
+}
+export function writeDemoUsers(u: DemoUsers) {
+  try {
+    localStorage.setItem(DEMO_USERS_KEY, JSON.stringify(u));
+  } catch {
+    /* игнорируем */
+  }
+}
+/** Демо-администратор: отдельный аккаунт, чтобы не трогать профили гостя и хозяина */
+const DEMO_ADMIN: Profile = {
+  id: 'demo-admin',
+  full_name: 'Администратор',
+  avatar_url: null,
+  email: 'admin@demo.local',
+  telegram_username: null,
+  auth_provider: 'email',
+  role: 'admin',
+  currency: 'KGS',
+  onboarded: true,
+  travel_style: null,
+};
+/** Демо-режим: «аккаунты» с паролем в этом браузере (почта → хэш пароля и профиль) */
+const DEMO_ACCOUNTS_KEY = 'solnce-demo-accounts';
+type DemoAccounts = Record<string, { hash: string; profile: Profile }>;
+
+/** Минимальная длина пароля (такую же ставим в настройках Supabase) */
+export const PASSWORD_MIN = 8;
+
+function readDemoAccounts(): DemoAccounts {
+  try {
+    return JSON.parse(localStorage.getItem(DEMO_ACCOUNTS_KEY) ?? '{}') as DemoAccounts;
+  } catch {
+    return {};
+  }
+}
+function writeDemoAccounts(a: DemoAccounts) {
+  try {
+    localStorage.setItem(DEMO_ACCOUNTS_KEY, JSON.stringify(a));
+  } catch {
+    /* игнорируем */
+  }
+}
+async function sha256(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Понятные сообщения вместо английских ошибок Supabase */
+function passwordError(e: { message?: string; code?: string; status?: number }): string {
+  const code = e.code ?? '';
+  const msg = (e.message ?? '').toLowerCase();
+  if (e.status === 429 || code === 'over_request_rate_limit') return 'Слишком много попыток. Подождите минуту';
+  if (code === 'invalid_credentials' || msg.includes('invalid login credentials')) return 'Неверная почта или пароль. Можно войти по коду из письма';
+  if (code === 'email_not_confirmed') return 'Почта не подтверждена — войдите по коду из письма';
+  if (code === 'weak_password' || msg.includes('weak') || msg.includes('at least')) return `Пароль слишком простой: нужно не меньше ${PASSWORD_MIN} символов, буквы и цифры`;
+  if (code === 'same_password') return 'Это ваш текущий пароль — придумайте новый';
+  if (code === 'reauthentication_needed') return 'Чтобы сменить пароль, выйдите и войдите заново по коду';
+  return 'Не получилось. Попробуйте ещё раз';
+}
+const Ctx = createContext<AuthState | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+
+  const loadProfile = useCallback(async (u: User | null) => {
+    const sb = getSupabaseBrowser();
+    if (!sb || !u) {
+      setProfile(null);
+      return;
+    }
+    // select * — чтобы вход работал и до применения миграций с новыми колонками (blocked)
+    const { data, error } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
+    if (error) console.warn('[auth] профиль:', error.message);
+    setProfile((data as Profile | null) ?? null);
+  }, []);
+
+  useEffect(() => {
+    const sb = getSupabaseBrowser();
+    if (!sb) {
+      // Демо-режим: профиль хранится в браузере
+      try {
+        const raw = localStorage.getItem(DEMO_KEY);
+        if (raw) {
+          const p = JSON.parse(raw) as Profile;
+          // решения администратора (блокировка) хранятся в общем списке пользователей
+          const users = readDemoUsers();
+          const key = demoUserKey(p);
+          // вошедшие до появления списка — тоже в нём (для раздела «Люди»)
+          if (!users[key]) {
+            users[key] = { ...p, blocked: false, lastSeen: new Date().toISOString() };
+            writeDemoUsers(users);
+          }
+          setProfile({ ...p, blocked: users[key].blocked ?? false });
+        }
+      } catch {
+        /* нет доступа к хранилищу */
+      }
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    sb.auth.getUser().then(async ({ data }) => {
+      if (!active) return;
+      setUser(data.user);
+      await loadProfile(data.user);
+      if (active) setLoading(false);
+    });
+    let currentId: string | null = null;
+    const { data: sub } = sb.auth.onAuthStateChange((_event, session) => {
+      const u = session?.user ?? null;
+      setUser(u);
+      // Профиль перечитываем только при смене пользователя (вход/выход), не при продлении токена.
+      // Пока профиль грузится — loading, чтобы не уводить вернувшегося человека на «Как тебя зовут?»
+      if ((u?.id ?? null) === currentId) return;
+      currentId = u?.id ?? null;
+      setLoading(true);
+      // запросы к Supabase внутри этого колбэка могут зависнуть — откладываем
+      setTimeout(() => {
+        void loadProfile(u).finally(() => {
+          if (active) setLoading(false);
+        });
+      }, 0);
+    });
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [loadProfile]);
+
+  const saveDemo = (p: Profile | null) => {
+    setProfile(p);
+    try {
+      if (p) localStorage.setItem(DEMO_KEY, JSON.stringify(p));
+      else localStorage.removeItem(DEMO_KEY);
+    } catch {
+      /* игнорируем */
+    }
+    if (p) {
+      const users = readDemoUsers();
+      const key = demoUserKey(p);
+      users[key] = { ...p, blocked: users[key]?.blocked ?? p.blocked ?? false, lastSeen: new Date().toISOString() };
+      writeDemoUsers(users);
+    }
+    // держим профиль демо-аккаунта с паролем в актуальном виде
+    if (p?.email) {
+      const acc = readDemoAccounts();
+      if (acc[p.email]) {
+        acc[p.email].profile = p;
+        writeDemoAccounts(acc);
+      }
+    }
+  };
+
+  const hasPassword = supabaseConfigured
+    ? user?.user_metadata?.has_password === true
+    : Boolean(profile?.email && typeof window !== 'undefined' && readDemoAccounts()[profile.email]);
+
+  const value = useMemo<AuthState>(
+    () => ({
+      configured: supabaseConfigured,
+      loading,
+      user,
+      profile,
+      signedIn: supabaseConfigured ? !!user : !!profile,
+      updateProfile: async (patch) => {
+        const sb = getSupabaseBrowser();
+        if (!sb) {
+          if (profile) saveDemo({ ...profile, ...patch });
+          return {};
+        }
+        if (!user) return { error: 'Нужно войти' };
+        const { error } = await sb.from('profiles').update(patch).eq('id', user.id);
+        if (error) return { error: 'Не удалось сохранить. Попробуйте ещё раз' };
+        setProfile((p) => (p ? { ...p, ...patch } : p));
+        return {};
+      },
+      signOut: async () => {
+        const sb = getSupabaseBrowser();
+        if (sb) await sb.auth.signOut();
+        saveDemo(null);
+        setUser(null);
+      },
+      hasPassword,
+      signInWithPassword: async (email, password) => {
+        const sb = getSupabaseBrowser();
+        const mail = email.trim().toLowerCase();
+        if (!sb) {
+          const acc = readDemoAccounts()[mail];
+          if (!acc || acc.hash !== (await sha256(password))) return { error: 'Неверная почта или пароль. Можно войти по коду из письма' };
+          saveDemo(acc.profile);
+          return {};
+        }
+        const { error } = await sb.auth.signInWithPassword({ email: mail, password });
+        return error ? { error: passwordError(error) } : {};
+      },
+      setPassword: async (password) => {
+        if (password.length < PASSWORD_MIN) return { error: `Нужно не меньше ${PASSWORD_MIN} символов` };
+        const sb = getSupabaseBrowser();
+        if (!sb) {
+          if (!profile?.email) return { error: 'Пароль нужен только для входа по почте' };
+          const acc = readDemoAccounts();
+          acc[profile.email.toLowerCase()] = { hash: await sha256(password), profile };
+          writeDemoAccounts(acc);
+          setProfile({ ...profile }); // перерисовать hasPassword
+          return {};
+        }
+        if (!user) return { error: 'Нужно войти' };
+        // has_password — только для интерфейса («Сменить пароль» вместо «Задать»)
+        const { data, error } = await sb.auth.updateUser({ password, data: { has_password: true } });
+        if (error) return { error: passwordError(error) };
+        if (data.user) setUser(data.user);
+        return {};
+      },
+      demoAdminSignIn: () => saveDemo({ ...DEMO_ADMIN }),
+      demoSignIn: (provider, email) => {
+        // демо: если на эту почту уже задан пароль — это тот же аккаунт
+        const existing = provider === 'email' && email ? readDemoAccounts()[email.trim().toLowerCase()] : undefined;
+        if (existing) return saveDemo({ ...existing.profile, blocked: readDemoUsers()[demoUserKey(existing.profile)]?.blocked ?? false });
+        saveDemo({
+          id: 'demo',
+          full_name: '',
+          avatar_url: null,
+          email: provider === 'telegram' ? null : (email ?? 'demo@example.com').toLowerCase(),
+          telegram_username: provider === 'telegram' ? 'demo_user' : null,
+          auth_provider: provider,
+          role: 'guest',
+          currency: 'KGS',
+          onboarded: false,
+          travel_style: null,
+        });
+      },
+    }),
+    [loading, user, profile, hasPassword],
+  );
+
+  return (
+    <Ctx.Provider value={value}>
+      {profile?.blocked ? <BlockedNotice onSignOut={() => void value.signOut()} /> : children}
+    </Ctx.Provider>
+  );
+}
+
+/** Аккаунт заблокирован администратором: сайт недоступен, можно только выйти */
+function BlockedNotice({ onSignOut }: { onSignOut: () => void }) {
+  return (
+    <div className="mx-auto flex min-h-[80vh] max-w-md flex-col items-center justify-center px-5 text-center">
+      <h1 className="font-display text-3xl font-bold">Аккаунт заблокирован</h1>
+      <p className="mt-3 text-muted">Администратор ограничил доступ к этому аккаунту. Если это ошибка — напишите в поддержку.</p>
+      <button type="button" onClick={onSignOut} className="btn-3d-light mt-6 h-12 rounded-btn border border-line px-6 font-semibold">
+        Выйти из аккаунта
+      </button>
+    </div>
+  );
+}
+
+export function useAuth(): AuthState {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useAuth вызван вне AuthProvider');
+  return v;
+}
+
+/**
+ * Роль пользователя: выбирается один раз при регистрации и не переключается.
+ * Не вошёл — считаем гостем (ищет жильё).
+ */
+export function useRole(): Profile['role'] {
+  const { signedIn, profile } = useAuth();
+  return signedIn && (profile?.role === 'host' || profile?.role === 'admin') ? profile.role : 'guest';
+}
+
+/** Куда вести после входа: хозяина с главной — в его панель, администратора — в админку */
+export function homeFor(role: Profile['role'] | undefined, next: string): string {
+  if (next !== '/') return next;
+  return role === 'host' ? '/host' : role === 'admin' ? '/admin' : next;
+}
+
+/** Инициалы для аватара */
+export function initialsOf(name: string | null | undefined, fallback = '?'): string {
+  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return fallback;
+  return (parts[0][0] + (parts[1]?.[0] ?? '')).toUpperCase();
+}

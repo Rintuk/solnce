@@ -1,0 +1,99 @@
+'use client';
+
+import Link from 'next/link';
+import type { BookingStatus } from '@solnce/types';
+import { bookingRequests, formatNumber, formatRange, guestsLabel, hostStatsByPeriod, plural } from '@solnce/api-client';
+import { Icon, type IconName } from '@/components/Icon';
+import { HostShell } from '@/components/host/HostShell';
+import { RequestCard, type RequestView } from '@/components/host/HostCards';
+import { useApp } from '@/lib/store';
+import { useAuth } from '@/lib/auth';
+import { useOwnListings } from '@/lib/useOwnListings';
+import { routes } from '@/lib/routes';
+
+/** Панель хозяина: то, что нужно каждый день — запросы на бронь и календарь */
+export default function HostPage() {
+  const { bookings, updateBookingStatus, requestStatus, setRequestStatus } = useApp();
+  const { profile } = useAuth();
+  const month = hostStatsByPeriod['30d'];
+  const { items } = useOwnListings();
+  const drafts = items.filter((i) => i.status === 'draft').length;
+
+  const allRequests: RequestView[] = [
+    ...bookings.map((b) => ({
+      id: b.id,
+      live: true,
+      propertyId: b.propertyId,
+      guestName: b.guestName ?? 'Гость',
+      dates: formatRange(b.checkIn, b.checkOut),
+      guests: guestsLabel(b.guests.adults, b.guests.children, b.guests.pets),
+      total: b.total,
+      message: b.message,
+      flexDays: b.flexDays,
+      status: b.status,
+    })),
+    ...bookingRequests.map((r) => ({ ...r, live: false, flexDays: undefined, status: requestStatus[r.id] ?? ('pending' as BookingStatus) })),
+  ];
+  const pending = allRequests.filter((r) => r.status === 'pending').length;
+  const setStatus = (r: RequestView, status: BookingStatus) =>
+    r.live ? updateBookingStatus(r.id, status) : setRequestStatus(r.id, status);
+
+  const firstName = profile?.full_name?.split(' ')[0];
+
+  return (
+    <HostShell title={`Здравствуйте${firstName ? `, ${firstName}` : ''}!`} subtitle="Панель хозяина · размещение бесплатно">
+      {/* Короткая сводка — подробности во вкладках «Объекты» и «Статистика» */}
+      <div className="mt-5 grid grid-cols-3 gap-3">
+        <Summary icon="chat" value={String(pending)} label={plural(pending, ['новый запрос', 'новых запроса', 'новых запросов'])} href="#zaprosy" />
+        <Summary icon="home" value={String(items.length)} label={drafts ? `${plural(items.length, ['объект', 'объекта', 'объектов'])}, черновиков: ${drafts}` : plural(items.length, ['объект', 'объекта', 'объектов'])} href="/host/objects" />
+        <Summary icon="search" value={formatNumber(month.views)} label="просмотров за 30 дней" href="/host/stats" />
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <section id="zaprosy" className="scroll-mt-24 rounded-card bg-white p-5 shadow-soft">
+          <h2 className="font-display text-xl font-bold">Запросы на бронь ({pending})</h2>
+          <p className="mt-1 text-sm text-muted">Договоритесь с гостем в чате о датах и оплате, затем подтвердите бронь или отмените запрос.</p>
+          <ul className="mt-4 space-y-4">
+            {allRequests.map((r) => (
+              <RequestCard key={r.id} r={r} onConfirm={() => setStatus(r, 'confirmed')} onCancel={() => setStatus(r, 'cancelled')} />
+            ))}
+          </ul>
+        </section>
+
+        <section className="flex h-fit flex-col gap-3 rounded-card bg-white p-5 shadow-soft">
+          <h2 className="font-display text-xl font-bold">Календарь занятости</h2>
+          <p className="text-sm text-muted">Отмечайте занятые даты, чтобы гости не присылали запросы на них. Календарь у каждого объекта свой.</p>
+          <ul className="space-y-2">
+            {items
+              .filter((i) => i.status !== 'draft')
+              .map((i) => (
+                <li key={i.id}>
+                  <Link href={routes.edit(i.id, 'calendar')} className="btn-3d-light flex h-11 items-center justify-between gap-2 rounded-btn border border-line px-3 text-sm font-semibold hover:border-muted">
+                    <span className="truncate">{i.property.title}</span>
+                    <Icon name="calendar" size={18} className="shrink-0 text-teal-text" />
+                  </Link>
+                </li>
+              ))}
+          </ul>
+          {items.length === 0 && (
+            <Link href="/host/objects" className="btn-3d-light flex h-11 items-center justify-center rounded-btn border border-line text-sm font-semibold hover:border-muted">
+              Добавить объект
+            </Link>
+          )}
+        </section>
+      </div>
+    </HostShell>
+  );
+}
+
+function Summary({ icon, value, label, href }: { icon: IconName; value: string; label: string; href: string }) {
+  return (
+    <Link href={href} className="flex flex-col gap-1 rounded-card bg-white p-3 shadow-soft transition hover:shadow-md sm:p-4">
+      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-soft text-teal-text">
+        <Icon name={icon} size={16} />
+      </span>
+      <span className="text-2xl font-bold tabular-nums">{value}</span>
+      <span className="text-xs leading-tight text-muted">{label}</span>
+    </Link>
+  );
+}
