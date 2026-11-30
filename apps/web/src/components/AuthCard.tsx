@@ -50,7 +50,7 @@ export function AuthCard({
           )}
         </div>
 
-        <div className="-mt-6 flex flex-col items-center self-center text-center short:-mt-8"
+        <div className="mt-auto flex flex-col items-center self-center pt-4 text-center md:mt-[8vh] md:pt-0"
         >
           <span className="short:hidden">
             <LogoMark size={128} />
