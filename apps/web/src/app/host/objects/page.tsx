@@ -70,12 +70,12 @@ export default function HostObjectsPage() {
                 <Icon name="chevron" size={18} className="mt-1 shrink-0 text-muted" />
               </Link>
               {it.status === 'draft' && (
-                <div className="flex items-center justify-end gap-2 border-t border-line px-3 py-2">
+                <div className="border-t border-line p-3">
                   {confirm === it.id ? (
-                    <>
-                      <span className="mr-auto text-sm font-medium">Удалить черновик навсегда?</span>
-                      <button type="button" onClick={() => setConfirm(null)} className="h-9 rounded-full px-3 text-sm font-semibold hover:bg-cream">
-                        Нет
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="mr-auto text-sm font-semibold">Удалить черновик навсегда?</span>
+                      <button type="button" onClick={() => setConfirm(null)} className="btn-3d-light h-10 rounded-btn border border-line bg-white px-4 text-sm font-semibold">
+                        Отмена
                       </button>
                       <button
                         type="button"
@@ -83,13 +83,19 @@ export default function HostObjectsPage() {
                           removeListing(it.id);
                           setConfirm(null);
                         }}
-                        className="h-9 rounded-full bg-coral px-4 text-sm font-semibold text-white"
+                        className="btn-3d-danger flex h-10 items-center gap-1.5 rounded-btn bg-coral px-4 text-sm font-semibold text-white"
                       >
+                        <TrashIcon />
                         Удалить
                       </button>
-                    </>
+                    </div>
                   ) : (
-                    <button type="button" onClick={() => setConfirm(it.id)} className="h-9 rounded-full px-3 text-sm font-semibold text-coral-text hover:bg-coral-soft">
+                    <button
+                      type="button"
+                      onClick={() => setConfirm(it.id)}
+                      className="btn-3d-light flex h-10 w-full items-center justify-center gap-2 rounded-btn border border-coral/40 bg-white text-sm font-semibold text-coral-text hover:bg-coral-soft"
+                    >
+                      <TrashIcon />
                       Удалить черновик
                     </button>
                   )}
@@ -100,5 +106,13 @@ export default function HostObjectsPage() {
         })}
       </ul>
     </HostShell>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+    </svg>
   );
 }
