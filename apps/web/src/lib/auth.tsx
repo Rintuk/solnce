@@ -36,7 +36,15 @@ interface AuthState {
   /** Задан ли пароль (у входа по почте пароль необязателен — можно входить по коду) */
   hasPassword: boolean;
   /** Вход по почте и паролю */
-  signInWithPassword: (email: string, password: string) => Promise<{ error?: string }>;
+  signInWithPassword: (email: string, password: string) => Promise<{ error?: string; unconfirmed?: boolean }>;
+  /** Регистрация по почте и паролю. exists — аккаунт уже есть; needsCode — надо ввести код из письма */
+  signUpWithPassword: (email: string, password: string) => Promise<{ error?: string; exists?: boolean; needsCode?: boolean }>;
+  /** Код из письма: подтверждение регистрации (signup) или восстановление пароля (recovery) */
+  verifyEmailCode: (email: string, code: string, type: 'signup' | 'recovery') => Promise<{ error?: string }>;
+  /** Письмо с кодом для восстановления пароля */
+  requestPasswordReset: (email: string) => Promise<{ error?: string }>;
+  /** Отправить код подтверждения почты ещё раз */
+  resendSignupCode: (email: string) => Promise<{ error?: string }>;
   /** Задать или сменить пароль текущему пользователю */
   setPassword: (password: string) => Promise<{ error?: string }>;
   /** Демо-режим: имитация входа без сервера */
@@ -78,6 +86,9 @@ function demoIdFor(key: string): string {
   for (let i = 0; i < key.length; i++) h = ((h << 5) + h + key.charCodeAt(i)) >>> 0;
   return `u-${h.toString(36)}`;
 }
+
+/** Демо: почта, для которой только что подтвердили код восстановления (профиль в состоянии обновится позже) */
+let demoResetEmail: string | null = null;
 
 /** Демо-администратор: отдельный аккаунт, чтобы не трогать профили гостя и хозяина */
 const DEMO_ADMIN: Profile = {
@@ -123,8 +134,10 @@ function passwordError(e: { message?: string; code?: string; status?: number }):
   const code = e.code ?? '';
   const msg = (e.message ?? '').toLowerCase();
   if (e.status === 429 || code === 'over_request_rate_limit') return 'Слишком много попыток. Подождите минуту';
-  if (code === 'invalid_credentials' || msg.includes('invalid login credentials')) return 'Неверная почта или пароль. Можно войти по коду из письма';
-  if (code === 'email_not_confirmed') return 'Почта не подтверждена — войдите по коду из письма';
+  if (code === 'invalid_credentials' || msg.includes('invalid login credentials')) return 'Неверная почта или пароль';
+  if (code === 'email_not_confirmed') return 'Почта ещё не подтверждена — отправили код ещё раз';
+  if (code === 'user_already_exists' || msg.includes('already registered')) return 'Аккаунт с этой почтой уже есть — войдите или восстановите пароль';
+  if (code === 'otp_expired' || msg.includes('expired') || msg.includes('invalid')) return 'Код не подошёл или устарел. Проверьте письмо или запросите новый';
   if (code === 'weak_password' || msg.includes('weak') || msg.includes('at least')) return `Пароль слишком простой: нужно не меньше ${PASSWORD_MIN} символов, буквы и цифры`;
   if (code === 'same_password') return 'Это ваш текущий пароль — придумайте новый';
   if (code === 'reauthentication_needed') return 'Чтобы сменить пароль, выйдите и войдите заново по коду';
@@ -265,24 +278,102 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const mail = email.trim().toLowerCase();
         if (!sb) {
           const acc = readDemoAccounts()[mail];
-          if (!acc || acc.hash !== (await sha256(password))) return { error: 'Неверная почта или пароль. Можно войти по коду из письма' };
+          if (!acc || acc.hash !== (await sha256(password))) return { error: 'Неверная почта или пароль' };
           // роль и блокировку мог поменять администратор — берём из общего списка
           const reg = readDemoUsers()[demoUserKey(acc.profile)];
           saveDemo(reg ? { ...acc.profile, role: reg.role, full_name: reg.full_name, onboarded: reg.onboarded } : acc.profile);
           return {};
         }
         const { error } = await sb.auth.signInWithPassword({ email: mail, password });
+        if (error?.code === 'email_not_confirmed') {
+          await sb.auth.resend({ type: 'signup', email: mail });
+          return { error: passwordError(error), unconfirmed: true };
+        }
+        return error ? { error: passwordError(error) } : {};
+      },
+      signUpWithPassword: async (email, password) => {
+        const mail = email.trim().toLowerCase();
+        if (password.length < PASSWORD_MIN) return { error: `Нужно не меньше ${PASSWORD_MIN} символов` };
+        const sb = getSupabaseBrowser();
+        if (!sb) {
+          // демо: аккаунт в этом браузере, почту не подтверждаем
+          if (readDemoAccounts()[mail]) return { exists: true };
+          const known = readDemoUsers()[mail];
+          const p: Profile = known ?? {
+            id: demoIdFor(mail),
+            full_name: '',
+            avatar_url: null,
+            email: mail,
+            telegram_username: null,
+            auth_provider: 'email',
+            role: 'guest',
+            currency: 'KGS',
+            onboarded: false,
+            travel_style: null,
+          };
+          const acc = readDemoAccounts();
+          acc[mail] = { hash: await sha256(password), profile: p };
+          writeDemoAccounts(acc);
+          saveDemo(p);
+          return {};
+        }
+        const { data, error } = await sb.auth.signUp({
+          email: mail,
+          password,
+          options: { data: { has_password: true }, emailRedirectTo: `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/auth/callback/` },
+        });
+        if (error) {
+          const text = passwordError(error);
+          return text.startsWith('Аккаунт с этой почтой') ? { exists: true } : { error: text };
+        }
+        // Supabase не говорит прямо, что почта занята: у такого «нового» пользователя нет способов входа
+        if (data.user && (data.user.identities?.length ?? 0) === 0) return { exists: true };
+        return data.session ? {} : { needsCode: true };
+      },
+      verifyEmailCode: async (email, code, type) => {
+        const mail = email.trim().toLowerCase();
+        const sb = getSupabaseBrowser();
+        if (!sb) {
+          // демо: подходит любой код; при восстановлении — входим в аккаунт, дальше новый пароль
+          const acc = readDemoAccounts()[mail];
+          if (type === 'recovery') {
+            if (!acc) return { error: 'Аккаунт не найден' };
+            demoResetEmail = mail;
+            saveDemo(acc.profile);
+          }
+          return {};
+        }
+        const { error } = await sb.auth.verifyOtp({ email: mail, token: code, type });
+        return error ? { error: passwordError(error) } : {};
+      },
+      requestPasswordReset: async (email) => {
+        const mail = email.trim().toLowerCase();
+        const sb = getSupabaseBrowser();
+        if (!sb) return readDemoAccounts()[mail] ? {} : { error: 'Аккаунт с этой почтой не найден' };
+        const { error } = await sb.auth.resetPasswordForEmail(mail, {
+          redirectTo: `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/auth/callback/?next=${encodeURIComponent('/profile?password=1')}`,
+        });
+        return error ? { error: passwordError(error) } : {};
+      },
+      resendSignupCode: async (email) => {
+        const sb = getSupabaseBrowser();
+        if (!sb) return {};
+        const { error } = await sb.auth.resend({ type: 'signup', email: email.trim().toLowerCase() });
         return error ? { error: passwordError(error) } : {};
       },
       setPassword: async (password) => {
         if (password.length < PASSWORD_MIN) return { error: `Нужно не меньше ${PASSWORD_MIN} символов` };
         const sb = getSupabaseBrowser();
         if (!sb) {
-          if (!profile?.email) return { error: 'Пароль нужен только для входа по почте' };
+          const mail = (profile?.email ?? demoResetEmail)?.toLowerCase();
+          if (!mail) return { error: 'Пароль нужен только для входа по почте' };
           const acc = readDemoAccounts();
-          acc[profile.email.toLowerCase()] = { hash: await sha256(password), profile };
+          const p = profile ?? acc[mail]?.profile;
+          if (!p) return { error: 'Аккаунт не найден' };
+          acc[mail] = { hash: await sha256(password), profile: p };
           writeDemoAccounts(acc);
-          setProfile({ ...profile }); // перерисовать hasPassword
+          demoResetEmail = null;
+          setProfile({ ...p }); // перерисовать hasPassword
           return {};
         }
         if (!user) return { error: 'Нужно войти' };
