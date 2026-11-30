@@ -63,7 +63,7 @@ export function LoginScreen() {
   const [step, setStep] = useState<Step>(() => (params.get('mode') === 'register' ? 'register' : 'choose'));
   const [known] = useState(() => typeof window !== 'undefined' && isKnown());
   // вход по почте свёрнут в кнопку; вернувшимся сразу открыт — браузер подставит сохранённый пароль
-  const [emailOpen, setEmailOpen] = useState(() => typeof window !== 'undefined' && isKnown());
+  const [emailOpen, setEmailOpen] = useState(() => known);
   const [agree, setAgree] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPw] = useState('');
@@ -267,8 +267,8 @@ export function LoginScreen() {
   };
 
   // Заголовок и подсказка на каждом шаге
-  const heads: Record<Step, { title: string; subtitle?: ReactNode }> = {
-    choose: { title: known ? 'С возвращением!' : 'Вход', subtitle: 'По почте и паролю или через Google и Telegram' },
+  const heads: Record<Step, { title?: string; subtitle?: ReactNode }> = {
+    choose: {},
     register: { title: 'Регистрация', subtitle: 'Почта и пароль. Пришлём код, чтобы подтвердить почту' },
     confirm: { title: 'Подтвердите почту', subtitle: busy === 'verify' ? 'Проверяем код…' : `Мы отправили 6-значный код на ${email.trim()}` },
     forgot: { title: 'Восстановление пароля', subtitle: 'Пришлём на почту код — и придумаете новый пароль' },
