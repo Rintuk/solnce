@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { filterProperties, getProperties, plural } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
 import { Kapi } from '@/components/kapi/Kapi';
 import { PushCard } from '@/components/PushCard';
+import { BudgetInput, parseBudget } from '@/components/BudgetInput';
 import { useAuth } from '@/lib/auth';
 import { radarDetails, radarExpired, useRadars, type Radar } from '@/lib/radars';
 
@@ -18,7 +19,7 @@ function searchHref(r: Radar): string {
 export default function RadarPage() {
   const router = useRouter();
   const { signedIn, loading } = useAuth();
-  const { items, ready, setActive, remove } = useRadars();
+  const { items, ready, setActive, setBudget, remove } = useRadars();
   useEffect(() => {
     if (!loading && !signedIn) router.replace('/login?next=/radar');
   }, [loading, signedIn, router]);
@@ -75,6 +76,7 @@ export default function RadarPage() {
                     <span className="absolute left-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5" />
                   </label>
                 </div>
+                <BudgetRow radar={r} onSave={(b) => void setBudget(r.id, b)} />
                 <div className="mt-3 flex gap-2 border-t border-line pt-3">
                   <Link href={searchHref(r)} className="flex h-10 items-center rounded-full border border-line px-4 text-sm font-semibold hover:border-ink">
                     Смотреть варианты
@@ -87,6 +89,23 @@ export default function RadarPage() {
             );
           })}
         </ul>
+      )}
+    </div>
+  );
+}
+
+/** Желаемый бюджет в сутки: показать и изменить */
+function BudgetRow({ radar, onSave }: { radar: Radar; onSave: (budget: number | null) => void }) {
+  const saved = radar.filters.priceMax != null ? String(radar.filters.priceMax) : '';
+  const [value, setValue] = useState(saved);
+  const changed = value !== saved;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+      <BudgetInput value={value} onChange={setValue} id={`budget-${radar.id}`} />
+      {changed && (
+        <button type="button" onClick={() => onSave(parseBudget(value))} className="btn-3d-teal h-10 rounded-full bg-teal px-4 text-sm font-semibold text-white">
+          Сохранить
+        </button>
       )}
     </div>
   );

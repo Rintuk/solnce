@@ -54,9 +54,8 @@ export function radarTitle(f: SearchFilters): string {
 export function radarDetails(f: SearchFilters): string[] {
   const out: string[] = [];
   if (f.guests) out.push(`${f.guests} ${plural(f.guests, ['гость', 'гостя', 'гостей'])}`);
-  if (f.priceMin != null || f.priceMax != null) {
-    out.push(f.priceMax != null ? `до ${formatPrice(f.priceMax)}/ночь` : `от ${formatPrice(f.priceMin!)}/ночь`);
-  }
+  if (f.priceMax != null) out.push(`бюджет до ${formatPrice(f.priceMax)} в сутки`);
+  else if (f.priceMin != null) out.push(`от ${formatPrice(f.priceMin)} в сутки`);
   if (f.category) out.push(categories.find((c) => c.id === f.category)?.label ?? '');
   if (f.types?.length) out.push(f.types.map((t) => propertyTypes.find((p) => p.id === t)?.label ?? t).join(', '));
   if (f.amenities?.length) out.push(f.amenities.map((a) => amenities.find((x) => x.id === a)?.label ?? a).join(', '));
@@ -144,6 +143,23 @@ export function useRadars() {
     await sb()?.from('radars').update({ active }).eq('id', id);
   }, []);
 
+  /** Желаемый бюджет в сутки, сом (null — без ограничения) */
+  const setBudget = useCallback(
+    async (id: string, budget: number | null) => {
+      const r = items.find((x) => x.id === id);
+      if (!r) return;
+      const filters = { ...r.filters };
+      if (budget && budget > 0) filters.priceMax = Math.round(budget);
+      else delete filters.priceMax;
+      if (filters.priceMin != null && filters.priceMax != null && filters.priceMin > filters.priceMax) delete filters.priceMin;
+      const list = items.map((x) => (x.id === id ? { ...x, filters } : x));
+      setItems(list);
+      if (!sb()) writeDemo(list);
+      else await sb()!.from('radars').update({ filters }).eq('id', id);
+    },
+    [items],
+  );
+
   const remove = useCallback(async (id: string) => {
     setItems((xs) => {
       const list = xs.filter((r) => r.id !== id);
@@ -153,5 +169,5 @@ export function useRadars() {
     await sb()?.from('radars').delete().eq('id', id);
   }, []);
 
-  return { items, ready, create, setActive, remove };
+  return { items, ready, create, setActive, setBudget, remove };
 }

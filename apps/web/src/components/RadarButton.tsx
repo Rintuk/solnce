@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { SearchFilters } from '@solnce/types';
 import { Icon } from '@/components/Icon';
+import { BudgetInput, parseBudget } from '@/components/BudgetInput';
 import { useRole } from '@/lib/auth';
 import { cleanFilters, hasCriteria, radarTitle, useRadars } from '@/lib/radars';
 
@@ -16,15 +17,25 @@ export function RadarButton({ filters, empty = false }: { filters: SearchFilters
   const { items, ready, create } = useRadars();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [budget, setBudget] = useState('');
   if (role !== 'guest' || !ready || !hasCriteria(filters)) return null;
 
-  const key = JSON.stringify(cleanFilters(filters));
-  const existing = items.find((r) => JSON.stringify(r.filters) === key);
+  // тот же поиск; бюджет, заданный в радаре отдельно, не считаем отличием
+  const own = cleanFilters(filters);
+  const key = JSON.stringify(own);
+  const existing = items.find((r) => {
+    if (JSON.stringify(r.filters) === key) return true;
+    if (own.priceMax != null || r.filters.priceMax == null) return false;
+    const rest = { ...r.filters };
+    delete rest.priceMax;
+    return JSON.stringify(rest) === key;
+  });
 
   const on = async () => {
     setBusy(true);
     setError(null);
-    const r = await create(filters);
+    const b = parseBudget(budget);
+    const r = await create(b ? { ...filters, priceMax: b } : filters);
     setBusy(false);
     if (r.error) setError(r.error);
   };
@@ -45,6 +56,11 @@ export function RadarButton({ filters, empty = false }: { filters: SearchFilters
             <p className="font-semibold">{empty ? 'Включи радар — сообщу, как только появится' : 'Не нашёл подходящее?'}</p>
             <p className="truncate text-sm text-ink/80">Радар «{radarTitle(cleanFilters(filters))}» пришлёт уведомление</p>
           </>
+        )}
+        {!existing && (
+          <div className={`mt-2 ${empty ? 'flex justify-center' : ''}`}>
+            <BudgetInput value={budget} onChange={setBudget} id={empty ? 'radar-budget-empty' : 'radar-budget'} />
+          </div>
         )}
         {error && <p className="mt-1 text-sm font-medium text-coral-text">{error}</p>}
       </div>
