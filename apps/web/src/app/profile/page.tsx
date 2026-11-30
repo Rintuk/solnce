@@ -11,6 +11,7 @@ import { useApp } from '@/lib/store';
 import { initialsOf, useAuth } from '@/lib/auth';
 import { PasswordField, passwordProblems } from '@/components/PasswordField';
 import { PushCard } from '@/components/PushCard';
+import { DemandNotifyToggle } from '@/components/host/DemandNotifyToggle';
 
 const CURRENCIES: { id: Currency; label: string }[] = [
   { id: 'KGS', label: 'Сом' },
@@ -100,8 +101,9 @@ export default function ProfilePage() {
       {signedIn && profile?.auth_provider === 'email' && <PasswordSection email={profile.email ?? ''} />}
 
       {signedIn && (
-        <div className="mt-6">
+        <div className="mt-6 space-y-3">
           <PushCard />
+          <DemandNotifyToggle />
         </div>
       )}
 

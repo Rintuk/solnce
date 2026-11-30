@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { formatPrice, formatRange, plural } from '@solnce/api-client';
 import { HostShell } from '@/components/host/HostShell';
+import { DemandNotifyToggle } from '@/components/host/DemandNotifyToggle';
 import { Icon } from '@/components/Icon';
 import { Kapi } from '@/components/kapi/Kapi';
 import { routes } from '@/lib/routes';
@@ -21,6 +22,9 @@ export default function HostDemandPage() {
         Имени и контактов гостя не видно. Предложите цену — гостю придёт уведомление, и он сможет забронировать по ней. Цена действует только для этого
         гостя и столько, сколько вы выберете (от часа до двух недель). Отозвать можно в любой момент.
       </p>
+      <div className="mt-4">
+        <DemandNotifyToggle />
+      </div>
       {!ready ? (
         <div className="mt-6 h-32 animate-pulse rounded-card bg-white/60" aria-label="Загружаем" />
       ) : items.length === 0 ? (

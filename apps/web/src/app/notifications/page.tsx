@@ -20,6 +20,7 @@ const KIND: Record<NotificationKind, { icon: IconName; tone: string }> = {
   trip_reminder: { icon: 'suitcase', tone: 'bg-teal-soft text-teal-text' },
   moderation: { icon: 'shield', tone: 'bg-sand text-ink' },
   offer: { icon: 'gift', tone: 'bg-coral-soft text-coral-text' },
+  demand: { icon: 'radar', tone: 'bg-teal-soft text-teal-text' },
 };
 
 /** «5 мин назад», «вчера в 14:05», «12 дек» */

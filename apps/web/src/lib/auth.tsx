@@ -21,6 +21,8 @@ export interface Profile {
   onboarded: boolean;
   /** Где любит отдыхать / где жильё (миграция 002) */
   travel_style: 'beach' | 'mountains' | 'city' | null;
+  /** Хозяину: уведомлять о новом «Спросе рядом» (миграция 015) */
+  notify_demand?: boolean;
 }
 
 interface AuthState {
@@ -31,7 +33,7 @@ interface AuthState {
   profile: Profile | null;
   signedIn: boolean;
   /** Сохранить изменения профиля (имя, роль, валюта, регистрация завершена) */
-  updateProfile: (patch: Partial<Pick<Profile, 'full_name' | 'role' | 'currency' | 'onboarded' | 'travel_style'>>) => Promise<{ error?: string }>;
+  updateProfile: (patch: Partial<Pick<Profile, 'full_name' | 'role' | 'currency' | 'onboarded' | 'travel_style' | 'notify_demand'>>) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   /** Задан ли пароль (у входа по почте пароль необязателен — можно входить по коду) */
   hasPassword: boolean;
