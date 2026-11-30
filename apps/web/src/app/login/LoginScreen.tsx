@@ -2,16 +2,12 @@
 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { KapiStage } from '@/components/kapi/KapiStage';
-import { TactileButton } from '@/components/TactileButton';
-import type { KapiPose } from '@/components/kapi/Kapi';
+import { AuthCard } from '@/components/AuthCard';
 import { homeFor, useAuth } from '@/lib/auth';
 import { PasswordField, passwordProblems } from '@/components/PasswordField';
-import { BRAND } from '@/lib/brand';
 import { getSupabaseBrowser } from '@/lib/supabase/client';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, TELEGRAM_BOT_ID, safeNext } from '@/lib/supabase/config';
 import { BASE_PATH } from '@/lib/routes';
-import { ONBOARDING_TOTAL } from '@/app/welcome/steps';
 
 /**
  * Вход и регистрация с помощником Капи.
@@ -19,7 +15,7 @@ import { ONBOARDING_TOTAL } from '@/app/welcome/steps';
  * забыли — код из письма и новый пароль), 2) Google, 3) Telegram.
  * Без настроек Supabase — демо-режим (аккаунты в этом браузере).
  */
-type Step = 'hello' | 'choose' | 'register' | 'confirm' | 'forgot' | 'reset';
+type Step = 'choose' | 'register' | 'confirm' | 'forgot' | 'reset';
 const CODE_LEN = 6;
 const RESEND_SEC = 60;
 
@@ -45,7 +41,7 @@ function loadTelegramScript(): Promise<void> {
 const INPUT = 'mt-1.5 h-13 w-full short:h-11 rounded-btn border border-line bg-white px-4 text-base outline-none focus:border-teal';
 const PRIMARY = 'btn-3d h-13 short:h-11 w-full rounded-full bg-coral py-3.5 text-base font-semibold text-white transition hover:bg-coral-dark disabled:opacity-50';
 const LINK = 'h-10 rounded-full px-2 text-sm font-semibold text-teal-text underline-offset-4 hover:underline disabled:opacity-50';
-/** Отметка «уже входил в этом браузере» — тогда сразу форма входа, без приветствия Капи */
+/** Отметка «уже входил в этом браузере» — заголовок «С возвращением!» */
 const KNOWN_KEY = 'solnce-known-user';
 const isKnown = () => {
   try {
@@ -61,8 +57,8 @@ export function LoginScreen() {
   const next = safeNext(params.get('next'));
   const { configured, signedIn, profile, loading, demoSignIn, signInWithPassword, signUpWithPassword, verifyEmailCode, requestPasswordReset, resendSignupCode, setPassword } =
     useAuth();
-  // вернувшийся (уже входил здесь) или пришёл с ошибкой — сразу форма входа
-  const [step, setStep] = useState<Step>(() => (params.get('error') || (typeof window !== 'undefined' && isKnown()) ? 'choose' : 'hello'));
+  // ?mode=register — сразу регистрация (кнопки «Зарегистрироваться» на сайте)
+  const [step, setStep] = useState<Step>(() => (params.get('mode') === 'register' ? 'register' : 'choose'));
   const [known] = useState(() => typeof window !== 'undefined' && isKnown());
   const [agree, setAgree] = useState(false);
   const [email, setEmail] = useState('');
@@ -266,21 +262,16 @@ export function LoginScreen() {
     else if (digits) refs.current[Math.min(firstEmpty === -1 ? CODE_LEN - 1 : firstEmpty, CODE_LEN - 1)]?.focus();
   };
 
-  // Реплика и поза Капи на каждом шаге; при ошибке Капи растерян и подсказывает, что делать
-  const scene: Record<Step, { pose: KapiPose; say: ReactNode }> = {
-    hello: {
-      pose: 'welcome',
-      say: `Привет! Я ${BRAND.assistant} 👋 Помогу найти или сдать жильё на Иссык-Куле, в горах и в городе. Регистрация — меньше минуты`,
-    },
-    choose: { pose: known ? 'happy' : 'phone', say: busy === 'login' ? 'Проверяю…' : known ? 'С возвращением! Входи' : 'Входи по почте и паролю — или через Google и Telegram' },
-    register: { pose: 'pointing', say: busy === 'register' ? 'Создаю аккаунт…' : 'Придумай пароль — и аккаунт готов. Пришлю код, чтобы подтвердить почту' },
-    confirm: { pose: 'running', say: busy === 'verify' ? 'Проверяю код…' : 'Уже бегу с письмом! Введи код — и почта подтверждена' },
-    forgot: { pose: 'search', say: 'Не беда! Напиши почту — пришлю код, и придумаешь новый пароль' },
-    reset: { pose: 'verify', say: busy === 'reset' ? 'Сохраняю…' : 'Введи код из письма и новый пароль' },
+  // Заголовок и подсказка на каждом шаге
+  const heads: Record<Step, { title: string; subtitle?: ReactNode }> = {
+    choose: { title: known ? 'С возвращением!' : 'Вход', subtitle: 'По почте и паролю или через Google и Telegram' },
+    register: { title: 'Регистрация', subtitle: 'Почта и пароль. Пришлём код, чтобы подтвердить почту' },
+    confirm: { title: 'Подтвердите почту', subtitle: busy === 'verify' ? 'Проверяем код…' : `Мы отправили 6-значный код на ${email.trim()}` },
+    forgot: { title: 'Восстановление пароля', subtitle: 'Пришлём на почту код — и придумаете новый пароль' },
+    reset: { title: 'Новый пароль', subtitle: 'Введите код из письма и новый пароль' },
   };
-  const { pose, say } = error ? { pose: 'empty' as KapiPose, say: error } : scene[step];
   const back =
-    step === 'choose' ? (known ? undefined : () => go('hello')) : step === 'register' || step === 'forgot' ? () => go('choose') : step === 'confirm' ? () => go('register') : step === 'reset' ? () => go('forgot') : undefined;
+    step === 'choose' ? undefined : step === 'register' || step === 'forgot' ? () => go('choose') : step === 'confirm' ? () => go('register') : step === 'reset' ? () => go('forgot') : undefined;
 
   const codeInputs = (
     <div className="flex justify-center gap-2" aria-busy={busy === 'verify'}>
@@ -331,18 +322,9 @@ export function LoginScreen() {
   );
 
   return (
-    <KapiStage pose={pose} say={say} step={step === 'hello' ? 1 : 2} total={ONBOARDING_TOTAL} onBack={back} skipHref={next} showBrand={step === 'hello'} compact={known && step === 'choose'}>
-      {!configured && step !== 'hello' && (
+    <AuthCard title={heads[step].title} subtitle={heads[step].subtitle} error={error} onBack={back}>
+      {!configured && (
         <p className="mb-3 rounded-btn bg-sand-soft px-3 py-2 text-xs text-ink short:hidden">Демо-режим: аккаунты хранятся в этом браузере, письма не отправляются.</p>
-      )}
-
-      {step === 'hello' && (
-        <div className="flex flex-col gap-3 short:gap-2">
-          <TactileButton onClick={() => go('choose')} className="short:h-[50px]">
-            Начнём
-          </TactileButton>
-          <p className="text-center text-xs text-ink/80">Уже есть аккаунт? Нажми «Начнём» и войди</p>
-        </div>
       )}
 
       {step === 'choose' && (
@@ -493,7 +475,7 @@ export function LoginScreen() {
           </button>
         </form>
       )}
-    </KapiStage>
+    </AuthCard>
   );
 }
 
