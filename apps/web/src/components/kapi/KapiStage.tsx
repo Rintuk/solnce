@@ -21,6 +21,7 @@ export function KapiStage({
   onBack,
   skipHref,
   showBrand = false,
+  compact = false,
   children,
 }: {
   pose: KapiPose;
@@ -32,6 +33,8 @@ export function KapiStage({
   skipHref?: string;
   /** Крупный логотип и название (первый экран) */
   showBrand?: boolean;
+  /** Маленький Капи и без шагов — для вернувшихся: форма входа видна сразу */
+  compact?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -50,7 +53,7 @@ export function KapiStage({
           ) : (
             <span className="w-11 shrink-0" />
           )}
-          <div className="flex flex-1 justify-center gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step} aria-label={`Шаг ${step} из ${total}`}>
+          <div className={`flex flex-1 justify-center gap-1.5 ${compact ? 'invisible' : ''}`} role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step} aria-label={`Шаг ${step} из ${total}`}>
             {Array.from({ length: total }, (_, i) => (
               <span key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i < step ? 'w-6 bg-teal' : 'w-1.5 bg-ink/20'}`} />
             ))}
@@ -82,7 +85,12 @@ export function KapiStage({
           </div>
           <div key={`pose-${pose}`} className="kapi-in">
             {/* на невысоких экранах Капи меньше, чтобы облачко и кнопки помещались без прокрутки */}
-            <Kapi pose={pose} height={190} priority className="h-[190px] w-auto [@media(max-height:820px)]:h-[150px] short:h-[96px] [@media(max-height:600px)]:h-[72px]" />
+            <Kapi
+              pose={pose}
+              height={190}
+              priority
+              className={compact ? 'h-[90px] w-auto short:h-[64px]' : 'h-[190px] w-auto [@media(max-height:820px)]:h-[150px] short:h-[96px] [@media(max-height:600px)]:h-[72px]'}
+            />
           </div>
         </div>
 

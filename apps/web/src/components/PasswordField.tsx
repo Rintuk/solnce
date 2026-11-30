@@ -41,6 +41,7 @@ export function PasswordField({
       <div className="relative mt-2">
         <input
           id={id}
+          name={mode === 'new' ? 'new-password' : 'password'}
           type={show ? 'text' : 'password'}
           value={value}
           onChange={(e) => onChange(e.target.value)}

@@ -45,6 +45,15 @@ function loadTelegramScript(): Promise<void> {
 const INPUT = 'mt-1.5 h-13 w-full short:h-11 rounded-btn border border-line bg-white px-4 text-base outline-none focus:border-teal';
 const PRIMARY = 'btn-3d h-13 short:h-11 w-full rounded-full bg-coral py-3.5 text-base font-semibold text-white transition hover:bg-coral-dark disabled:opacity-50';
 const LINK = 'h-10 rounded-full px-2 text-sm font-semibold text-teal-text underline-offset-4 hover:underline disabled:opacity-50';
+/** Отметка «уже входил в этом браузере» — тогда сразу форма входа, без приветствия Капи */
+const KNOWN_KEY = 'solnce-known-user';
+const isKnown = () => {
+  try {
+    return localStorage.getItem(KNOWN_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 
 export function LoginScreen() {
   const router = useRouter();
@@ -52,7 +61,9 @@ export function LoginScreen() {
   const next = safeNext(params.get('next'));
   const { configured, signedIn, profile, loading, demoSignIn, signInWithPassword, signUpWithPassword, verifyEmailCode, requestPasswordReset, resendSignupCode, setPassword } =
     useAuth();
-  const [step, setStep] = useState<Step>(params.get('error') ? 'choose' : 'hello');
+  // вернувшийся (уже входил здесь) или пришёл с ошибкой — сразу форма входа
+  const [step, setStep] = useState<Step>(() => (params.get('error') || (typeof window !== 'undefined' && isKnown()) ? 'choose' : 'hello'));
+  const [known] = useState(() => typeof window !== 'undefined' && isKnown());
   const [agree, setAgree] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPw] = useState('');
@@ -72,6 +83,11 @@ export function LoginScreen() {
   // Уже вошли — сразу дальше (кроме середины восстановления пароля)
   useEffect(() => {
     if (loading || !signedIn || resetting) return;
+    try {
+      localStorage.setItem(KNOWN_KEY, '1');
+    } catch {
+      /* без хранилища — просто покажем приветствие в следующий раз */
+    }
     router.replace(profile?.onboarded ? homeFor(profile.role, next) : `/welcome?next=${encodeURIComponent(next)}`);
   }, [loading, signedIn, profile?.onboarded, profile?.role, next, router, resetting]);
 
@@ -256,7 +272,7 @@ export function LoginScreen() {
       pose: 'welcome',
       say: `Привет! Я ${BRAND.assistant} 👋 Помогу найти или сдать жильё на Иссык-Куле, в горах и в городе. Регистрация — меньше минуты`,
     },
-    choose: { pose: 'phone', say: busy === 'login' ? 'Проверяю…' : 'Входи по почте и паролю — или через Google и Telegram' },
+    choose: { pose: known ? 'happy' : 'phone', say: busy === 'login' ? 'Проверяю…' : known ? 'С возвращением! Входи' : 'Входи по почте и паролю — или через Google и Telegram' },
     register: { pose: 'pointing', say: busy === 'register' ? 'Создаю аккаунт…' : 'Придумай пароль — и аккаунт готов. Пришлю код, чтобы подтвердить почту' },
     confirm: { pose: 'running', say: busy === 'verify' ? 'Проверяю код…' : 'Уже бегу с письмом! Введи код — и почта подтверждена' },
     forgot: { pose: 'search', say: 'Не беда! Напиши почту — пришлю код, и придумаешь новый пароль' },
@@ -264,7 +280,7 @@ export function LoginScreen() {
   };
   const { pose, say } = error ? { pose: 'empty' as KapiPose, say: error } : scene[step];
   const back =
-    step === 'choose' ? () => go('hello') : step === 'register' || step === 'forgot' ? () => go('choose') : step === 'confirm' ? () => go('register') : step === 'reset' ? () => go('forgot') : undefined;
+    step === 'choose' ? (known ? undefined : () => go('hello')) : step === 'register' || step === 'forgot' ? () => go('choose') : step === 'confirm' ? () => go('register') : step === 'reset' ? () => go('forgot') : undefined;
 
   const codeInputs = (
     <div className="flex justify-center gap-2" aria-busy={busy === 'verify'}>
@@ -315,7 +331,7 @@ export function LoginScreen() {
   );
 
   return (
-    <KapiStage pose={pose} say={say} step={step === 'hello' ? 1 : 2} total={ONBOARDING_TOTAL} onBack={back} skipHref={next} showBrand={step === 'hello'}>
+    <KapiStage pose={pose} say={say} step={step === 'hello' ? 1 : 2} total={ONBOARDING_TOTAL} onBack={back} skipHref={next} showBrand={step === 'hello'} compact={known && step === 'choose'}>
       {!configured && step !== 'hello' && (
         <p className="mb-3 rounded-btn bg-sand-soft px-3 py-2 text-xs text-ink short:hidden">Демо-режим: аккаунты хранятся в этом браузере, письма не отправляются.</p>
       )}
@@ -341,7 +357,7 @@ export function LoginScreen() {
             <label htmlFor="email" className="block text-sm font-semibold">
               Почта
             </label>
-            <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="username" placeholder="name@mail.com" className={INPUT} />
+            <input id="email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="username" autoFocus={known} placeholder="name@mail.com" className={INPUT} />
             <div className="mt-3">
               <PasswordField id="password" value={password} onChange={setPw} mode="current" />
             </div>
