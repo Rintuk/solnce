@@ -63,6 +63,33 @@ export function getProperty(id: string): Property | undefined {
   return getLocalListing(id) ?? mock.properties.find((p) => p.id === id);
 }
 
+/** Языки хозяина: первыми основные (кыргызский, русский, английский), потом остальные */
+export const HOST_LANGUAGES: { id: string; label: string; main?: boolean }[] = [
+  { id: 'ky', label: 'кыргызский', main: true },
+  { id: 'ru', label: 'русский', main: true },
+  { id: 'en', label: 'английский', main: true },
+  { id: 'kk', label: 'казахский' },
+  { id: 'uz', label: 'узбекский' },
+  { id: 'tg', label: 'таджикский' },
+  { id: 'tr', label: 'турецкий' },
+  { id: 'zh', label: 'китайский' },
+  { id: 'ko', label: 'корейский' },
+  { id: 'de', label: 'немецкий' },
+  { id: 'fr', label: 'французский' },
+  { id: 'es', label: 'испанский' },
+  { id: 'it', label: 'итальянский' },
+  { id: 'ar', label: 'арабский' },
+  { id: 'fa', label: 'персидский' },
+  { id: 'hi', label: 'хинди' },
+  { id: 'ja', label: 'японский' },
+];
+
+/** Коды языков → названия в порядке списка */
+export function languageLabels(codes: string[] | undefined): string[] {
+  const set = new Set(codes?.length ? codes : ['ru']);
+  return HOST_LANGUAGES.filter((x) => set.has(x.id)).map((x) => x.label);
+}
+
 export function getHost(id: string): Host | undefined {
   const known = mock.hosts.find((h) => h.id === id);
   if (known) return known;
@@ -70,7 +97,7 @@ export function getHost(id: string): Host | undefined {
   if (!l) return undefined;
   const name = l.hostName || 'Хозяин';
   const initials = name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || 'Х';
-  return { id, name, initials, superhost: false, responseTime: 'новый хозяин', languages: ['русский'] };
+  return { id, name, initials, superhost: false, responseTime: 'новый хозяин', languages: languageLabels(l.hostLanguages) };
 }
 
 export function getReviews(propertyId: string) {

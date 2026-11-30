@@ -190,6 +190,8 @@ export interface HostListing extends Property {
   ownerId: string;
   /** Имя хозяина для карточки «Хозяин — …» */
   hostName: string;
+  /** На каких языках говорит хозяин — коды из HOST_LANGUAGES (ky, ru, en…) */
+  hostLanguages?: string[];
   scene: Scene | null;
   /** Посёлок или город (из списка или введённый вручную) */
   settlement: string;

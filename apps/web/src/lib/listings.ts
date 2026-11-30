@@ -82,6 +82,7 @@ export function newDraft(ownerId: string, hostName: string): HostListing {
     status: 'draft',
     ownerId,
     hostName,
+    hostLanguages: ['ru'],
     hostId: `u-${ownerId}`,
     scene: null,
     settlement: '',

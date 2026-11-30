@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AmenityId, ExperienceId, HostListing, RuleId, Scene, SeasonalPrice } from '@solnce/types';
-import { amenities, experiences as catalog, formatRange, houseRules, regions, settlements, toISODate } from '@solnce/api-client';
+import { amenities, experiences as catalog, formatRange, HOST_LANGUAGES, houseRules, regions, settlements, toISODate } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
 import { PropertyCard } from '@/components/PropertyCard';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
@@ -560,7 +560,49 @@ function AboutStep({ l, update }: StepProps) {
           <input id="area" inputMode="numeric" value={l.areaM2 || ''} onChange={(e) => update({ areaM2: Math.min(5000, Number(e.target.value.replace(/\D/g, '')) || 0) })} placeholder="Например, 80" className={inputCls} />
         </div>
       </Card>
+      <LanguagesCard l={l} update={update} />
     </div>
+  );
+}
+
+/** На каких языках говорит хозяин: сначала основные, потом остальные */
+function LanguagesCard({ l, update }: StepProps) {
+  const [more, setMore] = useState(false);
+  const chosen = l.hostLanguages?.length ? l.hostLanguages : ['ru'];
+  const toggle = (id: string) => {
+    const nextList = chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id];
+    if (nextList.length) update({ hostLanguages: nextList });
+  };
+  const extra = HOST_LANGUAGES.filter((x) => !x.main);
+  // дополнительные языки видны, если открыли список или какой-то уже выбран
+  const showExtra = more || extra.some((x) => chosen.includes(x.id));
+  const chip = (x: (typeof HOST_LANGUAGES)[number]) => {
+    const on = chosen.includes(x.id);
+    return (
+      <button
+        key={x.id}
+        type="button"
+        aria-pressed={on}
+        onClick={() => toggle(x.id)}
+        className={`flex h-11 items-center gap-2 rounded-full border-2 px-4 text-sm font-semibold capitalize transition ${on ? 'border-teal bg-teal-soft' : 'border-line bg-white hover:border-muted'}`}
+      >
+        {on && <Icon name="check" size={14} />}
+        {x.label}
+      </button>
+    );
+  };
+  return (
+    <Card>
+      <Label note="гости увидят в карточке хозяина">На каких языках вы говорите</Label>
+      <div className="mt-3 flex flex-wrap gap-2">{HOST_LANGUAGES.filter((x) => x.main).map(chip)}</div>
+      {showExtra ? (
+        <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">{extra.map(chip)}</div>
+      ) : (
+        <button type="button" onClick={() => setMore(true)} className="mt-3 h-10 text-sm font-semibold text-teal-text underline-offset-4 hover:underline">
+          Другие языки
+        </button>
+      )}
+    </Card>
   );
 }
 
