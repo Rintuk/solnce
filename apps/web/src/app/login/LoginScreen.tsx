@@ -40,6 +40,8 @@ function loadTelegramScript(): Promise<void> {
 
 const INPUT = 'mt-1.5 h-13 w-full short:h-11 rounded-btn border border-line bg-white px-4 text-base outline-none focus:border-teal';
 const PRIMARY = 'btn-3d h-13 short:h-11 w-full rounded-full bg-coral py-3.5 text-base font-semibold text-white transition hover:bg-coral-dark disabled:opacity-50';
+const BTN_LIGHT =
+  'flex h-12 w-full items-center justify-center gap-3 rounded-full border border-[#DADCE0] bg-white text-base font-semibold text-[#1F1F1F] shadow-sm transition hover:bg-[#F8F9FA] disabled:opacity-50 short:h-11';
 const LINK = 'h-10 rounded-full px-2 text-sm font-semibold text-teal-text underline-offset-4 hover:underline disabled:opacity-50';
 /** Отметка «уже входил в этом браузере» — заголовок «С возвращением!» */
 const KNOWN_KEY = 'solnce-known-user';
@@ -60,6 +62,8 @@ export function LoginScreen() {
   // ?mode=register — сразу регистрация (кнопки «Зарегистрироваться» на сайте)
   const [step, setStep] = useState<Step>(() => (params.get('mode') === 'register' ? 'register' : 'choose'));
   const [known] = useState(() => typeof window !== 'undefined' && isKnown());
+  // вход по почте свёрнут в кнопку; вернувшимся сразу открыт — браузер подставит сохранённый пароль
+  const [emailOpen, setEmailOpen] = useState(() => typeof window !== 'undefined' && isKnown());
   const [agree, setAgree] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPw] = useState('');
@@ -329,38 +333,51 @@ export function LoginScreen() {
 
       {step === 'choose' && (
         <div>
-          {/* 1. Почта и пароль */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void login();
-            }}
-          >
-            <label htmlFor="email" className="block text-sm font-semibold">
-              Почта
-            </label>
-            <input id="email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="username" autoFocus={known} placeholder="name@mail.com" className={INPUT} />
-            <div className="mt-3">
-              <PasswordField id="password" value={password} onChange={setPw} mode="current" />
-            </div>
-            <button type="submit" disabled={!emailValid || !password || !!busy} className={`${PRIMARY} mt-4`}>
-              {busy === 'login' ? 'Входим…' : 'Войти'}
+          {/* 1. Почта и пароль — по нажатию */}
+          {emailOpen ? (
+            <>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void login();
+                }}
+              >
+                <label htmlFor="email" className="block text-sm font-semibold">
+                  Почта
+                </label>
+                <input id="email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="username" autoFocus placeholder="name@mail.com" className={INPUT} />
+                <div className="mt-3">
+                  <PasswordField id="password" value={password} onChange={setPw} mode="current" />
+                </div>
+                <button type="submit" disabled={!emailValid || !password || !!busy} className={`${PRIMARY} mt-4`}>
+                  {busy === 'login' ? 'Входим…' : 'Войти'}
+                </button>
+              </form>
+              <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2">
+                <button type="button" onClick={() => go('forgot')} className={LINK}>
+                  Забыли пароль?
+                </button>
+                <button type="button" onClick={() => go('register')} className={LINK}>
+                  Нет аккаунта? Регистрация
+                </button>
+              </div>
+            </>
+          ) : (
+            <button type="button" onClick={() => setEmailOpen(true)} className={BTN_LIGHT}>
+              <MailIcon />
+              Войти по почте
             </button>
-          </form>
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2">
-            <button type="button" onClick={() => go('forgot')} className={LINK}>
-              Забыли пароль?
-            </button>
-            <button type="button" onClick={() => go('register')} className={LINK}>
-              Нет аккаунта? Регистрация
-            </button>
-          </div>
+          )}
 
-          <div className="my-3 flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-ink/60" aria-hidden="true">
-            <span className="h-px flex-1 bg-ink/15" />
-            или
-            <span className="h-px flex-1 bg-ink/15" />
-          </div>
+          {emailOpen ? (
+            <div className="my-3 flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-ink/60" aria-hidden="true">
+              <span className="h-px flex-1 bg-ink/15" />
+              или
+              <span className="h-px flex-1 bg-ink/15" />
+            </div>
+          ) : (
+            <div className="h-2.5" />
+          )}
 
           {/* 2. Google, 3. Telegram */}
           <div className="flex flex-col gap-2.5">
@@ -368,7 +385,7 @@ export function LoginScreen() {
               type="button"
               disabled={!!busy}
               onClick={google}
-              className="flex h-12 items-center justify-center gap-3 rounded-full border border-[#DADCE0] bg-white text-base font-semibold text-[#1F1F1F] shadow-sm transition hover:bg-[#F8F9FA] disabled:opacity-50 short:h-11"
+              className={BTN_LIGHT}
             >
               <GoogleLogo />
               {busy === 'google' ? 'Открываем Google…' : 'Войти через Google'}
@@ -494,6 +511,15 @@ function TelegramLogo() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" aria-hidden="true">
       <path d="M21.9 4.3 18.7 19.5c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.2 1.4 11.7c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z" />
+    </svg>
+  );
+}
+
+function MailIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3 7 9 6 9-6" />
     </svg>
   );
 }
