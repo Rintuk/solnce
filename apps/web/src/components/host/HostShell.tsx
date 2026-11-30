@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Kapi } from '@/components/kapi/Kapi';
 import { useAuth, useRole } from '@/lib/auth';
+import { cleanPath } from '@/lib/routes';
 
 /**
  * Общая рамка раздела хозяина (Панель, Объекты, Статистика):
@@ -13,7 +14,7 @@ import { useAuth, useRole } from '@/lib/auth';
 export function HostShell({ title, subtitle, children, bare = false }: { title?: string; subtitle?: string; children: ReactNode; bare?: boolean }) {
   const { signedIn, loading } = useAuth();
   const role = useRole();
-  const pathname = usePathname();
+  const pathname = cleanPath(usePathname());
 
   // Аккаунт гостя: роль выбирается при регистрации и не переключается
   if (!loading && signedIn && role !== 'host') {

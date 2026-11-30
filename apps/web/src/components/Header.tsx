@@ -6,9 +6,10 @@ import { initialsOf, useAuth, useRole } from '@/lib/auth';
 import { Logo } from './Logo';
 import { Icon, type IconName } from './Icon';
 import { BRAND } from '@/lib/brand';
+import { cleanPath } from '@/lib/routes';
 
 export function Header() {
-  const pathname = usePathname();
+  const pathname = cleanPath(usePathname());
   const role = useRole();
   if (pathname === '/login' || pathname === '/welcome') return null;
   const isHost = role === 'host';
@@ -88,7 +89,7 @@ function Avatar({ className }: { className: string }) {
 }
 
 function HeaderLink({ href, icon, label }: { href: string; icon: IconName; label: string }) {
-  const pathname = usePathname();
+  const pathname = cleanPath(usePathname());
   const active = isActive(pathname, href);
   return (
     <Link
@@ -216,7 +217,7 @@ const ADMIN_TABS: Tab[] = [
 
 /** Нижнее меню для телефонов: «парящий остров» с круглыми медальонами */
 export function BottomNav() {
-  const pathname = usePathname();
+  const pathname = cleanPath(usePathname());
   const role = useRole();
   const tabs = role === 'host' ? HOST_TABS : role === 'admin' ? ADMIN_TABS : GUEST_TABS;
   // на экранах со своей нижней панелью (бронь, объект, редактор объявления) меню не показываем

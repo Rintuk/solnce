@@ -30,3 +30,9 @@ export const routes = {
   /** Редактор объявления, шаг */
   edit: (id: string, step?: string) => `/host/objects/edit?id=${q(id)}${step ? `&step=${q(step)}` : ''}`,
 };
+
+/** Путь без завершающего «/» (статическая сборка отдаёт адреса вида /login/) */
+export function cleanPath(path: string | null): string {
+  const p = path ?? '/';
+  return p.length > 1 && p.endsWith('/') ? p.slice(0, -1) : p;
+}
