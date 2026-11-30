@@ -43,15 +43,6 @@ const PRIMARY = 'btn-3d h-13 short:h-11 w-full rounded-full bg-coral py-3.5 text
 const BTN_LIGHT =
   'flex h-12 w-full items-center justify-center gap-3 rounded-full border border-[#DADCE0] bg-white text-base font-semibold text-[#1F1F1F] shadow-sm transition hover:bg-[#F8F9FA] disabled:opacity-50 short:h-11';
 const LINK = 'h-10 rounded-full px-2 text-sm font-semibold text-teal-text underline-offset-4 hover:underline disabled:opacity-50';
-/** Отметка «уже входил в этом браузере» — заголовок «С возвращением!» */
-const KNOWN_KEY = 'solnce-known-user';
-const isKnown = () => {
-  try {
-    return localStorage.getItem(KNOWN_KEY) === '1';
-  } catch {
-    return false;
-  }
-};
 
 export function LoginScreen() {
   const router = useRouter();
@@ -61,9 +52,8 @@ export function LoginScreen() {
     useAuth();
   // ?mode=register — сразу регистрация (кнопки «Зарегистрироваться» на сайте)
   const [step, setStep] = useState<Step>(() => (params.get('mode') === 'register' ? 'register' : 'choose'));
-  const [known] = useState(() => typeof window !== 'undefined' && isKnown());
-  // вход по почте свёрнут в кнопку; вернувшимся сразу открыт — браузер подставит сохранённый пароль
-  const [emailOpen, setEmailOpen] = useState(() => known);
+  // вход по почте всегда свёрнут в кнопку; по нажатию браузер подставит сохранённый пароль
+  const [emailOpen, setEmailOpen] = useState(false);
   const [agree, setAgree] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPw] = useState('');
@@ -83,11 +73,6 @@ export function LoginScreen() {
   // Уже вошли — сразу дальше (кроме середины восстановления пароля)
   useEffect(() => {
     if (loading || !signedIn || resetting) return;
-    try {
-      localStorage.setItem(KNOWN_KEY, '1');
-    } catch {
-      /* без хранилища — просто покажем приветствие в следующий раз */
-    }
     router.replace(profile?.onboarded ? homeFor(profile.role, next) : `/welcome?next=${encodeURIComponent(next)}`);
   }, [loading, signedIn, profile?.onboarded, profile?.role, next, router, resetting]);
 

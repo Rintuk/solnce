@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { Currency } from '@solnce/types';
 import { KGS_PER_USD, formatNumber } from '@solnce/api-client';
@@ -18,6 +19,12 @@ const CURRENCIES: { id: Currency; label: string }[] = [
 export default function ProfilePage() {
   const { favorites, currency, setCurrency } = useApp();
   const { signedIn, profile, loading, signOut, configured } = useAuth();
+  const router = useRouter();
+  // после выхода — на страницу входа
+  const logout = async () => {
+    await signOut();
+    router.replace('/login');
+  };
   const via =
     profile?.auth_provider === 'telegram'
       ? `Telegram${profile.telegram_username ? ` · @${profile.telegram_username}` : ''}`
@@ -106,7 +113,7 @@ export default function ProfilePage() {
       </ul>
 
       {signedIn && (
-        <button type="button" onClick={() => void signOut()} className="btn-3d-light mt-6 h-12 w-full rounded-btn border border-line font-semibold text-coral-text">
+        <button type="button" onClick={() => void logout()} className="btn-3d-light mt-6 h-12 w-full rounded-btn border border-line font-semibold text-coral-text">
           Выйти из аккаунта
         </button>
       )}
