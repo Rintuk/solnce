@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { CategoryId, SearchFilters } from '@solnce/types';
 import { categories, filterProperties, getProperties, plural } from '@solnce/api-client';
 import { PropertyCard } from './PropertyCard';
@@ -11,6 +11,7 @@ import { AdBlock } from '@/components/AdBlock';
 import { useAds } from '@/lib/ads';
 import { SearchPanel } from './SearchPanel';
 import { InstallApp } from './InstallApp';
+import { RadarButton } from './RadarButton';
 
 
 export function SearchExplorer() {
@@ -27,6 +28,19 @@ export function SearchExplorer() {
   const [view, setView] = useState<'list' | 'map'>('list');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+
+  // «Смотреть варианты» из радара: /?radar={…фильтры…}
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get('radar');
+    if (!raw) return;
+    try {
+      const f = JSON.parse(raw) as SearchFilters;
+      if (f && typeof f === 'object') setFilters(f);
+    } catch {
+      /* битая ссылка — обычный поиск */
+    }
+    setTimeout(() => document.getElementById('rezultaty')?.scrollIntoView({ block: 'start' }), 100);
+  }, []);
 
   const items = useMemo(() => filterProperties(all, filters), [all, filters]);
   const active = countActive(filters);
@@ -111,6 +125,12 @@ export function SearchExplorer() {
         </div>
       </div>
 
+      {items.length > 0 && (
+        <div className="mb-3">
+          <RadarButton filters={filters} />
+        </div>
+      )}
+
       {items.length === 0 ? (
         <div className="my-16 rounded-card bg-white p-10 text-center shadow-soft">
           <p className="font-display text-2xl font-bold">Ничего не нашлось</p>
@@ -118,6 +138,7 @@ export function SearchExplorer() {
           <button type="button" onClick={() => setFilters({})} className="btn-3d mt-5 h-11 rounded-btn bg-coral px-6 font-semibold text-white">
             Сбросить фильтры
           </button>
+          <RadarButton filters={filters} empty />
         </div>
       ) : view === 'list' ? (
         <div className="grid gap-5 pb-16 pt-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

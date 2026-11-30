@@ -1,6 +1,6 @@
 // «Солнце и Море» как приложение (PWA): быстрая загрузка, экран «Нет связи».
 // По образцу проекта Манзи. Данные (объявления, чаты, брони) всегда берутся из сети, не из кэша.
-const VERSION = 'v3'; // = SW_VERSION в src/lib/pwa.ts — увеличивать при изменении этого файла
+const VERSION = 'v4'; // = SW_VERSION в src/lib/pwa.ts — увеличивать при изменении этого файла
 const STATIC = `solnce-static-${VERSION}`;
 // подпапка сайта (на GitHub Pages — /<репозиторий>/), берём из области действия воркера
 const BASE = new URL(self.registration.scope).pathname; // файлы сборки /_next/static и иконки: под одним именем не меняются
@@ -61,4 +61,46 @@ self.addEventListener('fetch', (event) => {
   // Всё остальное (фото объектов, карта, API) — напрямую в сеть.
   // Фото с чужого сервера без CORS кэш считает «непрозрачными» и учитывает как мегабайты каждое,
   // поэтому их не кэшируем. Когда фото будут в своём хранилище с CORS — можно добавить кэш, как в Манзи.
+});
+
+// Пуши (уведомления) — только для установленного приложения и включённых уведомлений.
+// Шлёт функция push-send: { title, body, url, tag }
+self.addEventListener('push', (event) => {
+  let d = {};
+  try {
+    d = event.data ? event.data.json() : {};
+  } catch {
+    d = { title: 'Солнце и Море', body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(
+    self.registration.showNotification(d.title || 'Солнце и Море', {
+      body: d.body || '',
+      icon: `${BASE}icons/icon-192.png`,
+      badge: `${BASE}icons/icon-192.png`,
+      tag: d.tag || undefined,
+      renotify: !!d.tag,
+      lang: 'ru',
+      data: { url: d.url || '/', id: d.id },
+    }),
+  );
+});
+
+// Нажали на уведомление — открываем нужный экран (или переключаемся на открытое окно)
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const path = (event.notification.data && event.notification.data.url) || '/';
+  const target = new URL(path.replace(/^\//, ''), self.registration.scope).href;
+  event.waitUntil(
+    (async () => {
+      const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const w of wins) {
+        if (new URL(w.url).origin === self.location.origin && 'focus' in w) {
+          await w.focus();
+          if ('navigate' in w) return w.navigate(target);
+          return;
+        }
+      }
+      return self.clients.openWindow(target);
+    })(),
+  );
 });

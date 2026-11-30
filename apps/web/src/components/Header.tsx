@@ -7,6 +7,7 @@ import { Logo } from './Logo';
 import { Icon, type IconName } from './Icon';
 import { BRAND } from '@/lib/brand';
 import { cleanPath } from '@/lib/routes';
+import { useNotifications } from '@/lib/notifications';
 
 export function Header() {
   const pathname = cleanPath(usePathname());
@@ -53,11 +54,38 @@ export function Header() {
             </>
           )}
           {!isAdmin && <HeaderLink href="/messages" icon="chat" label="Сообщения" />}
+          {!isHost && !isAdmin && <HeaderLink href="/radar" icon="radar" label="Радар" />}
+          <Bell />
           <Avatar className="ml-1" />
         </nav>
-        <Avatar className="ml-auto md:hidden" />
+        <div className="ml-auto flex items-center gap-2 md:hidden">
+          <Bell />
+          <Avatar className="" />
+        </div>
       </div>
     </header>
+  );
+}
+
+/** Колокольчик с числом непрочитанных уведомлений */
+function Bell() {
+  const { signedIn } = useAuth();
+  const { unread } = useNotifications();
+  const pathname = cleanPath(usePathname());
+  if (!signedIn) return null;
+  return (
+    <Link
+      href="/notifications"
+      aria-label={unread ? `Уведомления: ${unread} новых` : 'Уведомления'}
+      className={`relative flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-white ${pathname === '/notifications' ? 'bg-white text-teal-text' : ''}`}
+    >
+      <Icon name="bell" size={21} />
+      {unread > 0 && (
+        <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-coral px-1 text-[11px] font-bold text-white ring-2 ring-cream">
+          {unread > 99 ? '99+' : unread}
+        </span>
+      )}
+    </Link>
   );
 }
 

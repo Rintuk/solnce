@@ -1,0 +1,62 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import type { SearchFilters } from '@solnce/types';
+import { Icon } from '@/components/Icon';
+import { useRole } from '@/lib/auth';
+import { cleanFilters, hasCriteria, radarTitle, useRadars } from '@/lib/radars';
+
+/**
+ * «Включить радар» на текущий поиск (только гостям). Если такой радар уже есть — показываем, что он следит.
+ * empty — вариант для «Ничего не нашлось»: крупнее и с объяснением.
+ */
+export function RadarButton({ filters, empty = false }: { filters: SearchFilters; empty?: boolean }) {
+  const role = useRole();
+  const { items, ready, create } = useRadars();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (role !== 'guest' || !ready || !hasCriteria(filters)) return null;
+
+  const key = JSON.stringify(cleanFilters(filters));
+  const existing = items.find((r) => JSON.stringify(r.filters) === key);
+
+  const on = async () => {
+    setBusy(true);
+    setError(null);
+    const r = await create(filters);
+    setBusy(false);
+    if (r.error) setError(r.error);
+  };
+
+  return (
+    <div className={`flex flex-wrap items-center gap-3 rounded-card ${existing ? 'bg-teal-soft' : 'bg-white'} px-4 py-3 shadow-soft ${empty ? 'mt-5 justify-center text-center' : ''}`}>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-teal-text">
+        <Icon name="radar" size={20} />
+      </span>
+      <div className={`min-w-0 flex-1 ${empty ? 'basis-full sm:basis-auto' : ''}`}>
+        {existing ? (
+          <>
+            <p className="font-semibold">Радар следит за этим поиском</p>
+            <p className="text-sm text-ink/80">Пришлю уведомление о новом жилье, свободных датах и снижении цены</p>
+          </>
+        ) : (
+          <>
+            <p className="font-semibold">{empty ? 'Включи радар — сообщу, как только появится' : 'Не нашёл подходящее?'}</p>
+            <p className="truncate text-sm text-ink/80">Радар «{radarTitle(cleanFilters(filters))}» пришлёт уведомление</p>
+          </>
+        )}
+        {error && <p className="mt-1 text-sm font-medium text-coral-text">{error}</p>}
+      </div>
+      {existing ? (
+        <Link href="/radar" className="flex h-10 items-center rounded-full border border-line bg-white px-4 text-sm font-semibold hover:border-ink">
+          Мои радары
+        </Link>
+      ) : (
+        <button type="button" disabled={busy} onClick={() => void on()} className="btn-3d-teal flex h-10 items-center gap-2 rounded-full bg-teal px-4 text-sm font-semibold text-white disabled:opacity-50">
+          {busy ? 'Включаем…' : 'Включить радар'}
+        </button>
+      )}
+    </div>
+  );
+}

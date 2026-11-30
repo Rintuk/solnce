@@ -10,6 +10,7 @@ import { InstallApp } from '@/components/InstallApp';
 import { useApp } from '@/lib/store';
 import { initialsOf, useAuth } from '@/lib/auth';
 import { PasswordField, passwordProblems } from '@/components/PasswordField';
+import { PushCard } from '@/components/PushCard';
 
 const CURRENCIES: { id: Currency; label: string }[] = [
   { id: 'KGS', label: 'Сом' },
@@ -98,6 +99,12 @@ export default function ProfilePage() {
 
       {signedIn && profile?.auth_provider === 'email' && <PasswordSection email={profile.email ?? ''} />}
 
+      {signedIn && (
+        <div className="mt-6">
+          <PushCard />
+        </div>
+      )}
+
       <div className="mt-6">
         <InstallApp inSettings />
       </div>
@@ -105,6 +112,8 @@ export default function ProfilePage() {
       <ul className="mt-6 divide-y divide-line overflow-hidden rounded-card bg-white shadow-soft">
         {signedIn && profile?.role === 'host' && <Row href="/host" icon="panel" label="Панель хозяина" note="Запросы, объекты и статистика" />}
         {signedIn && profile?.role === 'admin' && <Row href="/admin" icon="panel" label="Панель администратора" note="Объявления, люди и реклама" />}
+        {signedIn && profile?.role === 'guest' && <Row href="/radar" icon="radar" label="Радар" note="Сообщу о подходящем жилье, свободных датах и скидках" />}
+        {signedIn && <Row href="/notifications" icon="bell" label="Уведомления" note="Брони, сообщения, радар" />}
         {signedIn && profile?.role === 'guest' && <Row href="/favorites" icon="heart" label="Избранные места" note={`${favorites.length} в списке`} />}
         <Row icon="globe" label="Язык" note="Русский" />
         <Row icon="help" label="Помощь и поддержка" note="Чат, телефон, e-mail" />

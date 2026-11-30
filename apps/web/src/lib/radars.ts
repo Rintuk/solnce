@@ -1,0 +1,157 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import type { SearchFilters } from '@solnce/types';
+import { amenities, categories, formatPrice, formatRange, plural, propertyTypes } from '@solnce/api-client';
+import { sb } from '@/lib/db';
+import { useAuth } from '@/lib/auth';
+
+/**
+ * Радар: сохранённый поиск гостя. База сама проверяет новые объявления, освободившиеся даты
+ * и снижение цены и присылает уведомление (и пуш, если приложение установлено).
+ * Пока бесплатно, до 20 радаров. В демо без базы радары хранятся в браузере и не срабатывают.
+ */
+export interface Radar {
+  id: string;
+  title: string;
+  filters: SearchFilters;
+  active: boolean;
+  created_at: string;
+}
+
+export const RADAR_LIMIT = 20;
+const DEMO_KEY = 'solnce-radars-v1';
+
+/** Только значимые поля поиска (пустые не храним) */
+export function cleanFilters(f: SearchFilters): SearchFilters {
+  const out: SearchFilters = {};
+  if (f.query?.trim()) out.query = f.query.trim().slice(0, 80);
+  if (f.category) out.category = f.category;
+  if (f.priceMin != null) out.priceMin = f.priceMin;
+  if (f.priceMax != null) out.priceMax = f.priceMax;
+  if (f.types?.length) out.types = f.types;
+  if (f.amenities?.length) out.amenities = f.amenities;
+  if (f.freeCancellation) out.freeCancellation = true;
+  if (f.guests) out.guests = f.guests;
+  if (f.checkIn && f.checkOut && f.checkOut > f.checkIn) {
+    out.checkIn = f.checkIn;
+    out.checkOut = f.checkOut;
+  }
+  return out;
+}
+
+/** Есть ли что сохранять (пустой поиск — «всё подряд» — радаром не делаем) */
+export const hasCriteria = (f: SearchFilters) => Object.keys(cleanFilters(f)).length > 0;
+
+/** Короткое название радара: место и даты */
+export function radarTitle(f: SearchFilters): string {
+  const parts = [f.query?.trim() || 'Иссык-Куль'];
+  if (f.checkIn && f.checkOut) parts.push(formatRange(f.checkIn, f.checkOut));
+  return parts.join(' · ');
+}
+
+/** Условия радара строками — для карточки */
+export function radarDetails(f: SearchFilters): string[] {
+  const out: string[] = [];
+  if (f.guests) out.push(`${f.guests} ${plural(f.guests, ['гость', 'гостя', 'гостей'])}`);
+  if (f.priceMin != null || f.priceMax != null) {
+    out.push(f.priceMax != null ? `до ${formatPrice(f.priceMax)}/ночь` : `от ${formatPrice(f.priceMin!)}/ночь`);
+  }
+  if (f.category) out.push(categories.find((c) => c.id === f.category)?.label ?? '');
+  if (f.types?.length) out.push(f.types.map((t) => propertyTypes.find((p) => p.id === t)?.label ?? t).join(', '));
+  if (f.amenities?.length) out.push(f.amenities.map((a) => amenities.find((x) => x.id === a)?.label ?? a).join(', '));
+  if (f.freeCancellation) out.push('бесплатная отмена');
+  return out.filter(Boolean);
+}
+
+const today = () => new Date().toISOString().slice(0, 10);
+/** Даты радара уже прошли — он больше не сработает */
+export const radarExpired = (r: Radar) => !!r.filters.checkIn && r.filters.checkIn < today();
+
+function readDemo(): Radar[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(DEMO_KEY) ?? '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+function writeDemo(list: Radar[]) {
+  try {
+    localStorage.setItem(DEMO_KEY, JSON.stringify(list));
+  } catch {
+    /* без хранилища */
+  }
+}
+
+export function useRadars() {
+  const { signedIn, user } = useAuth();
+  const uid = signedIn ? user?.id : undefined;
+  const [items, setItems] = useState<Radar[]>([]);
+  const [ready, setReady] = useState(false);
+
+  const load = useCallback(async () => {
+    const c = sb();
+    if (!c) {
+      setItems(readDemo());
+      setReady(true);
+      return;
+    }
+    if (!uid) {
+      setItems([]);
+      setReady(true);
+      return;
+    }
+    const { data } = await c.from('radars').select('id, title, filters, active, created_at').order('created_at', { ascending: false });
+    setItems((data ?? []) as Radar[]);
+    setReady(true);
+  }, [uid]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const create = useCallback(
+    async (f: SearchFilters): Promise<{ error?: string }> => {
+      const filters = cleanFilters(f);
+      if (!Object.keys(filters).length) return { error: 'Задайте место, даты или другие условия поиска' };
+      if (items.length >= RADAR_LIMIT) return { error: `Не больше ${RADAR_LIMIT} радаров — удалите ненужные` };
+      // такой радар уже есть
+      if (items.some((r) => JSON.stringify(r.filters) === JSON.stringify(filters))) return { error: 'Такой радар уже включён' };
+      const title = radarTitle(filters);
+      const c = sb();
+      if (!c) {
+        const r: Radar = { id: `r-${Date.now().toString(36)}`, title, filters, active: true, created_at: new Date().toISOString() };
+        const list = [r, ...items];
+        setItems(list);
+        writeDemo(list);
+        return {};
+      }
+      const { data, error } = await c.from('radars').insert({ title, filters }).select('id, title, filters, active, created_at').single();
+      if (error || !data) return { error: error?.message.includes('20') ? `Не больше ${RADAR_LIMIT} радаров` : 'Не удалось включить радар' };
+      setItems((xs) => [data as Radar, ...xs]);
+      return {};
+    },
+    [items],
+  );
+
+  const setActive = useCallback(async (id: string, active: boolean) => {
+    setItems((xs) => {
+      const list = xs.map((r) => (r.id === id ? { ...r, active } : r));
+      if (!sb()) writeDemo(list);
+      return list;
+    });
+    await sb()?.from('radars').update({ active }).eq('id', id);
+  }, []);
+
+  const remove = useCallback(async (id: string) => {
+    setItems((xs) => {
+      const list = xs.filter((r) => r.id !== id);
+      if (!sb()) writeDemo(list);
+      return list;
+    });
+    await sb()?.from('radars').delete().eq('id', id);
+  }, []);
+
+  return { items, ready, create, setActive, remove };
+}
