@@ -30,7 +30,7 @@ import { useAuth, useRole } from '@/lib/auth';
 import { Kapi } from '@/components/kapi/Kapi';
 import { routes } from '@/lib/routes';
 import { chatId } from '@/lib/chats';
-import { isShowcase } from '@/lib/db';
+import { TEST_SHOWCASE_BOOKING, isShowcase } from '@/lib/db';
 
 const FLEX = [0, 1, 3, 7];
 
@@ -141,7 +141,7 @@ function BookingForm({
   };
 
   // Примеры из витрины не бронируются
-  if (isShowcase(p.id)) {
+  if (isShowcase(p.id) && !TEST_SHOWCASE_BOOKING) {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center px-5 py-14 text-center">
         <Kapi pose="happy" height={150} />

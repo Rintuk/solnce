@@ -4,7 +4,7 @@ import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, u
 import type { Booking, BookingStatus, Currency, HostListing } from '@solnce/types';
 import { setDisplayCurrency, setLocalListings } from '@solnce/api-client';
 import { useAuth } from '@/lib/auth';
-import { dbOn, fetchBookings, fetchFavorites, fetchListings, insertBooking, saveListingDb, sb, setFavoriteDb, updateBookingDb } from '@/lib/db';
+import { dbOn, isShowcase, isTestBooking, fetchBookings, fetchFavorites, fetchListings, insertBooking, saveListingDb, sb, setFavoriteDb, updateBookingDb } from '@/lib/db';
 
 interface AppState {
   bookings: Booking[];
@@ -64,7 +64,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!db) return;
     const [ls, bs, fs] = await Promise.all([fetchListings(owner, role), owner ? fetchBookings() : Promise.resolve([] as Booking[]), owner ? fetchFavorites() : Promise.resolve([] as string[])]);
     setListings(ls);
-    setState((s) => ({ ...s, bookings: bs }));
+    setState((s) => ({ ...s, bookings: [...s.bookings.filter((b) => isTestBooking(b) && b.guestId === owner), ...bs] }));
     setDbFav(fs);
     setDbReady(true);
   }, [db, owner, role]);
@@ -79,7 +79,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const ch = c
       .channel(`bookings-${owner}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, () => {
-        void fetchBookings().then((bs) => setState((s) => ({ ...s, bookings: bs })));
+        void fetchBookings().then((bs) => setState((s) => ({ ...s, bookings: [...s.bookings.filter(isTestBooking), ...bs] })));
       })
       .subscribe();
     return () => {
@@ -109,7 +109,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!ready) return;
     try {
       // в боевой версии брони хранит база, в браузере — только валюта
-      localStorage.setItem(KEY, JSON.stringify(db ? { ...state, bookings: [] } : state));
+      localStorage.setItem(KEY, JSON.stringify(db ? { ...state, bookings: state.bookings.filter(isTestBooking) } : state));
     } catch {
       /* игнорируем */
     }
@@ -210,6 +210,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       isFavorite: (id) => favorites.includes(id),
       toggleFavorite,
       addBooking: async (b) => {
+        // временно: бронь примера из витрины — тестовая, только в этом браузере
+        if (db && isShowcase(b.propertyId)) {
+          setState((s) => ({ ...s, bookings: [{ ...b, id: `test-${b.id}`, guestId: owner ?? b.guestId }, ...s.bookings] }));
+          return {};
+        }
         if (db) {
           const { booking, error } = await insertBooking(b);
           if (error || !booking) return { error: error ?? 'Не удалось отправить запрос' };
@@ -221,7 +226,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       setRequestStatus: (id, status) => setState((s) => ({ ...s, requestStatus: { ...s.requestStatus, [id]: status } })),
       updateBookingStatus: (id, status) => {
-        if (db) void updateBookingDb(id, status).then((err) => err && void reload());
+        if (db && !id.startsWith('test-')) void updateBookingDb(id, status).then((err) => err && void reload());
         updateLocalBooking(id, status);
       },
       setCurrency: (currency) => setState((s) => ({ ...s, currency: currency === 'USD' ? 'USD' : 'KGS' })),
@@ -231,7 +236,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       removeListing,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state, favorites, toggleFavorite, listings, allReady, saveListing, removeListing, db, reload],
+    [state, favorites, toggleFavorite, listings, allReady, saveListing, removeListing, db, reload, owner],
   );
 
   // Модульная валюта api-client должна совпадать с выбранной до отрисовки цен

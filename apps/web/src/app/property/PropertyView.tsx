@@ -42,7 +42,7 @@ import { isOwn } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import { chatId } from '@/lib/chats';
 import { recordView, useViews } from '@/lib/views';
-import { isShowcase } from '@/lib/db';
+import { TEST_SHOWCASE_BOOKING, isShowcase } from '@/lib/db';
 import { BRAND } from '@/lib/brand';
 
 const AMENITY_ICON: Partial<Record<AmenityId, string>> = {
@@ -117,6 +117,8 @@ function PropertyContent({ id, mine, search }: { id: string; mine: boolean; sear
   const isHost = useRole() !== 'guest'; // хозяин и администратор смотрят без брони
   // пример из витрины (боевая версия): только просмотр
   const showcase = isShowcase(p.id);
+  // пример без брони (временно для тестов примеры бронируются)
+  const noBooking = showcase && !TEST_SHOWCASE_BOOKING;
   const own = isHost && mine;
   const views = useViews();
   // настоящие просмотры и запросы этого объявления
@@ -391,7 +393,7 @@ function PropertyContent({ id, mine, search }: { id: string; mine: boolean; sear
         </div>
 
         {/* Виджет бронирования (у хозяина — сводка по объекту) */}
-        {showcase && !isHost ? (
+        {noBooking && !isHost ? (
           <aside aria-label="Пример объявления" className="lg:sticky lg:top-24 lg:self-start">
             <div className="rounded-card bg-sand-soft p-5 shadow-soft">
               <p className="font-display text-xl font-bold">Это пример объявления</p>
@@ -495,7 +497,7 @@ function PropertyContent({ id, mine, search }: { id: string; mine: boolean; sear
           </Link>
         </div>
       )}
-      {!isHost && !showcase && (
+      {!isHost && !noBooking && (
       <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-line bg-white/95 px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
         <div className="shrink-0">
           <p className="whitespace-nowrap font-bold">{formatPrice(q?.total ?? p.pricePerNight)}</p>

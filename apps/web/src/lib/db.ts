@@ -21,6 +21,15 @@ const str = (v: unknown, d = '') => (typeof v === 'string' ? v : d);
 
 /* ---------- Объявления ---------- */
 
+/**
+ * ВРЕМЕННО для тестов: примеры из витрины можно бронировать.
+ * Такая бронь — тестовая: хранится только в этом браузере, хозяину не уходит. Выключить — false.
+ */
+export const TEST_SHOWCASE_BOOKING = true;
+
+/** Тестовая бронь примера (см. TEST_SHOWCASE_BOOKING) */
+export const isTestBooking = (b: { id: string }) => b.id.startsWith('test-');
+
 /** Пример из витрины: в боевой версии его можно смотреть, но не бронировать и не писать хозяину */
 export function isShowcase(id: string): boolean {
   return dbOn() && !getLocalListing(id) && baseProperties().some((p) => p.id === id);
