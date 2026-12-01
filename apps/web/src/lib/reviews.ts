@@ -263,7 +263,7 @@ export function useMyReviews() {
     },
     [load],
   );
-  return { aboutMe, written, ready, reply, uid };
+  return { aboutMe, written, ready, reply, uid, reload: load };
 }
 
 /** Открытые отзывы гостей о жилье */

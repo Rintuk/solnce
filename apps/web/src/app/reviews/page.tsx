@@ -25,7 +25,7 @@ function Reviews() {
   const want = sp.get('b');
   const { signedIn, loading, profile } = useAuth();
   const { tasks, ready, submit } = useReviewTasks();
-  const { aboutMe, written, reply, ready: myReady } = useMyReviews();
+  const { aboutMe, written, reply, ready: myReady, reload: reloadMine } = useMyReviews();
   const [openId, setOpenId] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
   const host = profile?.role === 'host';
@@ -86,6 +86,7 @@ function Reviews() {
                   if (!res.error) {
                     setOpenId(null);
                     setSent(t.booking_id);
+                    void reloadMine();
                   }
                   return res;
                 }}
