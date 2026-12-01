@@ -97,7 +97,7 @@ export function getHost(id: string): Host | undefined {
   if (!l) return undefined;
   const name = l.hostName || 'Хозяин';
   const initials = name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || 'Х';
-  return { id, name, initials, superhost: false, responseTime: 'новый хозяин', languages: languageLabels(l.hostLanguages) };
+  return { id, name, initials, superhost: false, responseTime: l.hostReviewsCount ? 'хозяин на сервисе' : 'новый хозяин', languages: languageLabels(l.hostLanguages), rating: l.hostRating ?? 0, reviewsCount: l.hostReviewsCount ?? 0 };
 }
 
 export function getReviews(propertyId: string) {

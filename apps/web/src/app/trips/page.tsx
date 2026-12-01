@@ -10,6 +10,8 @@ import { useApp } from '@/lib/store';
 import { useAuth } from '@/lib/auth';
 import { chatId } from '@/lib/chats';
 import { routes } from '@/lib/routes';
+import { canWrite, useReviewTasks } from '@/lib/reviews';
+import { Stars } from '@/components/reviews/Reviews';
 
 const STATUS: Record<BookingStatus, { label: string; cls: string }> = {
   pending: { label: 'Ждёт подтверждения хозяина', cls: 'bg-sand-soft text-ink' },
@@ -23,6 +25,7 @@ export default function TripsPage() {
   const { bookings, ready } = useApp();
   const { signedIn, profile, loading } = useAuth();
   const me = profile?.id;
+  const { tasks } = useReviewTasks();
   const mine = bookings.filter((b) => me && b.guestId === me).sort((a, b) => b.checkIn.localeCompare(a.checkIn));
 
   if (loading || !ready) return <div className="mx-auto mt-10 h-40 max-w-[760px] animate-pulse rounded-card bg-white/60" aria-label="Загружаем" />;
@@ -74,6 +77,21 @@ export default function TripsPage() {
                       .
                     </p>
                   )}
+                  {(() => {
+                    const t = tasks.find((x) => x.booking_id === b.id);
+                    if (!t) return null;
+                    if (t.my_rating != null)
+                      return (
+                        <p className="mt-2 flex items-center gap-1.5 text-sm text-muted">
+                          Твоя оценка: <Stars value={t.my_rating} size={14} />
+                        </p>
+                      );
+                    return canWrite(t) ? (
+                      <Link href={`/reviews?b=${encodeURIComponent(b.id)}`} className="btn-3d mt-3 flex h-10 w-fit items-center gap-1.5 rounded-btn bg-coral px-4 text-sm font-semibold text-white">
+                        <Icon name="star" size={16} filled /> Оценить поездку
+                      </Link>
+                    ) : null;
+                  })()}
                   {bp && me && b.status !== 'cancelled' && (
                     <Link href={routes.chat(chatId(bp.id, me), bp.id)} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-text">
                       <Icon name="chat" size={16} /> Чат с хозяином

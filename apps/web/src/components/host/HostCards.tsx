@@ -7,6 +7,8 @@ import { formatPrice, getProperty } from '@solnce/api-client';
 import { chatId } from '@/lib/chats';
 import { Icon, type IconName } from '@/components/Icon';
 import { routes } from '@/lib/routes';
+import { GuestRatingBadge, Stars } from '@/components/reviews/Reviews';
+import type { GuestRating } from '@/lib/reviews';
 
 export interface RequestView {
   id: string;
@@ -22,6 +24,10 @@ export interface RequestView {
   message?: string;
   flexDays?: number;
   status: BookingStatus;
+  /** Рейтинг гостя по отзывам других хозяев */
+  guestRating?: GuestRating;
+  /** Отзыв о госте: можно написать (todo) или уже поставлена оценка */
+  review?: { todo: boolean; myRating: number | null };
 }
 
 /** Карточка запроса: хозяин подтверждает бронь после договорённости или отменяет */
@@ -39,6 +45,11 @@ export function RequestCard({ r, onConfirm, onCancel }: { r: RequestView; onConf
             {r.live && <span className="ml-2 rounded-full bg-coral-soft px-2 py-0.5 text-xs font-semibold text-coral-text">новый</span>}
           </p>
           <p className="text-sm text-muted">{p?.title ?? 'Объявление снято'}</p>
+          {r.live && r.guestId && (
+            <div className="mt-1">
+              <GuestRatingBadge guestId={r.guestId} rating={r.guestRating} />
+            </div>
+          )}
         </div>
         <p className="font-bold">≈ {formatPrice(r.total)}</p>
       </div>
@@ -97,6 +108,21 @@ export function RequestCard({ r, onConfirm, onCancel }: { r: RequestView; onConf
       )}
 
       {r.status === 'cancelled' && <p className="mt-3 text-sm font-semibold text-coral-text">Отменено</p>}
+      {r.status === 'completed' && <p className="mt-3 text-sm font-semibold text-muted">Поездка завершена</p>}
+
+      {r.review && (r.review.todo || r.review.myRating != null) && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+          {r.review.myRating != null ? (
+            <p className="flex items-center gap-1.5 text-sm text-muted">
+              Ваша оценка гостя: <Stars value={r.review.myRating} size={14} />
+            </p>
+          ) : (
+            <Link href={`/reviews?b=${encodeURIComponent(r.id)}`} className="btn-3d flex h-10 items-center gap-1.5 rounded-btn bg-coral px-4 text-sm font-semibold text-white">
+              <Icon name="star" size={16} filled /> Оценить гостя
+            </Link>
+          )}
+        </div>
+      )}
     </li>
   );
 }

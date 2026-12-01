@@ -16,7 +16,8 @@ export type NotificationKind =
   | 'trip_reminder'
   | 'moderation'
   | 'offer'
-  | 'demand';
+  | 'demand'
+  | 'review';
 
 export interface AppNotification {
   id: string;

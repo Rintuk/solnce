@@ -46,6 +46,10 @@ export function rowToListing(r: Row): HostListing {
     ownerId: str(r.owner_id),
     hostName: str(r.host_name),
     hostLanguages: arr<string>(r.host_languages, ['ru']),
+    rating: num(r.rating),
+    reviewsCount: num(r.reviews_count),
+    hostRating: num(r.host_rating),
+    hostReviewsCount: num(r.host_reviews_count),
     hostId: `u-${str(r.owner_id) || str(r.id)}`,
     type: (str(r.type) || 'house') as HostListing['type'],
     scene: (r.scene as HostListing['scene']) ?? null,
@@ -143,7 +147,12 @@ export async function fetchListings(uid: string | null, role: string | undefined
   const map = new Map<string, HostListing>();
   for (const r of (pub.data ?? []) as Row[]) map.set(str(r.id), rowToListing({ ...r, status: 'published' }));
   // полные строки (свои/все для админа) важнее витрины: в них статус, адрес, модерация
-  for (const r of (own.data ?? []) as Row[]) map.set(str(r.id), rowToListing(r));
+  // рейтинг есть только в витрине — переносим его в полную строку
+  for (const r of (own.data ?? []) as Row[]) {
+    const pub = map.get(str(r.id));
+    const l = rowToListing(r);
+    map.set(str(r.id), pub ? { ...l, rating: pub.rating, reviewsCount: pub.reviewsCount, hostRating: pub.hostRating, hostReviewsCount: pub.hostReviewsCount } : l);
+  }
   return [...map.values()].filter((l) => l.status !== 'deleted' || l.ownerId === uid);
 }
 

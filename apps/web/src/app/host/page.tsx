@@ -13,6 +13,7 @@ import { routes } from '@/lib/routes';
 import { propertyOwner } from '@/lib/listings';
 import { useViews } from '@/lib/views';
 import { useDemand } from '@/lib/offers';
+import { canWrite, useGuestRatings, useReviewTasks } from '@/lib/reviews';
 
 /** Панель хозяина: то, что нужно каждый день — запросы на бронь и календарь */
 export default function HostPage() {
@@ -23,6 +24,8 @@ export default function HostPage() {
   const monthAgo = new Date(Date.now() - 30 * 864e5).toISOString();
   const monthViews = items.reduce((s, i) => s + (views[i.id] ?? []).filter((t) => t >= monthAgo).length, 0);
   const drafts = items.filter((i) => i.status === 'draft').length;
+  const { tasks } = useReviewTasks();
+  const ratings = useGuestRatings(bookings.map((b) => b.guestId));
 
   const allRequests: RequestView[] = [
     // только запросы к объектам этого хозяина
@@ -40,6 +43,11 @@ export default function HostPage() {
       message: b.message,
       flexDays: b.flexDays,
       status: b.status,
+      guestRating: b.guestId ? ratings[b.guestId] : undefined,
+      review: (() => {
+        const t = tasks.find((x) => x.booking_id === b.id && x.side === 'host');
+        return t ? { todo: canWrite(t), myRating: t.my_rating } : undefined;
+      })(),
     })),
   ];
   const pending = allRequests.filter((r) => r.status === 'pending').length;

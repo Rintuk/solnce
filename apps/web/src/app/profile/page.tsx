@@ -113,6 +113,7 @@ export default function ProfilePage() {
         {signedIn && profile?.role === 'admin' && <Row href="/admin" icon="panel" label="Панель администратора" note="Объявления, люди и реклама" />}
         {signedIn && profile?.role === 'guest' && <Row href="/radar" icon="radar" label="Радар" note="Сообщу о подходящем жилье, свободных датах и скидках" />}
         {signedIn && <Row href="/notifications" icon="bell" label="Уведомления" note="Брони, сообщения, радар" />}
+        {signedIn && profile?.role !== 'admin' && <Row href="/reviews" icon="star" label="Отзывы" note={profile?.role === 'host' ? 'Оценить гостей и ответить на отзывы' : 'Оценить поездки и отзывы хозяев о тебе'} />}
         {signedIn && profile?.role === 'guest' && <Row href="/favorites" icon="heart" label="Избранные места" note={`${favorites.length} в списке`} />}
         <Row icon="globe" label="Язык" note="Русский" />
         <Row icon="help" label="Помощь и поддержка" note="Чат, телефон, e-mail" />

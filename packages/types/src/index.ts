@@ -74,6 +74,9 @@ export interface Host {
   superhost: boolean;
   responseTime: string;
   languages: string[];
+  /** Средняя оценка хозяина по отзывам гостей (0 — отзывов нет) */
+  rating?: number;
+  reviewsCount?: number;
 }
 
 export interface Property {
@@ -192,6 +195,9 @@ export interface HostListing extends Property {
   hostName: string;
   /** На каких языках говорит хозяин — коды из HOST_LANGUAGES (ky, ru, en…) */
   hostLanguages?: string[];
+  /** Рейтинг хозяина по всем его объектам (из базы) */
+  hostRating?: number;
+  hostReviewsCount?: number;
   scene: Scene | null;
   /** Посёлок или город (из списка или введённый вручную) */
   settlement: string;
