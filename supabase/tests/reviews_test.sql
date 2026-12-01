@@ -28,8 +28,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', g, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   insert into public.reviews (booking_id, direction, rating, scores, text) values (b1, 'guest', 5, '{"clean":5,"value":4}', 'Отлично!') returning id into gr;
-  select count(*) into n from public.reviews where id = gr and published_at is null and author_name = 'Айгуль';
-  res := res || 'отзыв гостя скрыт=' || n || ' (1); ';
+  select count(*) into n from public.reviews where id = gr and published_at is not null and author_name = 'Айгуль';
+  res := res || 'отзыв гостя открыт сразу=' || n || ' (1); ';
   begin
     insert into public.reviews (booking_id, direction, rating) values (b1, 'guest', 4);
     res := res || 'второй отзыв=ПРОШЛО(плохо); ';
@@ -56,12 +56,12 @@ begin
   exception when others then res := res || 'чужая бронь=запрет ✓; ';
   end;
   select count(*) into n from public.reviews where id = gr;
-  res := res || 'чужой видит скрытый=' || n || ' (0); ';
+  res := res || 'другой гость видит отзыв о жилье=' || n || ' (1); ';
 
   -- хозяин ещё не видит отзыв (вслепую), видит что «гость написал»
   perform set_config('request.jwt.claims', json_build_object('sub', h, 'role', 'authenticated')::text, true);
   select count(*) into n from public.reviews where id = gr;
-  res := res || 'хозяин видит до своего=' || n || ' (0); ';
+  res := res || 'хозяин видит сразу=' || n || ' (1); ';
   select count(*) into n from public.my_review_tasks() where booking_id = b1 and theirs_written and my_rating is null;
   res := res || 'хозяину «гость написал»=' || n || ' (1); ';
   begin
