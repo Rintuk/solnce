@@ -96,9 +96,10 @@ function Reviews() {
         )}
       </section>
 
-      {/* Обо мне */}
+      {/* Отзывы гостей о хозяине; отзывы о гостях сам гость не видит */}
+      {host ? (
       <section className="mt-10">
-        <h2 className="font-display text-xl font-bold">{host ? 'Отзывы гостей о вас' : 'Отзывы хозяев о тебе'}</h2>
+        <h2 className="font-display text-xl font-bold">Отзывы гостей о вас</h2>
         {myReady && aboutMe.length > 0 && (
           <div className="mt-3 rounded-card bg-white p-5 shadow-soft">
             <p className="flex items-center gap-3">
@@ -131,6 +132,11 @@ function Reviews() {
           </ul>
         )}
       </section>
+      ) : (
+        <p className="mt-10 rounded-card bg-white px-5 py-4 text-sm text-muted shadow-soft">
+          Хозяева тоже оценивают гостей. Эти отзывы видят только другие хозяева — так оценки честнее.
+        </p>
+      )}
 
       {/* Мои отзывы */}
       {written.length > 0 && (
@@ -189,9 +195,9 @@ function TaskCard({ t, open, onOpen, onSubmit }: { t: ReviewTask; open: boolean;
           <p className="mt-1 flex flex-wrap gap-1.5">
             {!t.test && <span className="rounded-full bg-sand-soft px-2.5 py-0.5 text-xs font-semibold">{deadlineLabel(t)}</span>}
             {t.test && <span className="rounded-full bg-cream px-2.5 py-0.5 text-xs font-semibold text-muted">тестовая бронь</span>}
-            {t.theirs_written && (
+            {t.theirs_written && !guest && (
               <span className="rounded-full bg-teal-soft px-2.5 py-0.5 text-xs font-semibold text-teal-text">
-                {guest ? 'Хозяин уже оценил тебя' : 'Гость уже оставил отзыв'}
+                Гость уже оставил отзыв
               </span>
             )}
           </p>

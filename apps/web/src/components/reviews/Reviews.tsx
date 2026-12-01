@@ -115,9 +115,9 @@ export function ReviewForm({ task, onSubmit, onCancel }: { task: ReviewTask; onS
       <p className="rounded-btn bg-teal-soft/60 px-3 py-2 text-xs text-ink/80">
         {task.test
           ? 'Тестовая бронь примера: отзыв сохранится только в этом браузере.'
-          : task.theirs_written
-            ? `${task.other_name} уже оставил(а) отзыв — после ${guest ? 'твоего' : 'вашего'} откроются оба.`
-            : `Отзыв откроется, когда ${task.other_name} тоже напишет свой, или через 14 дней после выезда. Изменить его потом нельзя.`}
+          : guest
+            ? 'Отзыв откроется, когда хозяин оценит поездку, или через 14 дней после выезда. Изменить его потом нельзя.'
+            : `Гость не увидит ваш отзыв — его видят только другие хозяева.${task.theirs_written ? ' Гость уже написал свой — после вашего он откроется.' : ''} Изменить отзыв потом нельзя.`}
       </p>
 
       {error && <p className="rounded-btn bg-coral-soft px-3 py-2 text-sm font-medium text-coral-text">{error}</p>}
@@ -248,7 +248,6 @@ export function GuestRatingBadge({ guestId, rating }: { guestId?: string; rating
                   <Stars value={r.rating} size={12} />
                 </div>
                 {r.text && <p className="mt-1">{r.text}</p>}
-                {r.reply && <p className="mt-1 text-xs text-muted">Ответ гостя: {r.reply}</p>}
               </li>
             ))
           )}

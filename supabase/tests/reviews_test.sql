@@ -86,6 +86,20 @@ begin
   select rating into x from public.guest_ratings(array[g]);
   res := res || 'рейтинг гостя для хозяина=' || coalesce(x::text, 'нет') || ' (4); ';
 
+  -- сам гость: отзыв хозяина о себе не видит, рейтинг свой не видит, ответить не может, «хозяин написал» не знает
+  perform set_config('request.jwt.claims', json_build_object('sub', g, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.reviews where id = hr;
+  res := res || 'гость видит отзыв о себе=' || n || ' (0); ';
+  select count(*) into n from public.guest_ratings(array[g]);
+  res := res || 'гость видит свой рейтинг=' || n || ' (0); ';
+  begin
+    perform public.reply_review(hr, 'не согласен');
+    res := res || 'гость отвечает хозяину=ПРОШЛО(плохо); ';
+  exception when others then res := res || 'гость отвечает=запрет ✓; ';
+  end;
+  select count(*) into n from public.my_review_tasks() where booking_id = b1 and theirs_written;
+  res := res || 'гостю «хозяин написал»=' || n || ' (0); ';
+
   -- витрина и другой гость
   perform set_config('request.jwt.claims', json_build_object('sub', g2, 'role', 'authenticated')::text, true);
   select rating, reviews_count into x, n from public.listings_public where id = 'rv-l1';
@@ -100,8 +114,8 @@ begin
   res := res || 'отзыв о жилье открыт всем=' || n || ' (1); ';
 
   execute 'reset role';
-  select count(*) into n from public.notifications where kind = 'review' and user_id in (g, h);
-  res := res || 'уведомлений=' || n || ' (2); ';
+  select count(*) into n from public.notifications where kind = 'review' and user_id = h;
+  res := res || 'уведомлений гостю=' || (select count(*) from public.notifications where kind = 'review' and user_id = g) || ' (0), хозяину=' || n || ' (1); ';
   perform public.notify_review_reminders();
   select count(*) into n from public.bookings where id = b1 and status = 'completed';
   res := res || 'поездка завершена=' || n || ' (1)';
