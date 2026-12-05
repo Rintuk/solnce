@@ -125,12 +125,12 @@ export function GiftBalloons({ amount = '+100 баллов', message = 'Это �
                 </radialGradient>
               ))}
               <linearGradient id="gb-box" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#FFFDF8" />
-                <stop offset="1" stopColor="#EDE3CF" />
+                <stop offset="0" stopColor="#EBD39A" />
+                <stop offset="1" stopColor="#CFAE68" />
               </linearGradient>
               <linearGradient id="gb-lid" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#FFFFFF" />
-                <stop offset="1" stopColor="#F1E7D4" />
+                <stop offset="0" stopColor="#F3DFAE" />
+                <stop offset="1" stopColor="#DCBF7E" />
               </linearGradient>
               <linearGradient id="gb-ribbon" x1="0" y1="0" x2="1" y2="0">
                 <stop offset="0" stopColor="#E9502E" />
@@ -162,11 +162,12 @@ export function GiftBalloons({ amount = '+100 баллов', message = 'Это �
 
             {/* коробка */}
             <g className={phase === 'open' ? 'gift-shake' : ''} style={{ transformOrigin: '100px 300px' }}>
-              <rect x="46" y="250" width="108" height="82" rx="8" fill="url(#gb-box)" stroke="#0A2F35" strokeOpacity="0.12" />
+              <rect x="46" y="250" width="108" height="82" rx="8" fill="url(#gb-box)" stroke="#7A5A22" strokeOpacity="0.45" strokeWidth="1.5" />
               <rect x="91" y="250" width="18" height="82" fill="url(#gb-ribbon)" />
               <rect x="46" y="282" width="108" height="14" fill="url(#gb-ribbon)" opacity="0.92" />
               <g className={phase === 'open' ? 'gift-lid' : ''} style={{ transformOrigin: '100px 240px' }}>
-                <rect x="39" y="232" width="122" height="24" rx="6" fill="url(#gb-lid)" stroke="#0A2F35" strokeOpacity="0.12" />
+                <rect x="39" y="232" width="122" height="24" rx="6" fill="url(#gb-lid)" stroke="#7A5A22" strokeOpacity="0.45" strokeWidth="1.5" />
+                <rect x="39" y="252" width="122" height="4" fill="#7A5A22" opacity="0.18" />
                 <rect x="91" y="232" width="18" height="24" fill="url(#gb-ribbon)" />
                 {/* бант */}
                 <path d="M100 230 C 80 206, 62 214, 70 228 C 74 236, 90 234, 100 230 Z" fill="#FF6B4A" stroke="#C2410C" strokeWidth="1.5" />
