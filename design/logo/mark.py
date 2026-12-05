@@ -86,9 +86,9 @@ if __name__ == '__main__':
     elif mode == 'simple':
         print(svg(simple=True))
     elif mode == 'icon':
-        print(svg(bg='#F4EEE1', pad=70, square=True))
+        print(svg(bg='#F4EEE1', pad=28, square=True))
     elif mode == 'maskable':
-        print(svg(bg='#F4EEE1', pad=230, square=True))
+        print(svg(bg='#F4EEE1', pad=90, square=True))
     elif mode == 'small':
         print(svg(simple=True, bg='#F4EEE1', pad=40, square=True))
     elif mode == 'overlay':

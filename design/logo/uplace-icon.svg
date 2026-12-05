@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="306 -16 668 668">
-<rect x="306" y="-16" width="668" height="668" fill="#F4EEE1"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="348 26 584 584">
+<rect x="348" y="26" width="584" height="584" fill="#F4EEE1"/>
 <defs>
 <clipPath id="u-up"><path d="M0 0 H1280 V382 L1280 382 L878 382 C871.7 384.0 853.0 390.8 840 394 C827.0 397.2 813.3 399.5 800 401 C786.7 402.5 773.3 403.2 760 403 C746.7 402.8 733.3 401.7 720 400 C706.7 398.3 693.3 396.2 680 393 C666.7 389.8 653.3 385.0 640 381 C626.7 377.0 613.3 372.2 600 369 C586.7 365.8 573.3 363.3 560 362 C546.7 360.7 533.3 360.7 520 361 C506.7 361.3 493.3 362.2 480 364 C466.7 365.8 453.0 368.8 440 372 C427.0 375.2 408.3 381.2 402 383 L0 400 Z"/></clipPath>
 <mask id="u-sun" maskUnits="userSpaceOnUse" x="0" y="0" width="1280" height="714"><rect width="1280" height="714" fill="#fff"/><path d="M558 205 L640 301 L684 255 L684 440 L380 440 Z" fill="#000" stroke="#000" stroke-width="20" stroke-linejoin="round"/><path d="M648 306 L758 196 L878 316" fill="none" stroke="#000" stroke-width="40" stroke-linejoin="miter"/></mask>
