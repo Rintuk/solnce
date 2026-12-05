@@ -14,6 +14,7 @@ import {
   toISODate,
 } from '@solnce/api-client';
 import { Icon } from './Icon';
+import { useWeather, useWeatherToggle, weatherIcon, weatherLabel } from '@/lib/weather';
 
 export interface Range {
   checkIn: string | null;
@@ -38,6 +39,9 @@ export function Calendar({
   const initial = value.checkIn ? fromISODate(value.checkIn) : today;
   const [offset, setOffset] = useState(Math.max(0, (initial.getFullYear() - today.getFullYear()) * 12 + initial.getMonth() - today.getMonth()));
   const [hint, setHint] = useState<string | null>(null);
+  // погода над датами — выключается переключателем, выбор запоминаем
+  const [showWeather, setShowWeather] = useWeatherToggle();
+  const weather = useWeather(property.location?.lat, property.location?.lng, showWeather);
 
   const pick = (iso: string) => {
     setHint(null);
@@ -76,6 +80,14 @@ export function Calendar({
         </button>
       </div>
 
+      <div className="mt-1 flex justify-end">
+        <label className="flex cursor-pointer select-none items-center gap-2 text-sm font-medium">
+          <span aria-hidden="true">🌤️</span> Погода
+          <input type="checkbox" role="switch" checked={showWeather} onChange={(e) => setShowWeather(e.target.checked)} className="peer sr-only" />
+          <span aria-hidden="true" className="relative h-6 w-10 rounded-full bg-line transition peer-checked:bg-teal after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-teal" />
+        </label>
+      </div>
+
       <div className={`mt-2 grid gap-8 ${months > 1 ? 'md:grid-cols-2' : ''}`}>
         {Array.from({ length: months }, (_, m) => {
           const d = new Date(today.getFullYear(), today.getMonth() + offset + m, 1);
@@ -103,6 +115,7 @@ export function Calendar({
                   const disabled = past || (isBlocked && !asCheckOut);
                   const edge = iso === value.checkIn || iso === value.checkOut;
                   const inRange = value.checkIn && value.checkOut && iso > value.checkIn && iso < value.checkOut;
+                  const w = showWeather && !disabled ? weather.get(iso) : undefined;
                   return (
                     <button
                       key={i}
@@ -110,8 +123,9 @@ export function Calendar({
                       disabled={disabled}
                       onClick={() => pick(iso)}
                       aria-pressed={!!edge}
-                      aria-label={`${cell.getDate()} ${MONTHS_GENITIVE[cell.getMonth()]}${isBlocked ? ', занято' : ''}`}
-                      className={`flex h-12 flex-col items-center justify-center rounded-xl text-sm transition ${
+                      aria-label={`${cell.getDate()} ${MONTHS_GENITIVE[cell.getMonth()]}${isBlocked ? ', занято' : ''}${w ? `, ${w.kind === 'usual' ? 'обычно ' : ''}${weatherLabel(w.code)}, ${w.t}°` : ''}`}
+                      title={w ? `${w.kind === 'usual' ? 'Обычно в этот день' : 'Прогноз'}: ${weatherLabel(w.code)}, ${w.t > 0 ? '+' : ''}${w.t}°` : undefined}
+                      className={`flex ${showWeather ? 'h-14 gap-0.5' : 'h-12'} flex-col items-center justify-center rounded-xl text-sm transition ${
                         edge
                           ? 'bg-teal font-bold text-white'
                           : inRange
@@ -121,6 +135,16 @@ export function Calendar({
                               : 'bg-white hover:ring-2 hover:ring-teal'
                       }`}
                     >
+                      {showWeather && !past && (
+                        <span aria-hidden="true" className={`flex h-3.5 items-center gap-px text-[10px] font-medium leading-none ${w?.kind === 'usual' ? 'opacity-55' : ''}`}>
+                          {w ? (
+                            <>
+                              <span className="text-[11px]">{weatherIcon(w.code)}</span>
+                              {w.t}°
+                            </>
+                          ) : null}
+                        </span>
+                      )}
                       <span className="leading-none">{cell.getDate()}</span>
                     </button>
                   );
@@ -139,6 +163,12 @@ export function Calendar({
       <div className="mt-4 flex flex-wrap gap-4 text-xs text-muted">
         <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded border border-line bg-white" />Свободно</span>
         <span className="flex items-center gap-1.5"><span className="line-through">12</span>Занято</span>
+        {showWeather && (
+          <span className="flex items-center gap-1.5">
+            <span>☀️ 24°</span>прогноз, <span className="opacity-55">☀️ 24°</span>бледнее — обычно в эти дни
+          </span>
+        )}
+        {showWeather && weather.failed && <span>Погода сейчас недоступна</span>}
       </div>
     </div>
   );
