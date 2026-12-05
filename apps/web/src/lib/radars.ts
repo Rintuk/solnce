@@ -65,6 +65,31 @@ export function radarDetails(f: SearchFilters): string[] {
   return out.filter(Boolean);
 }
 
+/**
+ * Ключ радара — те же правила, что radar_key() в базе (миграция 021):
+ * место без регистра, лишних пробелов и с ё=е, даты, гости, типы, удобства, категория, бесплатная отмена.
+ * Бюджет в ключ не входит: тот же поиск с другим бюджетом — тот же радар.
+ */
+export function radarKey(f: SearchFilters): string {
+  const q = (f.query ?? '').trim().replace(/\s+/g, ' ').toLowerCase().replace(/ё/g, 'е');
+  return JSON.stringify({
+    q: q || null,
+    c: f.category ?? null,
+    g: f.guests ?? null,
+    ci: f.checkIn ?? null,
+    co: f.checkOut ?? null,
+    fc: !!f.freeCancellation,
+    t: [...(f.types ?? [])].sort(),
+    a: [...(f.amenities ?? [])].sort(),
+  });
+}
+
+/** Уже есть радар с такими же условиями (бюджет не считается) */
+export const findSameRadar = (items: Radar[], f: SearchFilters) => {
+  const k = radarKey(cleanFilters(f));
+  return items.find((r) => radarKey(r.filters) === k);
+};
+
 const today = () => new Date().toISOString().slice(0, 10);
 /** Даты радара уже прошли — он больше не сработает */
 export const radarExpired = (r: Radar) => !!r.filters.checkIn && r.filters.checkIn < today();
@@ -113,12 +138,23 @@ export function useRadars() {
   }, [load]);
 
   const create = useCallback(
-    async (f: SearchFilters): Promise<{ error?: string }> => {
+    async (f: SearchFilters): Promise<{ error?: string; notice?: string }> => {
       const filters = cleanFilters(f);
       if (!Object.keys(filters).length) return { error: 'Задайте место, даты или другие условия поиска' };
+      // такой радар уже есть — копию не создаём: обновляем бюджет или включаем старый
+      const same = findSameRadar(items, filters);
+      if (same) {
+        const budgetChanged = filters.priceMax != null && filters.priceMax !== same.filters.priceMax;
+        if (!budgetChanged && same.active) return { error: 'Такой радар уже включён' };
+        const patch: Partial<Radar> = { active: true, ...(budgetChanged ? { filters: { ...same.filters, priceMin: filters.priceMin, priceMax: filters.priceMax } } : {}) };
+        if (patch.filters && patch.filters.priceMin == null) delete patch.filters.priceMin;
+        const list = items.map((r) => (r.id === same.id ? { ...r, ...patch } : r));
+        setItems(list);
+        if (!sb()) writeDemo(list);
+        else await sb()!.from('radars').update(patch).eq('id', same.id);
+        return { notice: budgetChanged ? 'Такой радар уже был — обновил в нём бюджет' : 'Такой радар уже был — включил его снова' };
+      }
       if (items.length >= RADAR_LIMIT) return { error: `Не больше ${RADAR_LIMIT} радаров — удалите ненужные` };
-      // такой радар уже есть
-      if (items.some((r) => JSON.stringify(r.filters) === JSON.stringify(filters))) return { error: 'Такой радар уже включён' };
       const title = radarTitle(filters);
       const c = sb();
       if (!c) {
@@ -129,11 +165,17 @@ export function useRadars() {
         return {};
       }
       const { data, error } = await c.from('radars').insert({ title, filters }).select('id, title, filters, active, share_with_hosts, created_at').single();
-      if (error || !data) return { error: error?.message.includes('20') ? `Не больше ${RADAR_LIMIT} радаров` : 'Не удалось включить радар' };
+      if (error || !data) {
+        if (error?.code === '23505' || error?.message.includes('уже есть')) {
+          void load(); // радар создан в другой вкладке — подтянем список
+          return { error: 'Такой радар уже включён' };
+        }
+        return { error: error?.message.includes('20') ? `Не больше ${RADAR_LIMIT} радаров` : 'Не удалось включить радар' };
+      }
       setItems((xs) => [data as Radar, ...xs]);
       return {};
     },
-    [items],
+    [items, load],
   );
 
   const setActive = useCallback(async (id: string, active: boolean) => {

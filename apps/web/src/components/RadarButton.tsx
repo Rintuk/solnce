@@ -6,7 +6,7 @@ import type { SearchFilters } from '@solnce/types';
 import { Icon } from '@/components/Icon';
 import { BudgetInput, parseBudget } from '@/components/BudgetInput';
 import { useRole } from '@/lib/auth';
-import { cleanFilters, hasCriteria, radarTitle, useRadars } from '@/lib/radars';
+import { cleanFilters, findSameRadar, hasCriteria, radarTitle, useRadars } from '@/lib/radars';
 
 /**
  * «Включить радар» на текущий поиск (только гостям). Если такой радар уже есть — показываем, что он следит.
@@ -20,16 +20,8 @@ export function RadarButton({ filters, empty = false }: { filters: SearchFilters
   const [budget, setBudget] = useState('');
   if (role !== 'guest' || !ready || !hasCriteria(filters)) return null;
 
-  // тот же поиск; бюджет, заданный в радаре отдельно, не считаем отличием
-  const own = cleanFilters(filters);
-  const key = JSON.stringify(own);
-  const existing = items.find((r) => {
-    if (JSON.stringify(r.filters) === key) return true;
-    if (own.priceMax != null || r.filters.priceMax == null) return false;
-    const rest = { ...r.filters };
-    delete rest.priceMax;
-    return JSON.stringify(rest) === key;
-  });
+  // тот же поиск (место, даты, гости, тип, удобства) — бюджет не считаем отличием
+  const existing = findSameRadar(items, filters);
 
   const on = async () => {
     setBusy(true);
@@ -48,8 +40,8 @@ export function RadarButton({ filters, empty = false }: { filters: SearchFilters
       <div className={`min-w-0 flex-1 ${empty ? 'basis-full sm:basis-auto' : ''}`}>
         {existing ? (
           <>
-            <p className="font-semibold">Радар следит за этим поиском</p>
-            <p className="text-sm text-ink/80">Пришлю уведомление о новом жилье, свободных датах и снижении цены</p>
+            <p className="font-semibold">{existing.active ? 'Радар следит за этим поиском' : 'Радар на этот поиск выключен'}</p>
+            <p className="text-sm text-ink/80">{existing.active ? 'Пришлю уведомление о новом жилье, свободных датах и снижении цены' : 'Включи — и я снова буду следить'}</p>
           </>
         ) : (
           <>
@@ -64,7 +56,11 @@ export function RadarButton({ filters, empty = false }: { filters: SearchFilters
         )}
         {error && <p className="mt-1 text-sm font-medium text-coral-text">{error}</p>}
       </div>
-      {existing ? (
+      {existing && !existing.active ? (
+        <button type="button" disabled={busy} onClick={() => void on()} className="btn-3d-teal flex h-10 items-center gap-2 rounded-full bg-teal px-4 text-sm font-semibold text-white disabled:opacity-50">
+          {busy ? 'Включаем…' : 'Включить снова'}
+        </button>
+      ) : existing ? (
         <Link href="/radar" className="flex h-10 items-center rounded-full border border-line bg-white px-4 text-sm font-semibold hover:border-ink">
           Мои радары
         </Link>
