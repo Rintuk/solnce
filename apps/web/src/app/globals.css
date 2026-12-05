@@ -142,3 +142,24 @@ input[type="range"] {
   box-shadow: none;
   filter: saturate(0.7);
 }
+
+/* ---------- «Подарок на шариках» (components/gift/GiftBalloons.tsx) ---------- */
+.gift-root svg { animation: gift-bob 2.8s ease-in-out infinite alternate; }
+.gift-sway { transform-box: view-box; animation: gift-sway var(--d) ease-in-out infinite alternate; }
+.gift-pop { transform-box: view-box; animation: gift-pop 420ms ease-in var(--delay) forwards; }
+.gift-burst { transform-box: fill-box; transform-origin: center; opacity: 0; animation: gift-burst 420ms ease-out var(--delay) forwards; }
+.gift-lid { transform-box: view-box; animation: gift-lid 700ms cubic-bezier(.3,1.6,.5,1) forwards; }
+.gift-shake { transform-box: view-box; animation: gift-shake 260ms ease-in-out 2; }
+.gift-confetti { animation: gift-confetti 1500ms cubic-bezier(.12,.75,.3,1) forwards; }
+.gift-card { animation: gift-card 460ms cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes gift-bob { from { translate: 0 -5px; } to { translate: 0 6px; } }
+@keyframes gift-sway { from { transform: rotate(calc(var(--a) * -1)); } to { transform: rotate(var(--a)); } }
+@keyframes gift-pop { 0% { transform: none; opacity: 1; } 35% { transform: scale(1.06); opacity: 1; } 100% { transform: translateY(-36px) scale(0.55); opacity: 0; } }
+@keyframes gift-burst { 0% { opacity: 0; transform: scale(.3); } 35% { opacity: 1; } 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes gift-lid { 0% { transform: none; } 45% { transform: translate(-8px, -34px) rotate(-16deg); } 100% { transform: translate(-6px, -26px) rotate(-12deg); } }
+@keyframes gift-shake { 0%, 100% { transform: rotate(0); } 33% { transform: rotate(-3deg); } 66% { transform: rotate(3deg); } }
+@keyframes gift-confetti { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(var(--dx), calc(var(--dy) + 140px)) rotate(var(--r)); opacity: 0; } }
+@keyframes gift-card { from { transform: scale(.72); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .gift-root svg, .gift-sway, .gift-confetti { animation: none; }
+}
