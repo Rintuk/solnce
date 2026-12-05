@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Kapi } from '@/components/kapi/Kapi';
+import { BoxArt, GIFT_BOXES, randomBox } from './boxes';
 
 /**
  * «Подарок на шариках»: коробка на пяти воздушных шарах летает по экрану, пока её не нажмут.
@@ -21,7 +22,10 @@ const CONFETTI_COLORS = ['#FF6B4A', '#00A896', '#2EC4B6', '#F2B544', '#E9502E', 
 
 type Phase = 'fly' | 'pop' | 'land' | 'open' | 'card' | 'gone';
 
-export function GiftBalloons({ amount = '+100 баллов', message = 'Это тестовый подарок — ничего не начислено. Просто посмотри, как он выглядит.', onClose }: { amount?: string; message?: string; onClose?: () => void }) {
+export function GiftBalloons({ amount = '+100 баллов', message = 'Это тестовый подарок — ничего не начислено. Просто посмотри, как он выглядит.', onClose, box, showBoxName = false }: { amount?: string; message?: string; onClose?: () => void; box?: number; showBoxName?: boolean }) {
+  // коробка: заданная или случайная из 12
+  const [boxIdx] = useState(() => (box != null && box >= 0 && box < GIFT_BOXES.length ? box : randomBox()));
+  const bx = GIFT_BOXES[boxIdx];
   const ref = useRef<HTMLButtonElement>(null);
   const [phase, setPhase] = useState<Phase>('fly');
   const [size, setSize] = useState({ w: 150, h: 255 });
@@ -124,19 +128,6 @@ export function GiftBalloons({ amount = '+100 баллов', message = 'Это �
                   <stop offset="1" stopColor={b.c} />
                 </radialGradient>
               ))}
-              <linearGradient id="gb-box" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#EBD39A" />
-                <stop offset="1" stopColor="#CFAE68" />
-              </linearGradient>
-              <linearGradient id="gb-lid" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#F3DFAE" />
-                <stop offset="1" stopColor="#DCBF7E" />
-              </linearGradient>
-              <linearGradient id="gb-ribbon" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stopColor="#E9502E" />
-                <stop offset="0.5" stopColor="#FF7A5C" />
-                <stop offset="1" stopColor="#E9502E" />
-              </linearGradient>
             </defs>
 
             {/* шарики на ниточках — каждый качается вокруг банта */}
@@ -161,21 +152,7 @@ export function GiftBalloons({ amount = '+100 баллов', message = 'Это �
             ))}
 
             {/* коробка */}
-            <g className={phase === 'open' ? 'gift-shake' : ''} style={{ transformOrigin: '100px 300px' }}>
-              <rect x="46" y="250" width="108" height="82" rx="8" fill="url(#gb-box)" stroke="#7A5A22" strokeOpacity="0.45" strokeWidth="1.5" />
-              <rect x="91" y="250" width="18" height="82" fill="url(#gb-ribbon)" />
-              <rect x="46" y="282" width="108" height="14" fill="url(#gb-ribbon)" opacity="0.92" />
-              <g className={phase === 'open' ? 'gift-lid' : ''} style={{ transformOrigin: '100px 240px' }}>
-                <rect x="39" y="232" width="122" height="24" rx="6" fill="url(#gb-lid)" stroke="#7A5A22" strokeOpacity="0.45" strokeWidth="1.5" />
-                <rect x="39" y="252" width="122" height="4" fill="#7A5A22" opacity="0.18" />
-                <rect x="91" y="232" width="18" height="24" fill="url(#gb-ribbon)" />
-                {/* бант */}
-                <path d="M100 230 C 80 206, 62 214, 70 228 C 74 236, 90 234, 100 230 Z" fill="#FF6B4A" stroke="#C2410C" strokeWidth="1.5" />
-                <path d="M100 230 C 120 206, 138 214, 130 228 C 126 236, 110 234, 100 230 Z" fill="#FF6B4A" stroke="#C2410C" strokeWidth="1.5" />
-                <path d="M96 232 L88 250 M104 232 L112 250" stroke="#E9502E" strokeWidth="5" strokeLinecap="round" />
-                <circle cx="100" cy="230" r="7" fill="#E9502E" />
-              </g>
-            </g>
+            <BoxArt bx={bx} uid="gb" open={phase === 'open'} />
           </svg>
           {phase === 'open' && <Confetti />}
         </button>
@@ -191,6 +168,11 @@ export function GiftBalloons({ amount = '+100 баллов', message = 'Это �
               <p className="mt-1 text-xs font-bold tracking-[0.18em] text-teal-text">ПОДАРОК ОТ UPLACE</p>
               <p className="mt-2 font-brand text-[44px] font-bold leading-none text-coral">{amount}</p>
               <p className="mx-auto mt-3 max-w-[18rem] text-sm text-ink/80">{message}</p>
+              {showBoxName && (
+                <p className="mt-2 text-xs text-muted">
+                  Коробка №{boxIdx + 1} из {GIFT_BOXES.length} — «{bx.name}»
+                </p>
+              )}
               <button type="button" onClick={close} className="btn-3d mt-5 flex h-12 w-full items-center justify-center rounded-btn bg-coral font-semibold text-white">
                 Забрать
               </button>

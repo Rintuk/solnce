@@ -18,5 +18,7 @@ export function GiftTest() {
     return () => window.removeEventListener('gift-test', go);
   }, []);
   if (!show) return null;
-  return <GiftBalloons key={show} onClose={() => setShow(0)} />;
+  // ?box=1…12 — показать конкретную коробку, иначе случайная
+  const n = typeof window === 'undefined' ? NaN : Number(new URLSearchParams(window.location.search).get('box'));
+  return <GiftBalloons key={show} box={Number.isInteger(n) && n >= 1 ? n - 1 : undefined} showBoxName onClose={() => setShow(0)} />;
 }
