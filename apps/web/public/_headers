@@ -1,0 +1,10 @@
+# Заголовки безопасности для Cloudflare Pages (на GitHub Pages файл игнорируется).
+# CSP пока в режиме «только сообщать» (Report-Only): нарушения видны в консоли браузера, ничего не блокируется.
+# Когда убедимся, что сайт работает без нарушений, — переименовать в Content-Security-Policy.
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), payment=(), usb=(), geolocation=(self)
+  Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cxnehxuiinaswqgjvqwm.supabase.co https://images.pexels.com https://t.me https://*.telegram.org https://lh3.googleusercontent.com; font-src 'self' data:; connect-src 'self' https://cxnehxuiinaswqgjvqwm.supabase.co wss://cxnehxuiinaswqgjvqwm.supabase.co https://api.open-meteo.com https://archive-api.open-meteo.com https://tiles.openfreemap.org https://cloudflareinsights.com; frame-src https://oauth.telegram.org; worker-src 'self' blob:; child-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://cxnehxuiinaswqgjvqwm.supabase.co; object-src 'none'

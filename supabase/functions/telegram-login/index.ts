@@ -4,10 +4,11 @@
 // Сайт подтверждает его сам: supabase.auth.verifyOtp({ token_hash, type: 'email' }).
 //
 // Секрет: TELEGRAM_BOT_TOKEN (Supabase → Edge Functions → Secrets). SUPABASE_URL и
-// SUPABASE_SERVICE_ROLE_KEY Supabase подставляет сам. Разрешённые сайты — ALLOWED_ORIGINS.
+// SUPABASE_SERVICE_ROLE_KEY Supabase подставляет сам. Разрешённые сайты — ALLOWED_ORIGINS
+// (для локальной проверки добавьте туда http://localhost:3100 в секретах, в коде его нет).
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
 
-const ALLOWED = (Deno.env.get('ALLOWED_ORIGINS') ?? 'https://solnce.pages.dev,https://rintuk.github.io,http://localhost:3100')
+const ALLOWED = (Deno.env.get('ALLOWED_ORIGINS') ?? 'https://solnce.pages.dev,https://rintuk.github.io')
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean);
