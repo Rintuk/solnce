@@ -113,6 +113,8 @@ export default function ProfilePage() {
         {signedIn && profile?.role === 'admin' && <Row href="/admin" icon="panel" label="Панель администратора" note="Объявления, люди и реклама" />}
         {signedIn && profile?.role === 'guest' && <Row href="/radar" icon="radar" label="Радар" note="Сообщу о подходящем жилье, свободных датах и скидках" />}
         {signedIn && <Row href="/notifications" icon="bell" label="Уведомления" note="Брони, сообщения, радар" />}
+        {/* ВРЕМЕННО: визуальная проверка «подарка на шариках» — убрать вместе с GiftTest */}
+        <Row icon="gift" label="Тест: подарок на шариках" note="Только посмотреть — ничего не начисляется" onClick={() => window.dispatchEvent(new Event('gift-test'))} />
         {signedIn && profile?.role !== 'admin' && <Row href="/reviews" icon="star" label="Отзывы" note={profile?.role === 'host' ? 'Оценить гостей и ответить на отзывы' : 'Оценить поездки и посмотреть свои отзывы'} />}
         {signedIn && profile?.role === 'guest' && <Row href="/favorites" icon="heart" label="Избранные места" note={`${favorites.length} в списке`} />}
         <Row icon="globe" label="Язык" note="Русский" />
@@ -198,7 +200,7 @@ function PasswordSection({ email }: { email: string }) {
   );
 }
 
-function Row({ href, icon, label, note }: { href?: string; icon: IconName; label: string; note: string }) {
+function Row({ href, icon, label, note, onClick }: { href?: string; icon: IconName; label: string; note: string; onClick?: () => void }) {
   const body = (
     <>
       <Icon name={icon} className="text-teal-text" />
@@ -216,7 +218,7 @@ function Row({ href, icon, label, note }: { href?: string; icon: IconName; label
           {body}
         </Link>
       ) : (
-        <button type="button" className="flex min-h-16 w-full items-center gap-3 px-5 py-3 text-left hover:bg-cream">
+        <button type="button" onClick={onClick} className="flex min-h-16 w-full items-center gap-3 px-5 py-3 text-left hover:bg-cream">
           {body}
         </button>
       )}
