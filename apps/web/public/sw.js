@@ -1,6 +1,6 @@
-// «Солнце и Море» как приложение (PWA): быстрая загрузка, экран «Нет связи».
+// Uplace как приложение (PWA): быстрая загрузка, экран «Нет связи».
 // По образцу проекта Манзи. Данные (объявления, чаты, брони) всегда берутся из сети, не из кэша.
-const VERSION = 'v4'; // = SW_VERSION в src/lib/pwa.ts — увеличивать при изменении этого файла
+const VERSION = 'v5'; // = SW_VERSION в src/lib/pwa.ts — увеличивать при изменении этого файла
 const STATIC = `solnce-static-${VERSION}`;
 // подпапка сайта (на GitHub Pages — /<репозиторий>/), берём из области действия воркера
 const BASE = new URL(self.registration.scope).pathname; // файлы сборки /_next/static и иконки: под одним именем не меняются
@@ -70,10 +70,10 @@ self.addEventListener('push', (event) => {
   try {
     d = event.data ? event.data.json() : {};
   } catch {
-    d = { title: 'Солнце и Море', body: event.data ? event.data.text() : '' };
+    d = { title: 'Uplace', body: event.data ? event.data.text() : '' };
   }
   event.waitUntil(
-    self.registration.showNotification(d.title || 'Солнце и Море', {
+    self.registration.showNotification(d.title || 'Uplace', {
       body: d.body || '',
       icon: `${BASE}icons/icon-192.png`,
       badge: `${BASE}icons/icon-192.png`,

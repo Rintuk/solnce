@@ -61,7 +61,7 @@ export const promptInstall = async (): Promise<boolean> => {
   return outcome === 'accepted';
 };
 
-const SW_VERSION = 4; // = VERSION в public/sw.js
+const SW_VERSION = 5; // = VERSION в public/sw.js
 
 /** Регистрирует service worker (только в production-сборке) */
 export function usePwaSetup() {

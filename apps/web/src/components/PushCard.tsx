@@ -30,7 +30,7 @@ export function PushCard({ compact = false }: { compact?: boolean }) {
     );
   }
   if (state === 'denied') {
-    return <Box tone="sand" title="Уведомления запрещены" text="Разрешите их в настройках телефона или браузера для «Солнце и Море», затем обновите страницу." />;
+    return <Box tone="sand" title="Уведомления запрещены" text="Разрешите их в настройках телефона или браузера для Uplace, затем обновите страницу." />;
   }
   if (state === 'on') {
     return compact ? null : (

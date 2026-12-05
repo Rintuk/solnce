@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
-import { LogoMark } from '@/components/Logo';
+import { LogoMark, Wordmark } from '@/components/Logo';
 import { BRAND } from '@/lib/brand';
 import { asset } from '@/lib/routes';
 
@@ -58,11 +58,9 @@ export function AuthCard({
           <span className="hidden short:block">
             <LogoMark size={84} />
           </span>
-          <span className="mt-3 font-display text-[44px] font-bold leading-none tracking-tight text-ink short:mt-2 short:text-[34px]">
-            {BRAND.name}
-          </span>
-          <span className="mt-2.5 text-sm font-bold tracking-[0.25em] text-teal-text short:text-xs">
-            {BRAND.tagline}
+          <Wordmark className="mt-2 text-[52px] leading-none short:mt-1 short:text-[40px]" />
+          <span className="mt-2 text-[15px] font-medium leading-snug text-ink/80 short:text-[13px]">
+            {BRAND.taglineLines.map((l) => (<span key={l} className="block">{l}</span>))}
           </span>
         </div>
 

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { BRAND } from '@/lib/brand';
-import { LogoMark } from '@/components/Logo';
+import { LogoMark, Wordmark } from '@/components/Logo';
 import { Kapi, type KapiPose } from './Kapi';
 import { asset } from '@/lib/routes';
 
@@ -71,8 +71,8 @@ export function KapiStage({
           <div className="mt-6 flex flex-col items-center text-center short:mt-2">
             <span className="short:hidden"><LogoMark size={88} /></span>
             <span className="hidden short:block"><LogoMark size={56} /></span>
-            <h1 className="mt-2 font-display text-[34px] font-bold leading-none tracking-tight text-ink short:text-[26px]">{BRAND.name}</h1>
-            <p className="mt-2 text-xs font-bold tracking-[0.25em] text-teal-text">{BRAND.tagline}</p>
+            <h1 className="mt-1"><Wordmark className="text-[40px] leading-none short:text-[30px]" /></h1>
+            <p className="mt-1.5 text-[13px] font-medium leading-snug text-ink/80">{BRAND.taglineLines.map((l) => (<span key={l} className="block">{l}</span>))}</p>
           </div>
         )}
 

@@ -3,7 +3,7 @@
 /* Невысокие экраны (iPhone SE с адресной строкой и т. п.) — компактная раскладка */
 @custom-variant short (@media (max-height: 720px));
 
-/* Токены «Солнце и Море» (packages/design-tokens) в виде темы Tailwind */
+/* Токены Uplace (packages/design-tokens) в виде темы Tailwind */
 @theme {
   --color-teal: #00A896;
   --color-turquoise: #2EC4B6;
@@ -22,6 +22,7 @@
   --color-sand-soft: #F6EFD9;
 
   --font-display: var(--font-lora), Georgia, serif;
+  --font-brand: var(--font-outfit), var(--font-inter), sans-serif;
   --font-sans: var(--font-inter), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
 
   --radius-card: 20px;
