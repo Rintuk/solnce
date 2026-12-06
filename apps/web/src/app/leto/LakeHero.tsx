@@ -22,7 +22,8 @@ uniform float uNight;   // 1 — ночное озеро (финал стран�
 uniform float uVil[5];  // огни посёлков на берегу: x (доля ширины)
 const float H = 0.40; // линия горизонта (доля высоты снизу)
 
-float hash(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+// хеш без sin: на части видеокарт sin больших чисел неточен и небо идёт «квадратами»
+float hash(vec2 q) { vec3 p3 = fract(vec3(q.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 // плавный шум для облачной фактуры Млечного Пути
 float vnoise(vec2 q) {
   vec2 i = floor(q);
@@ -103,6 +104,7 @@ vec3 sky(vec2 p, float ta) {
   float r = length(d);
   c += vec3(1.0, 0.55, 0.30) * 0.75 * exp(-r * 4.0) * uIntro;
   c += vec3(1.0, 0.80, 0.55) * 0.35 * exp(-r * 14.0) * uIntro;
+  vec3 haze = c;  // небо без диска солнца — для дымки на горах
   c = mix(c, mix(vec3(1.0, 0.70, 0.38), vec3(1.0, 0.90, 0.62), smoothstep(0.06, 0.0, r)), smoothstep(0.062, 0.056, r));
   // горы: дальний и ближний хребет
   float x = p.x * aspect() + uTilt * 0.06;
@@ -115,7 +117,7 @@ vec3 sky(vec2 p, float ta) {
   float h0 = p.y - H;
   if (h0 < tall) {
     vec3 rock = mix(vec3(0.30, 0.30, 0.45), vec3(0.62, 0.60, 0.70), uIntro);
-    rock = mix(rock, c, 0.35); // дымка: дальние горы тонут в небе
+    rock = mix(rock, haze, 0.35); // дымка: дальние горы тонут в небе
     // снег: верхушки пиков, рваный край; рассвет красит снег в розовый
     float snowLine = tall - (0.03 + 0.012 * sin(xt * 37.0) + 0.007 * sin(xt * 83.0)) * smoothstep(0.1, 0.16, tall);
     float snowy = step(snowLine, h0) * step(0.105, tall);
