@@ -386,7 +386,7 @@ export function LakeHero({ night = false, villages = [], onTap }: { night?: bool
       start();
     });
     // заголовок всплывает ~3 с — после этого рисуем отражение по его итоговому месту
-    const settle = setTimeout(drawText, 10500); // заголовок встаёт после «смывания» переписок
+    const settle = setTimeout(drawText, 13800); // заголовок встаёт после «смывания» переписок
 
     return () => {
       clearTimeout(settle);

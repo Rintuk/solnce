@@ -354,3 +354,7 @@
   .why-copy { top: calc((64px + 52svh) / 2); transform: translateY(-50%); }
 }
 .why-bubble { max-width: 86vw; }
+
+/* ещё спокойнее: пузыри появляются мягче, волна смывает медленнее */
+.why-bubble { animation-duration: 700ms, 2.4s; }
+.why-wave.go { animation-duration: 2.8s; }

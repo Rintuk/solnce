@@ -75,8 +75,8 @@ export default function WhyPage() {
     const r = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     setReduced(r);
     setNarrow(window.innerWidth < 640);
-    // последнее сообщение — на ~4,5 с, затем 3 с паузы, чтобы человек понял, что происходит
-    const t = setTimeout(() => setWashed(true), r ? 0 : 7500);
+    // сообщения — раз в 0,75 с, последнее видно к ~7 с; затем 3 с паузы, чтобы человек понял, что происходит
+    const t = setTimeout(() => setWashed(true), r ? 0 : 10000);
     return () => clearTimeout(t);
   }, []);
 
@@ -145,7 +145,7 @@ export default function WhyPage() {
         {!washed && (
           <div className="why-chaos" aria-hidden="true">
             {CHAOS.map((c, i) => (
-              <span key={i} className={`why-bubble ${c.side}`} style={{ left: `${c.x}%`, top: `${c.y}%`, animationDelay: `${0.3 + i * 0.45}s` }}>
+              <span key={i} className={`why-bubble ${c.side}`} style={{ left: `${c.x}%`, top: `${c.y}%`, animationDelay: `${0.4 + i * 0.75}s` }}>
                 {c.t}
               </span>
             ))}
