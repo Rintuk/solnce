@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { NOISE_GLSL, noiseTexture } from './noiseTex';
 
 /**
  * «Пляж»: песок на переднем плане, бирюзовая вода с набегающими волнами и пеной,
@@ -25,10 +26,7 @@ const float SB = 0.30;  // линия берега (без наката)
 float aspect() { return uRes.x / uRes.y; }
 // хеш без sin: на части видеокарт sin больших чисел неточен и облака становятся «квадратами»
 float hash(vec2 q) { vec3 p3 = fract(vec3(q.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-float vnoise(vec2 q) {
-  vec2 i = floor(q); vec2 f = fract(q); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
+${NOISE_GLSL}
 vec2 sunPos() { return mix(vec2(0.74 + uTilt * 0.04, 0.86), vec2(0.5 + uTilt * 0.06, HS + 0.07), uSunset); }
 
 // линия берега: волнистая, при накате вода заходит на песок
@@ -95,7 +93,7 @@ void main() {
     c += mix(vec3(1.0, 0.98, 0.9), vec3(1.0, 0.72, 0.4), uSunset) * glint * col * mix(1.4, 2.6, uSunset);
     // пена у кромки и полосы прибоя
     float edge = uv.y - shore;
-    float foam = smoothstep(0.016, 0.0, edge) * (0.55 + 0.45 * vnoise(vec2(uv.x * aspect() * 40.0, t * 1.5)));
+    float foam = smoothstep(0.016, 0.0, edge) * (0.55 + 0.45 * vnoise(vec2(uv.x * aspect() * 40.0, mod(t * 1.5, 16.0))));
     float surf = smoothstep(0.55, 1.0, sin((uv.y - shore) * 140.0 - t * 2.2) * 0.5 + 0.5) * smoothstep(0.06, 0.0, edge) * 0.35;
     c = mix(c, vec3(1.0), clamp(foam * 0.9 + surf, 0.0, 1.0));
     gl_FragColor = vec4(c, 1.0);
@@ -164,6 +162,8 @@ export function BeachScene({ sunset = false, intro = 'Uplace', drawable = true }
     const uWet = U('uWet');
     gl.uniform1f(U('uSunset'), sunset ? 1 : 0);
     gl.uniform1i(U('uDraw'), 0);
+    gl.uniform1i(U('uNoise'), 1);
+    noiseTexture(gl, 1);
 
     // холст для надписей на песке (рисуем белым, в шейдере это бороздка)
     const draw = document.createElement('canvas');
