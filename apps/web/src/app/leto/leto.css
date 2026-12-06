@@ -225,13 +225,14 @@
 .leto-lake-fallback span { margin-top: -18vh; font-family: var(--font-brand); font-weight: 700; font-size: clamp(44px, 9vw, 110px); line-height: .95; color: #0a2f35; }
 
 /* заголовок первого экрана: «Лето» — закатный курсив с бегущим бликом, «НА ИССЫК-КУЛЕ» — разреженные заглавные */
-.leto-hero-title { position: absolute; left: 0; right: 0; top: 22%; transform: translateY(-50%); margin: 0; text-align: center; pointer-events: none; z-index: 1; }
+.leto-hero-title { position: absolute; left: 0; right: 0; top: calc(max(22px, 6svh) + 30px); margin: 0; text-align: center; pointer-events: none; z-index: 1; }
 .leto-hero-line { display: block; }
 .leto-hero-title .l1 {
   font-family: var(--font-display);
   font-style: italic;
   font-weight: 700;
-  font-size: clamp(100px, 27vw, 220px);
+  /* не выше четверти окна — на невысоких экранах не наезжает на подпись сверху и на солнце */
+  font-size: min(clamp(100px, 27vw, 220px), 25svh);
   line-height: .88;
   letter-spacing: -.02em;
   padding: 0 .08em .06em;

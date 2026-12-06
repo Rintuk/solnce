@@ -182,7 +182,7 @@ export default function LetoPage() {
           </h1>
           <p className="leto-kicker leto-intro-top">Uplace · лето 2027</p>
           <div className="leto-intro-bottom">
-            <p className="leto-hint">Коснись воды — пойдут круги</p>
+            <p className="leto-hint">Прикоснись к озеру — почувствуй Иссык-Куль!</p>
             <p className="leto-lead">Один день от рассвета до заката. Листай — и выбери, где проснуться завтра.</p>
             <span className="leto-scroll" aria-hidden="true">
               <span />
