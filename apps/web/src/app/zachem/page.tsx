@@ -75,7 +75,8 @@ export default function WhyPage() {
     const r = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     setReduced(r);
     setNarrow(window.innerWidth < 640);
-    const t = setTimeout(() => setWashed(true), r ? 0 : 5200);
+    // последнее сообщение — на ~4,5 с, затем 3 с паузы, чтобы человек понял, что происходит
+    const t = setTimeout(() => setWashed(true), r ? 0 : 7500);
     return () => clearTimeout(t);
   }, []);
 
