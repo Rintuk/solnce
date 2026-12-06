@@ -38,7 +38,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <AppProvider>
             <PwaSetup />
             <Header />
-            <main className="pb-32 md:pb-0">{children}</main>
+            <main className="pb-24 md:pb-0">{children}</main>
             <BottomNav />
             <GiftTest />
           </AppProvider>

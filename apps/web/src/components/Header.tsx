@@ -211,7 +211,7 @@ const TONE_ICONS: Record<string, React.ReactNode> = {
 
 function ToneIcon({ name }: { name: string }) {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0A2F35" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#0A2F35" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {TONE_ICONS[name]}
     </svg>
   );
@@ -254,15 +254,15 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Навигация"
-      className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(10px,env(safe-area-inset-bottom))] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(8px,calc(env(safe-area-inset-bottom)-8px))] md:hidden"
     >
-      <div className={`grid ${tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-5'} rounded-[32px] bg-white px-1 pb-3 pt-2.5 shadow-[0_10px_30px_rgba(10,47,53,0.14)]`}>
+      <div className={`grid ${tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-5'} rounded-[26px] bg-white px-1 pb-1.5 pt-2 shadow-[0_8px_24px_rgba(10,47,53,0.14)]`}>
         {tabs.map((t) => {
           const active = isActive(pathname, t.href);
           return (
-            <Link key={t.href} href={t.href} aria-current={active ? 'page' : undefined} className="flex min-w-0 flex-col items-center gap-1">
+            <Link key={t.href} href={t.href} aria-current={active ? 'page' : undefined} className="flex min-w-0 flex-col items-center gap-0.5">
               <span
-                className={`flex h-[46px] w-[46px] items-center justify-center rounded-full bg-white transition ${
+                className={`flex h-[38px] w-[38px] items-center justify-center rounded-full bg-white transition ${
                   active
                     ? 'shadow-[0_0_0_2px_rgba(0,168,150,0.22),0_6px_16px_rgba(0,168,150,0.4)]'
                     : 'shadow-[0_3px_10px_rgba(10,47,53,0.10)]'
@@ -270,8 +270,8 @@ export function BottomNav() {
               >
                 <ToneIcon name={t.icon} />
               </span>
-              <span className={`max-w-full truncate text-[11px] text-ink ${active ? 'font-bold' : 'font-medium'}`}>{t.label}</span>
-              <span className={`h-[5px] w-[5px] rounded-full bg-coral ${active ? '' : 'invisible'}`} aria-hidden="true" />
+              <span className={`max-w-full truncate text-[11px] leading-tight ${active ? 'font-bold text-teal-text' : 'font-medium text-ink'}`}>{t.label}</span>
+              <span className={`h-1 w-1 rounded-full bg-coral ${active ? '' : 'invisible'}`} aria-hidden="true" />
             </Link>
           );
         })}
