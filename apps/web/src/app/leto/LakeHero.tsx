@@ -30,7 +30,7 @@ float vnoise(vec2 q) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
-vec2 moonPos() { return vec2(0.82 + uTilt * 0.06, H + 0.245); }
+vec2 moonPos() { return vec2(0.9 + uTilt * 0.04, H + 0.235); }
 
 float aspect() { return uRes.x / uRes.y; }
 vec2 sunPos() { return vec2(0.5 + uTilt * 0.10, H + mix(-0.10, 0.125, uIntro)); }

@@ -102,8 +102,15 @@ export default function LetoPage() {
     const html = document.documentElement;
     const prev = html.style.scrollSnapType;
     html.style.scrollSnapType = 'y mandatory';
+    // под финалом и при «оттягивании» страницы в конце — ночной цвет, а не цвет сайта
+    const prevHtmlBg = html.style.backgroundColor;
+    const prevBodyBg = document.body.style.backgroundColor;
+    html.style.backgroundColor = '#030817';
+    document.body.style.backgroundColor = '#030817';
     return () => {
       html.style.scrollSnapType = prev;
+      html.style.backgroundColor = prevHtmlBg;
+      document.body.style.backgroundColor = prevBodyBg;
     };
   }, []);
 

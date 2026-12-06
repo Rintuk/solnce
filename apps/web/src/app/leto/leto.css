@@ -6,7 +6,7 @@
 @property --accent { syntax: '<color>'; inherits: true; initial-value: #ff6b4a; }
 @property --water { syntax: '<color>'; inherits: true; initial-value: #4fc3c9; }
 
-.leto { background: #0a2f35; color: #0a2f35; overflow-x: clip; }
+.leto { background: #030817; color: #0a2f35; overflow-x: clip; }
 
 /* ---------- вступление ---------- */
 .leto-intro {
