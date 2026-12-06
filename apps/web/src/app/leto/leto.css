@@ -223,3 +223,42 @@
 .leto-intro-lake .leto-kicker { color: #0a2f35; }
 .leto-lake-fallback { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; background: linear-gradient(180deg, #fdeee0 0%, #ffb896 58%, #2e8f9a 60%, #0a3f4a 100%); }
 .leto-lake-fallback span { margin-top: -18vh; font-family: var(--font-brand); font-weight: 700; font-size: clamp(44px, 9vw, 110px); line-height: .95; color: #0a2f35; }
+
+/* заголовок первого экрана: «Лето» — закатный курсив с бегущим бликом, «НА ИССЫК-КУЛЕ» — разреженные заглавные */
+.leto-hero-title { position: absolute; left: 0; right: 0; top: 22%; transform: translateY(-50%); margin: 0; text-align: center; pointer-events: none; z-index: 1; }
+.leto-hero-line { display: block; }
+.leto-hero-title .l1 {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(100px, 27vw, 220px);
+  line-height: .88;
+  letter-spacing: -.02em;
+  padding: 0 .08em .06em;
+  background: linear-gradient(105deg, #b8360e 0%, #ff6b4a 28%, #ffd27a 44%, #fff3d6 50%, #ffd27a 56%, #ff6b4a 72%, #b8360e 100%);
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 8px 22px rgba(194, 65, 12, .35)) drop-shadow(0 1px 0 rgba(255, 255, 255, .6));
+  animation: leto-title-in 1.6s .5s cubic-bezier(.2, .9, .2, 1) both, leto-shine 7s 2.2s ease-in-out infinite;
+}
+.leto-hero-title .l2 {
+  display: inline-flex;
+  align-items: center;
+  gap: .9em;
+  margin-top: .2em;
+  padding-left: .34em;
+  font-family: var(--font-inter), sans-serif;
+  font-weight: 800;
+  font-size: clamp(14px, 2.3vw, 27px);
+  letter-spacing: .34em;
+  text-transform: uppercase;
+  color: #0a2f35;
+  animation: leto-title-in 1.4s 1.3s cubic-bezier(.2, .9, .2, 1) both;
+}
+.leto-hero-title .l2::before, .leto-hero-title .l2::after { content: ''; width: clamp(22px, 5vw, 72px); height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #ff6b4a); }
+.leto-hero-title .l2::after { background: linear-gradient(90deg, #ff6b4a, transparent); margin-left: -.34em; }
+@keyframes leto-title-in { from { opacity: 0; transform: translateY(28px) scale(.96); filter: blur(8px); } }
+@keyframes leto-shine { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0% 0; } }
+.leto-intro-lake .leto-intro-top { z-index: 2; }

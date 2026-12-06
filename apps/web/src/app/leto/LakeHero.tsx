@@ -37,6 +37,22 @@ vec3 sky(vec2 p, float ta) {
   c = mix(c, mix(vec3(1.0, 0.70, 0.38), vec3(1.0, 0.90, 0.62), smoothstep(0.06, 0.0, r)), smoothstep(0.062, 0.056, r));
   // горы: дальний и ближний хребет
   float x = p.x * aspect() + uTilt * 0.06;
+  // самый дальний хребет: высокие острые пики со снежными шапками; над солнцем — седловина
+  float valley = mix(0.45, 1.0, smoothstep(0.05, 0.22, abs(p.x - sp.x) * max(aspect(), 0.9)));
+  // по ширине — не меньше «2 экранов высоты», чтобы и на узком телефоне было несколько вершин
+  float xt = p.x * max(aspect(), 1.7) + uTilt * 0.04;
+  float ridge = pow(1.0 - abs(sin(xt * 1.55 + 0.7)), 2.2) * 0.13 + pow(1.0 - abs(sin(xt * 3.7 + 2.1)), 2.0) * 0.06 + 0.012 * sin(xt * 23.0) + 0.006 * sin(xt * 51.0);
+  float tall = (0.07 + ridge) * valley;
+  float h0 = p.y - H;
+  if (h0 < tall) {
+    vec3 rock = mix(vec3(0.30, 0.30, 0.45), vec3(0.62, 0.60, 0.70), uIntro);
+    rock = mix(rock, c, 0.35); // дымка: дальние горы тонут в небе
+    // снег: верхушки пиков, рваный край; рассвет красит снег в розовый
+    float snowLine = tall - (0.03 + 0.012 * sin(xt * 37.0) + 0.007 * sin(xt * 83.0)) * smoothstep(0.1, 0.16, tall);
+    float snowy = step(snowLine, h0) * step(0.105, tall);
+    vec3 snow = mix(vec3(0.75, 0.78, 0.90), vec3(1.0, 0.90, 0.88), uIntro);
+    c = mix(rock, snow, snowy * 0.95);
+  }
   float far = 0.055 + 0.035 * sin(x * 2.7 + 1.3) + 0.02 * sin(x * 6.9 + 0.4) + 0.01 * sin(x * 15.0);
   float near = 0.035 + 0.028 * sin(x * 4.6 + 2.0) + 0.012 * sin(x * 11.0 + 1.0) + 0.006 * sin(x * 27.0);
   float h = p.y - H;
@@ -51,7 +67,8 @@ vec3 sky(vec2 p, float ta) {
 
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
-  if (uv.y >= H) { gl_FragColor = vec4(sky(uv, 1.0), 1.0); return; }
+  // заголовок над водой рисует страница (HTML), в шейдере — только его отражение
+  if (uv.y >= H) { gl_FragColor = vec4(sky(uv, 0.0), 1.0); return; }
 
   float depth = (H - uv.y) / H;            // 0 — горизонт, 1 — у самого края
   float z = 1.0 / (depth + 0.035);         // перспектива: даль сжата
@@ -149,22 +166,21 @@ export function LakeHero() {
       textCanvas.height = h;
       const g = textCanvas.getContext('2d')!;
       g.clearRect(0, 0, w, h);
-      const css = getComputedStyle(document.documentElement);
-      const fam = [css.getPropertyValue('--font-outfit').trim(), css.getPropertyValue('--font-inter').trim(), 'sans-serif'].filter(Boolean).join(', ');
-      const mobile = w / (window.devicePixelRatio || 1) < 640;
-      const lines = mobile ? ['Лето на', 'Иссык-Куле'] : ['Лето', 'на Иссык-Куле'];
-      let fs = Math.min(w * (mobile ? 0.17 : 0.095), h * 0.12);
-      g.font = `700 ${fs}px ${fam}`;
-      const wide = Math.max(...lines.map((l) => g.measureText(l).width));
-      if (wide > w * 0.9) fs *= (w * 0.9) / wide;
-      g.font = `700 ${fs}px ${fam}`;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillStyle = '#0A2F35';
-      // по центру неба, над горами
-      const cy = h * 0.235;
-      g.fillText(lines[0], w / 2, cy - fs * 0.55);
-      g.fillText(lines[1], w / 2, cy + fs * 0.55);
+      // берём строки заголовка со страницы: их место, шрифт и цвет
+      const cr = canvas.getBoundingClientRect();
+      const kx = w / Math.max(1, cr.width);
+      const ky = h / Math.max(1, cr.height);
+      document.querySelectorAll<HTMLElement>('.leto-hero-line').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        const st = getComputedStyle(el);
+        const fs = parseFloat(st.fontSize) * ky;
+        g.font = `${st.fontStyle} ${st.fontWeight} ${fs}px ${st.fontFamily}`;
+        (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${(parseFloat(st.letterSpacing) || 0) * kx}px`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = el.dataset.reflect ?? '#0A2F35';
+        g.fillText(el.dataset.text ?? el.textContent ?? '', (r.left + r.width / 2 - cr.left) * kx, (r.top + r.height / 2 - cr.top) * ky);
+      });
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
@@ -269,8 +285,11 @@ export function LakeHero() {
       resize();
       start();
     });
+    // заголовок всплывает ~3 с — после этого рисуем отражение по его итоговому месту
+    const settle = setTimeout(drawText, 3300);
 
     return () => {
+      clearTimeout(settle);
       visible = false;
       cancelAnimationFrame(raf);
       io.disconnect();
@@ -286,11 +305,6 @@ export function LakeHero() {
   if (fallback)
     return (
       <div className="leto-lake-fallback" aria-hidden="true">
-        <span>
-          Лето
-          <br />
-          на&nbsp;Иссык-Куле
-        </span>
       </div>
     );
   return <canvas ref={ref} className="leto-lake" aria-hidden="true" />;

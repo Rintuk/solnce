@@ -110,7 +110,14 @@ export default function LetoPage() {
         /* «живое озеро»: рассвет, рябь, солнечная дорожка, заголовок отражается в воде; касание — круги */
         <section className="leto-intro leto-intro-sparks leto-intro-lake">
           <LakeHero />
-          <h1 className="sr-only">Лето на Иссык-Куле</h1>
+          <h1 className="leto-hero-title">
+            <span className="leto-hero-line l1" data-text="Лето" data-reflect="#E2552F">
+              Лето
+            </span>
+            <span className="leto-hero-line l2" data-text="НА ИССЫК-КУЛЕ" data-reflect="#0A2F35">
+              на Иссык-Куле
+            </span>
+          </h1>
           <p className="leto-kicker leto-intro-top">Uplace · лето 2027</p>
           <div className="leto-intro-bottom">
             <p className="leto-hint">Коснись воды — пойдут круги</p>
