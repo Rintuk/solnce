@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Kapi, type KapiPose } from '@/components/kapi/Kapi';
 import { LogoMark, Wordmark } from '@/components/Logo';
+import { Marck_Script } from 'next/font/google';
 import { LakeHero } from './LakeHero';
 import './leto.css';
 
@@ -47,6 +48,9 @@ const BURST = [
 /** «ЧОЛПОН-АТА» → «Чолпон-Ата» */
 const place = (w: string) => w.toLowerCase().replace(/(^|[-\s])(\S)/g, (_, s: string, c: string) => s + c.toUpperCase());
 
+/** Рукописный шрифт для «Загадай» (с кириллицей) */
+const script = Marck_Script({ subsets: ['latin', 'cyrillic'], weight: '400', variable: '--font-script', display: 'swap' });
+
 /** Огни посёлков на ночном берегу (x — доля ширины, совпадает с огнями в шейдере) */
 const VILLAGES = [
   { name: 'Балыкчы', x: 0.1, minor: true },
@@ -75,6 +79,15 @@ export default function LetoPage() {
   const [act, setAct] = useState(0);
   const [reduced, setReduced] = useState(false);
   const [narrow, setNarrow] = useState(false);
+  const wishRef = useRef<HTMLHeadingElement>(null);
+  const [wishOn, setWishOn] = useState(false);
+  useEffect(() => {
+    const el = wishRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([en]) => en.isIntersecting && setWishOn(true), { threshold: 0.4 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   // бумажные фонарики: касание финала — фонарик улетает вверх и становится звездой
   const [lanterns, setLanterns] = useState<{ id: number; x: number; y: number; sway: number }[]>([]);
   const launch = (cx: number, cy: number) => {
@@ -280,7 +293,22 @@ export default function LetoPage() {
           ))}
         </ul>
         <div className="leto-final-inner">
-          <h2 className="leto-final-title">Найди своё место у воды</h2>
+          {/* «Загадай» пишется в небе от руки, «лето» — лунным серебром; оба отражаются в воде */}
+          <h2 ref={wishRef} className={`leto-wish ${script.variable} ${wishOn ? 'is-on' : ''}`} aria-label="Загадай лето — и оно сбудется на Иссык-Куле">
+            <span className="leto-wish-line w-script" data-text="Загадай" data-reflect="#C9D4FF" aria-hidden="true">
+              <svg viewBox="0 0 600 150" role="presentation">
+                <text x="50%" y="78%" textAnchor="middle">
+                  Загадай
+                </text>
+              </svg>
+            </span>
+            <span className="leto-wish-line w-leto" data-text="лето" data-reflect="#C9D4FF" aria-hidden="true">
+              лето
+            </span>
+            <span className="leto-wish-line w-caps" data-text="И ОНО СБУДЕТСЯ НА ИССЫК-КУЛЕ" data-reflect="#AEB9E0" aria-hidden="true">
+              и оно сбудется на Иссык-Куле
+            </span>
+          </h2>
         </div>
         <div className="leto-final-bottom">
           <div className="leto-final-cta">
@@ -292,8 +320,8 @@ export default function LetoPage() {
             </Link>
           </div>
           <p className="leto-night-note">
-            {reduced ? '' : 'Коснись воды, запусти фонарик — '}
-            {reduced ? 'Бронируй' : 'и бронируй'} жильё для отпуска напрямую у хозяев, без комиссии
+            {reduced ? '' : 'Коснись воды — загадай желание фонариком. '}
+            Жильё для отпуска бронируй напрямую у хозяев, без комиссии
           </p>
           <Wordmark className="text-3xl text-white!" />
         </div>

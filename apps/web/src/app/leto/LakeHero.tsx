@@ -30,7 +30,7 @@ float vnoise(vec2 q) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
-vec2 moonPos() { return vec2(0.78 + uTilt * 0.06, H + 0.235); }
+vec2 moonPos() { return vec2(0.82 + uTilt * 0.06, H + 0.245); }
 
 float aspect() { return uRes.x / uRes.y; }
 vec2 sunPos() { return vec2(0.5 + uTilt * 0.10, H + mix(-0.10, 0.125, uIntro)); }
@@ -89,7 +89,11 @@ vec3 nightSky(vec2 p) {
 
 // небо, солнце, горы и заголовок в точке p (uv, y — снизу вверх)
 vec3 sky(vec2 p, float ta) {
-  if (uNight > 0.5) return nightSky(p);
+  if (uNight > 0.5) {
+    vec3 nc = nightSky(p);
+    vec4 ntx = texture2D(uText, p);
+    return mix(nc, ntx.rgb, ntx.a * ta * 2.6);
+  }
   float t = clamp((p.y - H) / (1.0 - H), 0.0, 1.0);
   vec3 night = mix(vec3(0.10, 0.13, 0.27), vec3(0.03, 0.05, 0.13), t);
   vec3 dawn = mix(vec3(1.0, 0.64, 0.46), vec3(0.99, 0.93, 0.86), pow(t, 0.65));
@@ -258,7 +262,7 @@ export function LakeHero({ night = false, villages = [], onTap }: { night?: bool
       const kx = w / Math.max(1, cr.width);
       const ky = h / Math.max(1, cr.height);
       // ночью отражать нечего — заголовок финала стоит в небе отдельно
-      if (!night) document.querySelectorAll<HTMLElement>('.leto-hero-line').forEach((el) => {
+      document.querySelectorAll<HTMLElement>(night ? '.leto-wish-line' : '.leto-hero-line').forEach((el) => {
         const r = el.getBoundingClientRect();
         const st = getComputedStyle(el);
         const fs = parseFloat(st.fontSize) * ky;
@@ -353,10 +357,17 @@ export function LakeHero({ night = false, villages = [], onTap }: { night?: bool
       if (!raf && visible) raf = requestAnimationFrame(frame);
     };
     // не тратим батарею, когда экран не виден
+    // надпись финала появляется, когда экран виден, — тогда и перерисовываем её отражение
+    let shown = false;
+    let settleNight: ReturnType<typeof setTimeout> | undefined;
     const io = new IntersectionObserver(([en]) => {
       visible = en.isIntersecting && document.visibilityState === 'visible';
+      if (night && en.isIntersecting && !shown) {
+        shown = true;
+        settleNight = setTimeout(drawText, 4300);
+      }
       start();
-    });
+    }, { threshold: 0.5 });
     io.observe(canvas);
     const onVis = () => {
       visible = document.visibilityState === 'visible';
@@ -379,6 +390,7 @@ export function LakeHero({ night = false, villages = [], onTap }: { night?: bool
 
     return () => {
       clearTimeout(settle);
+      clearTimeout(settleNight);
       visible = false;
       cancelAnimationFrame(raf);
       io.disconnect();
