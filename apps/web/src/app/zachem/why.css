@@ -344,3 +344,13 @@
 .m-pin { white-space: nowrap; }
 .m-row b { text-align: right; }
 @media (max-width: 767px) { .why-visual { width: min(54vw, 31svh); } }
+
+/* медленнее: сообщения появляются спокойнее, волна смывает плавнее */
+.why-bubble { animation-duration: 600ms, 2.4s; }
+.why-wave.go { animation-duration: 2s; }
+
+/* телефон: текст момента — посередине между переключателем и экраном */
+@media (max-width: 767px) {
+  .why-copy { top: calc((64px + 52svh) / 2); transform: translateY(-50%); }
+}
+.why-bubble { max-width: 86vw; }

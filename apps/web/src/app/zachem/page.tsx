@@ -70,12 +70,12 @@ export default function WhyPage() {
   const [narrow, setNarrow] = useState(false);
   const [washed, setWashed] = useState(false);
 
-  // хаос переписок ~2,6 с, затем его смывает волна
+  // хаос переписок ~5 с (успеть прочитать), затем его смывает волна
   useEffect(() => {
     const r = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     setReduced(r);
     setNarrow(window.innerWidth < 640);
-    const t = setTimeout(() => setWashed(true), r ? 0 : 2700);
+    const t = setTimeout(() => setWashed(true), r ? 0 : 5200);
     return () => clearTimeout(t);
   }, []);
 
@@ -144,7 +144,7 @@ export default function WhyPage() {
         {!washed && (
           <div className="why-chaos" aria-hidden="true">
             {CHAOS.map((c, i) => (
-              <span key={i} className={`why-bubble ${c.side}`} style={{ left: `${c.x}%`, top: `${c.y}%`, animationDelay: `${i * 0.22}s` }}>
+              <span key={i} className={`why-bubble ${c.side}`} style={{ left: `${c.x}%`, top: `${c.y}%`, animationDelay: `${0.3 + i * 0.45}s` }}>
                 {c.t}
               </span>
             ))}
