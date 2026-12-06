@@ -43,7 +43,9 @@ vec3 nightSky(vec2 p) {
   // Млечный Путь — светлая диагональная полоса с неровностями
   float band = exp(-pow((p.y - H - 0.36 - (p.x - 0.5) * 0.5) * 7.0, 2.0));
   vec2 q = p * vec2(aspect(), 1.0);
-  float dust = vnoise(q * 6.0) * 0.55 + vnoise(q * 17.0) * 0.3 + vnoise(q * 45.0) * 0.15;
+  // слои шума повёрнуты друг к другу — не видно прямоугольной сетки
+  mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
+  float dust = vnoise(q * 6.0) * 0.55 + vnoise(rot * q * 17.0) * 0.3 + vnoise(rot * rot * q * 45.0 + 3.7) * 0.15;
   c += vec3(0.16, 0.15, 0.26) * band * smoothstep(0.25, 0.85, dust) * 1.4;
   // звёзды: редкие точки в сетке, мерцают
   vec2 g = p * vec2(aspect(), 1.0) * 150.0;
@@ -104,7 +106,7 @@ vec3 sky(vec2 p, float ta) {
   float r = length(d);
   c += vec3(1.0, 0.55, 0.30) * 0.75 * exp(-r * 4.0) * uIntro;
   c += vec3(1.0, 0.80, 0.55) * 0.35 * exp(-r * 14.0) * uIntro;
-  vec3 haze = c;  // небо без диска солнца — для дымки на горах
+  vec3 skyHaze = c;  // небо без диска солнца — для дымки на горах
   c = mix(c, mix(vec3(1.0, 0.70, 0.38), vec3(1.0, 0.90, 0.62), smoothstep(0.06, 0.0, r)), smoothstep(0.062, 0.056, r));
   // горы: дальний и ближний хребет
   float x = p.x * aspect() + uTilt * 0.06;
@@ -117,7 +119,7 @@ vec3 sky(vec2 p, float ta) {
   float h0 = p.y - H;
   if (h0 < tall) {
     vec3 rock = mix(vec3(0.30, 0.30, 0.45), vec3(0.62, 0.60, 0.70), uIntro);
-    rock = mix(rock, haze, 0.35); // дымка: дальние горы тонут в небе
+    rock = mix(rock, skyHaze, 0.35); // дымка: дальние горы тонут в небе
     // снег: верхушки пиков, рваный край; рассвет красит снег в розовый
     float snowLine = tall - (0.03 + 0.012 * sin(xt * 37.0) + 0.007 * sin(xt * 83.0)) * smoothstep(0.1, 0.16, tall);
     float snowy = step(snowLine, h0) * step(0.105, tall);
