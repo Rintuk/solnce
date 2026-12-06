@@ -18,13 +18,78 @@ uniform float uIntro;
 uniform float uTilt;
 uniform sampler2D uText;
 uniform vec4 uRip[8];
+uniform float uNight;   // 1 — ночное озеро (финал страницы)
+uniform float uVil[5];  // огни посёлков на берегу: x (доля ширины)
 const float H = 0.40; // линия горизонта (доля высоты снизу)
+
+float hash(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+// плавный шум для облачной фактуры Млечного Пути
+float vnoise(vec2 q) {
+  vec2 i = floor(q);
+  vec2 f = fract(q);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+vec2 moonPos() { return vec2(0.78 + uTilt * 0.06, H + 0.235); }
 
 float aspect() { return uRes.x / uRes.y; }
 vec2 sunPos() { return vec2(0.5 + uTilt * 0.10, H + mix(-0.10, 0.125, uIntro)); }
 
+// ночь: звёзды, Млечный Путь, луна, горы в лунном свете, огни посёлков
+vec3 nightSky(vec2 p) {
+  float t = clamp((p.y - H) / (1.0 - H), 0.0, 1.0);
+  vec3 c = mix(vec3(0.11, 0.12, 0.27), vec3(0.01, 0.02, 0.07), pow(t, 0.55));
+  // Млечный Путь — светлая диагональная полоса с неровностями
+  float band = exp(-pow((p.y - H - 0.36 - (p.x - 0.5) * 0.5) * 7.0, 2.0));
+  vec2 q = p * vec2(aspect(), 1.0);
+  float dust = vnoise(q * 6.0) * 0.55 + vnoise(q * 17.0) * 0.3 + vnoise(q * 45.0) * 0.15;
+  c += vec3(0.16, 0.15, 0.26) * band * smoothstep(0.25, 0.85, dust) * 1.4;
+  // звёзды: редкие точки в сетке, мерцают
+  vec2 g = p * vec2(aspect(), 1.0) * 150.0;
+  vec2 cell = floor(g);
+  float hs = hash(cell);
+  if (hs > 0.972) {
+    vec2 f = fract(g) - 0.5 - (vec2(hash(cell + 1.3), hash(cell + 7.1)) - 0.5) * 0.6;
+    float tw = 0.55 + 0.45 * sin(uTime * (1.5 + hs * 4.0) + hs * 60.0);
+    c += vec3(0.95, 0.95, 1.0) * smoothstep(0.16, 0.0, length(f)) * tw * (0.6 + band * 0.8);
+  }
+  // луна
+  vec2 mp = moonPos();
+  float r = length((p - mp) * vec2(aspect(), 1.0));
+  c += vec3(0.45, 0.52, 0.80) * 0.55 * exp(-r * 7.0);
+  c = mix(c, vec3(0.97, 0.96, 0.88), smoothstep(0.042, 0.037, r));
+  // горы: тот же рисунок, что днём, но в лунном свете
+  float x = p.x * aspect() + uTilt * 0.06;
+  float xt = p.x * max(aspect(), 1.7) + uTilt * 0.04;
+  float ridge = pow(1.0 - abs(sin(xt * 1.55 + 0.7)), 2.2) * 0.13 + pow(1.0 - abs(sin(xt * 3.7 + 2.1)), 2.0) * 0.06 + 0.012 * sin(xt * 23.0) + 0.006 * sin(xt * 51.0);
+  float tall = 0.07 + ridge;
+  float h = p.y - H;
+  if (h < tall) {
+    vec3 rock = mix(vec3(0.09, 0.11, 0.21), c, 0.3);
+    float snowLine = tall - (0.03 + 0.012 * sin(xt * 37.0) + 0.007 * sin(xt * 83.0)) * smoothstep(0.1, 0.16, tall);
+    float snowy = step(snowLine, h) * step(0.105, tall);
+    c = mix(rock, vec3(0.62, 0.68, 0.84), snowy * 0.85);
+  }
+  float far = 0.055 + 0.035 * sin(x * 2.7 + 1.3) + 0.02 * sin(x * 6.9 + 0.4) + 0.01 * sin(x * 15.0);
+  float near = 0.035 + 0.028 * sin(x * 4.6 + 2.0) + 0.012 * sin(x * 11.0 + 1.0) + 0.006 * sin(x * 27.0);
+  if (h < far) c = mix(c, vec3(0.06, 0.08, 0.16), 0.85);
+  if (h < near) c = mix(c, vec3(0.02, 0.035, 0.07), 0.95);
+  // огни посёлков у самой воды: тёплые точки, слегка дрожат
+  for (int i = 0; i < 5; i++) {
+    for (int k = 0; k < 3; k++) {
+      float fk = float(k);
+      vec2 lp = vec2(uVil[i] + (fk - 1.0) * 0.009, H + 0.004 + 0.003 * mod(fk, 2.0));
+      float d = length((p - lp) * vec2(aspect(), 1.0));
+      float fl = 0.8 + 0.2 * sin(uTime * 3.0 + float(i) * 2.0 + fk);
+      c += vec3(1.0, 0.72, 0.38) * (exp(-d * 900.0) * 1.6 + exp(-d * 120.0) * 0.18) * fl;
+    }
+  }
+  return c;
+}
+
 // небо, солнце, горы и заголовок в точке p (uv, y — снизу вверх)
 vec3 sky(vec2 p, float ta) {
+  if (uNight > 0.5) return nightSky(p);
   float t = clamp((p.y - H) / (1.0 - H), 0.0, 1.0);
   vec3 night = mix(vec3(0.10, 0.13, 0.27), vec3(0.03, 0.05, 0.13), t);
   vec3 dawn = mix(vec3(1.0, 0.64, 0.46), vec3(0.99, 0.93, 0.86), pow(t, 0.65));
@@ -99,7 +164,25 @@ void main() {
   vec2 rp = vec2(uv.x + n.x * 1.4, H + (H - uv.y) * 0.95 + n.y * 2.2);
   vec3 refl = sky(rp, 0.1);
   vec3 deep = mix(vec3(0.02, 0.17, 0.24), vec3(0.0, 0.42, 0.47), (1.0 - depth) * uIntro + 0.1);
+  if (uNight > 0.5) deep = mix(vec3(0.01, 0.03, 0.07), vec3(0.03, 0.07, 0.14), 1.0 - depth);
   vec3 c = mix(refl, deep, 0.22 + depth * 0.5);
+
+  if (uNight > 0.5) {
+    // лунная дорожка
+    float mx = moonPos().x;
+    float mcol = exp(-pow((uv.x - mx) * aspect() / (0.02 + depth * 0.22), 2.0));
+    float mgl = pow(max(0.0, sin(w.x * 38.0 + t * 2.2 + n.x * 300.0) * sin(w.y * 19.0 - t * 2.8 + n.y * 300.0)), 22.0);
+    c += vec3(0.80, 0.86, 1.0) * mgl * mcol * 1.8 + vec3(0.35, 0.42, 0.65) * mcol * 0.18;
+    // огни посёлков отражаются дрожащими столбиками
+    for (int i = 0; i < 5; i++) {
+      float sc = exp(-pow((uv.x - uVil[i] + n.x * 2.0) * aspect() / (0.004 + depth * 0.018), 2.0));
+      float sh = 0.55 + 0.45 * sin(w.y * 14.0 - t * 3.0 + float(i));
+      c += vec3(1.0, 0.66, 0.32) * sc * exp(-depth * 2.6) * sh * 0.75;
+    }
+    c *= 1.0 - depth * 0.2;
+    gl_FragColor = vec4(c, 1.0);
+    return;
+  }
 
   // солнечная дорожка и блёстки
   float sx = sunPos().x;
@@ -112,9 +195,11 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`;
 
-export function LakeHero() {
+export function LakeHero({ night = false, villages = [], onTap }: { night?: boolean; villages?: number[]; onTap?: (clientX: number, clientY: number) => void } = {}) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [fallback, setFallback] = useState(false);
+  const onTapRef = useRef(onTap);
+  onTapRef.current = onTap;
 
   useEffect(() => {
     const canvas = ref.current;
@@ -155,6 +240,8 @@ export function LakeHero() {
     const uTilt = U('uTilt');
     const uRip = U('uRip');
     gl.uniform1i(U('uText'), 0);
+    gl.uniform1f(U('uNight'), night ? 1 : 0);
+    gl.uniform1fv(U('uVil'), new Float32Array([0, 1, 2, 3, 4].map((i) => villages[i] ?? -5)));
 
     // текстура с заголовком — рисуем шрифтом сайта
     const tex = gl.createTexture();
@@ -170,7 +257,8 @@ export function LakeHero() {
       const cr = canvas.getBoundingClientRect();
       const kx = w / Math.max(1, cr.width);
       const ky = h / Math.max(1, cr.height);
-      document.querySelectorAll<HTMLElement>('.leto-hero-line').forEach((el) => {
+      // ночью отражать нечего — заголовок финала стоит в небе отдельно
+      if (!night) document.querySelectorAll<HTMLElement>('.leto-hero-line').forEach((el) => {
         const r = el.getBoundingClientRect();
         const st = getComputedStyle(el);
         const fs = parseFloat(st.fontSize) * ky;
@@ -225,6 +313,7 @@ export function LakeHero() {
     let tiltAsked = false;
     const onDown = (e: PointerEvent) => {
       addRipple(e.clientX, e.clientY, 1);
+      onTapRef.current?.(e.clientX, e.clientY);
       // iPhone спрашивает разрешение на наклон только по касанию
       const D = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
       if (!tiltAsked && D?.requestPermission) {
@@ -252,7 +341,7 @@ export function LakeHero() {
       if (!visible) return;
       const t = now();
       tilt += (tiltTarget - tilt) * 0.05;
-      const intro = Math.min(1, t / 3.2);
+      const intro = night ? 1 : Math.min(1, t / 3.2);
       gl.uniform1f(uTime, t);
       gl.uniform1f(uIntro, intro * intro * (3 - 2 * intro));
       gl.uniform1f(uTilt, tilt);
@@ -300,11 +389,12 @@ export function LakeHero() {
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerdown', onDown);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (fallback)
     return (
-      <div className="leto-lake-fallback" aria-hidden="true">
+      <div className={`leto-lake-fallback ${night ? 'night' : ''}`} aria-hidden="true">
       </div>
     );
   return <canvas ref={ref} className="leto-lake" aria-hidden="true" />;

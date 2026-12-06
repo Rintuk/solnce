@@ -47,14 +47,56 @@ const BURST = [
 /** «ЧОЛПОН-АТА» → «Чолпон-Ата» */
 const place = (w: string) => w.toLowerCase().replace(/(^|[-\s])(\S)/g, (_, s: string, c: string) => s + c.toUpperCase());
 
+/** Огни посёлков на ночном берегу (x — доля ширины, совпадает с огнями в шейдере) */
+const VILLAGES = [
+  { name: 'Балыкчы', x: 0.1, minor: true },
+  { name: 'Чолпон-Ата', x: 0.3 },
+  { name: 'Бостери', x: 0.48 },
+  { name: 'Каракол', x: 0.7 },
+  { name: 'Тамга', x: 0.88, minor: true },
+];
+/** На узком экране — три посёлка, шире друг от друга */
+const VILLAGES_MOBILE = [
+  { name: 'Чолпон-Ата', x: 0.2 },
+  { name: 'Бостери', x: 0.52 },
+  { name: 'Каракол', x: 0.82 },
+];
+/** Светлячки над водой — одинаковые на сервере и в браузере (без Math.random) */
+const FLIES = Array.from({ length: 14 }, (_, i) => ({
+  x: (i * 37 + 11) % 96,
+  y: 8 + ((i * 23) % 30),
+  d: (i * 0.7) % 5,
+  t: 6 + (i % 5) * 1.3,
+}));
+
 export default function LetoPage() {
   const track = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const [act, setAct] = useState(0);
   const [reduced, setReduced] = useState(false);
+  const [narrow, setNarrow] = useState(false);
+  // бумажные фонарики: касание финала — фонарик улетает вверх и становится звездой
+  const [lanterns, setLanterns] = useState<{ id: number; x: number; y: number; sway: number }[]>([]);
+  const launch = (cx: number, cy: number) => {
+    const sec = document.querySelector('.leto-final-night')?.getBoundingClientRect();
+    if (!sec) return;
+    const id = Date.now() + Math.random();
+    setLanterns((ls) => [...ls.slice(-9), { id, x: cx - sec.left, y: cy - sec.top, sway: Math.round((Math.random() - 0.5) * 60) }]);
+  };
+
+  // только на этой странице: прокрутка примагничивается к моментам дня
+  useEffect(() => {
+    const html = document.documentElement;
+    const prev = html.style.scrollSnapType;
+    html.style.scrollSnapType = 'y mandatory';
+    return () => {
+      html.style.scrollSnapType = prev;
+    };
+  }, []);
 
   useEffect(() => {
     setReduced(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+    setNarrow(window.innerWidth < 640);
     let raf = 0;
     const tick = () => {
       raf = 0;
@@ -131,6 +173,10 @@ export default function LetoPage() {
 
       {/* Сцена: прокрутка ведёт день */}
       <div ref={track} className="leto-track" style={{ height: `${ACTS.length * 100 + 60}vh` }}>
+        {/* точки «примагничивания»: середина каждого момента дня */}
+        {ACTS.map((x, i) => (
+          <span key={x.word} className="leto-snap" style={{ top: `${((i + 0.5) / ACTS.length) * (ACTS.length * 100 - 40)}vh` }} aria-hidden="true" />
+        ))}
         <div
           ref={stage}
           className="leto-stage"
@@ -211,24 +257,43 @@ export default function LetoPage() {
         </div>
       </div>
 
-      {/* Финал */}
-      <section className="leto-final">
-        <div className="leto-stars" aria-hidden="true" />
+      {/* Финал: ночное озеро — луна, звёзды, огни посёлков; касание запускает фонарик */}
+      <section className="leto-final leto-final-night">
+        {reduced ? <div className="leto-stars" aria-hidden="true" /> : <LakeHero key={narrow ? 'n' : 'w'} night villages={(narrow ? VILLAGES_MOBILE : VILLAGES).map((v) => v.x)} onTap={launch} />}
+        {!reduced && (
+          <div className="leto-flies" aria-hidden="true">
+            {FLIES.map((f, i) => (
+              <i key={i} style={{ left: `${f.x}%`, bottom: `${f.y}%`, animationDelay: `${f.d}s`, animationDuration: `${f.t}s` } as React.CSSProperties} />
+            ))}
+          </div>
+        )}
+        <div className="leto-lanterns" aria-hidden="true">
+          {lanterns.map((l) => (
+            <i key={l.id} style={{ left: l.x, top: l.y, '--sway': `${l.sway}px` } as React.CSSProperties} />
+          ))}
+        </div>
+        <ul className="leto-villages" aria-label="Посёлки на берегу">
+          {(narrow ? VILLAGES_MOBILE : VILLAGES).map((v) => (
+            <li key={v.name} className={'minor' in v && v.minor ? 'minor' : ''} style={{ left: `${v.x * 100}%` }}>
+              <Link href={`/?radar=${encodeURIComponent(JSON.stringify({ query: v.name }))}`}>{v.name}</Link>
+            </li>
+          ))}
+        </ul>
         <div className="leto-final-inner">
-          <Kapi pose="evening" height={220} className="mx-auto h-[180px] w-auto md:h-[220px]" />
           <h2 className="leto-final-title">Найди своё место у воды</h2>
+        </div>
+        <div className="leto-final-bottom">
           <p className="leto-final-text">Дома, коттеджи и пансионаты напрямую у хозяев — без комиссии. Радар сам сообщит, когда освободятся нужные даты.</p>
           <div className="leto-final-cta">
             <Link href="/" className="btn-3d flex h-14 items-center justify-center rounded-full bg-coral px-8 text-lg font-bold text-white">
               Найти жильё
             </Link>
-            <Link href="/radar" className="flex h-14 items-center justify-center rounded-full border border-white/40 px-7 font-semibold text-white hover:bg-white/10">
+            <Link href="/radar" className="flex h-14 items-center justify-center rounded-full border border-white/40 bg-ink/30 px-7 font-semibold text-white backdrop-blur-sm hover:bg-white/10">
               Включить радар
             </Link>
           </div>
-          <p className="leto-final-brand">
-            <Wordmark className="text-3xl text-white!" />
-          </p>
+          {!reduced && <p className="leto-hint">Коснись — запусти фонарик</p>}
+          <Wordmark className="text-3xl text-white!" />
         </div>
       </section>
     </div>

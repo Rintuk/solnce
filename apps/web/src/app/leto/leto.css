@@ -262,3 +262,53 @@
 @keyframes leto-title-in { from { opacity: 0; transform: translateY(28px) scale(.96); filter: blur(8px); } }
 @keyframes leto-shine { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0% 0; } }
 .leto-intro-lake .leto-intro-top { z-index: 2; }
+
+/* ---------- примагничивание прокрутки ---------- */
+.leto-intro, .leto-final { scroll-snap-align: start; }
+.leto-snap { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; scroll-snap-stop: always; pointer-events: none; }
+
+/* ---------- финал: ночное озеро ---------- */
+.leto-final-night { display: block; padding: 0; min-height: 100svh; height: 100svh; background: #030817; }
+.leto-final-night .leto-lake { z-index: 0; }
+.leto-final-night .leto-final-inner { position: absolute; left: 0; right: 0; top: max(56px, 9svh); margin: 0 auto; padding: 0 20px; z-index: 2; pointer-events: none; }
+.leto-final-night .leto-final-inner a { pointer-events: auto; }
+.leto-final-night .leto-final-title { text-shadow: 0 2px 24px rgba(120, 150, 255, .35); }
+.leto-final-bottom { position: absolute; left: 0; right: 0; bottom: max(22px, 5svh); display: flex; flex-direction: column; align-items: center; gap: 14px; z-index: 2; pointer-events: none; }
+.leto-final-night .leto-hint { color: #ffe3a3; background: rgba(3, 8, 23, .5); padding: 6px 12px; border-radius: 999px; }
+
+/* подписи посёлков над их огнями (линия горизонта — 40% снизу) */
+.leto-villages { position: absolute; left: 0; right: 0; bottom: calc(40% + 12px); height: 0; z-index: 2; margin: 0; padding: 0; list-style: none; }
+.leto-villages li { position: absolute; bottom: 0; transform: translateX(-50%); animation: leto-rise 900ms both; }
+.leto-villages li:nth-child(2) { animation-delay: .15s; } .leto-villages li:nth-child(3) { animation-delay: .3s; } .leto-villages li:nth-child(4) { animation-delay: .45s; } .leto-villages li:nth-child(5) { animation-delay: .6s; }
+.leto-villages a { display: block; padding: 6px 8px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #ffd9a0; text-shadow: 0 0 10px rgba(255, 170, 80, .8), 0 1px 2px rgba(0, 0, 0, .6); white-space: nowrap; }
+.leto-villages a:hover { color: #fff; }
+@media (max-width: 639px) { .leto-villages .minor { display: none; } .leto-villages a { font-size: 11px; padding: 6px 4px; } }
+
+/* светлячки */
+.leto-flies { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.leto-flies i { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #fff3b0; box-shadow: 0 0 10px 3px rgba(255, 230, 120, .7); opacity: 0; animation: leto-fly 7s ease-in-out infinite; }
+@keyframes leto-fly { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; } 50% { transform: translate(24px, -30px); opacity: .4; } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-10px, -60px); } }
+
+/* фонарики: поднимаются, покачиваются, уменьшаются и остаются звездой */
+.leto-lanterns { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+.leto-lanterns i {
+  position: absolute;
+  width: 16px;
+  height: 22px;
+  margin: -11px 0 0 -8px;
+  border-radius: 45% 45% 30% 30%;
+  background: radial-gradient(circle at 50% 72%, #fff6cf 0%, #ffbf5e 45%, #e0682a 100%);
+  box-shadow: 0 0 18px 6px rgba(255, 170, 70, .55);
+  animation: leto-lantern 11s cubic-bezier(.3, .1, .3, 1) forwards, leto-flicker 1.4s ease-in-out infinite alternate;
+}
+@keyframes leto-lantern {
+  0% { transform: translate(0, 0) scale(1); }
+  35% { transform: translate(var(--sway), -22vh) scale(.85); }
+  70% { transform: translate(calc(var(--sway) * -0.6), -42vh) scale(.45); }
+  100% { transform: translate(calc(var(--sway) * .3), -58vh) scale(.16); border-radius: 50%; }
+}
+@keyframes leto-flicker { to { filter: brightness(1.25); } }
+
+.leto-final-bottom .leto-final-text { margin: 0 auto; padding: 0 20px; max-width: 30rem; font-size: 15px; color: rgba(255, 255, 255, .82); }
+.leto-final-bottom .leto-final-cta { margin-top: 4px; pointer-events: auto; }
+.leto-final-night .leto-final-title { font-size: clamp(32px, 6vw, 64px); }
