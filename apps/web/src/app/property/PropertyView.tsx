@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import type { AmenityId, Property } from '@solnce/types';
+import type { AmenityId } from '@solnce/types';
 import {
   APPROX_RADIUS_M,
   approxLocation,
@@ -16,7 +16,6 @@ import {
   getAmenity,
   getHost,
   getProperty,
-  getReviews,
   guestsLabel,
   rangeIsFree,
   toISODate,
@@ -45,8 +44,9 @@ import { recordView, useViews } from '@/lib/views';
 import { TEST_SHOWCASE_BOOKING, isShowcase } from '@/lib/db';
 import { OfferBanner } from '@/components/OfferBanner';
 import { BRAND } from '@/lib/brand';
-import { ReviewCard, ScoreBars, Stars } from '@/components/reviews/Reviews';
-import { formatRating, scoreAverages, useListingReviews } from '@/lib/reviews';
+import { Stars } from '@/components/reviews/Reviews';
+import { ListingReviews } from '@/components/reviews/ListingReviews';
+import { formatRating } from '@/lib/reviews';
 
 const AMENITY_ICON: Partial<Record<AmenityId, string>> = {
   private_pool: 'icon_pool',
@@ -103,7 +103,6 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
   const { profile } = useAuth();
   const { bookings } = useApp();
   const host = getHost(p.hostId)!;
-  const reviews = getReviews(p.id);
   const [photo, setPhoto] = useState(0);
   const [tourOpen, setTourOpen] = useState(false);
   // даты из поиска, если они свободны, в будущем и не короче минимума; иначе — ближайшие свободные
@@ -386,7 +385,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
             <BrandMap area={area} interactive={false} className="mt-4 h-72" ariaLabel={`Карта района: ${p.city}`} />
           </section>
 
-          <ReviewsSection p={p} mock={reviews} mine={mine} />
+          <ListingReviews p={p} mine={mine} limit={1} />
 
         </div>
 
@@ -572,45 +571,4 @@ function HostAside({ own, price, views, requests }: { own: boolean; price: numbe
 /** Число ночей между датами ГГГГ-ММ-ДД */
 function diffNights(a: string, b: string): number {
   return Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 86400000);
-}
-
-/** Отзывы гостей: настоящие из базы (и тестовые из браузера) + отзывы примеров витрины */
-function ReviewsSection({ p, mock, mine }: { p: Property; mock: ReturnType<typeof getReviews>; mine: boolean }) {
-  const { items, reply } = useListingReviews(p.id);
-  const { user } = useAuth();
-  const bars = useMemo(() => scoreAverages(items, 'guest'), [items]);
-  const count = mock.length ? p.reviewsCount + items.length : Math.max(p.reviewsCount, items.length);
-  const avg = mock.length || p.rating > 0 ? p.rating : items.length ? items.reduce((s, r) => s + r.rating, 0) / items.length : 0;
-  if (!mock.length && !items.length) {
-    return (
-      <section>
-        <h2 className="font-display text-2xl font-bold">Отзывы</h2>
-        <p className="mt-2 text-sm text-muted">Отзывов пока нет — объявление новое. Отзыв могут оставить только гости, которые здесь жили.</p>
-      </section>
-    );
-  }
-  return (
-    <section>
-      <h2 className="flex items-center gap-2 font-display text-2xl font-bold">
-        <Icon name="star" filled className="text-[#E8A33D]" /> {formatRating(avg)} · {count} {plural(count, ['отзыв', 'отзыва', 'отзывов'])}
-      </h2>
-      {bars.length > 0 && (
-        <div className="mt-4">
-          <ScoreBars items={bars} />
-        </div>
-      )}
-      <ul className="mt-5 grid gap-4 md:grid-cols-2">
-        {items.map((r) => (
-          <ReviewCard key={r.id} r={r} canReply={mine && !!user && r.target_id === user.id} onReply={(text) => reply(r.id, text)} />
-        ))}
-        {mock.map((r) => (
-          <li key={r.id} className="rounded-card bg-white p-5 shadow-soft">
-            <p className="font-semibold">{r.author}</p>
-            <p className="text-xs text-muted">{r.date}</p>
-            <p className="mt-2 text-sm leading-relaxed">{r.text}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
 }
