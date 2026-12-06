@@ -409,3 +409,18 @@
   .leto-wish .w-script text { fill: #f0f3ff; stroke-dashoffset: 0; }
   .leto-wish .w-leto, .leto-wish .w-caps { opacity: 1; }
 }
+
+/* первый экран: под текстом внизу — мягкое затемнение воды, чтобы надпись не сливалась с бликами */
+.leto-intro-lake::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34%;
+  background: linear-gradient(180deg, rgba(3, 22, 30, 0) 0%, rgba(3, 22, 30, .55) 55%, rgba(3, 22, 30, .78) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+.leto-intro-lake .leto-intro-bottom { z-index: 2; }
+.leto-intro-lake .leto-lead { font-weight: 500; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .6), 0 2px 14px rgba(0, 0, 0, .45); }
