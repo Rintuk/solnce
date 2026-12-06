@@ -176,3 +176,7 @@ input[type="range"] {
   .radar-sweep, .radar-ping, .radar-blip { animation: none; }
   .radar-ping { opacity: 0; }
 }
+
+/* тестовые уведомления радара (RadarPushTest) */
+.push-in { animation: push-in 420ms cubic-bezier(.2,1.3,.4,1) both; }
+@keyframes push-in { from { transform: translateY(-24px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }

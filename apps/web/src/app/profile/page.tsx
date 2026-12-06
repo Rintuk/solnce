@@ -1,5 +1,6 @@
 'use client';
 
+import { startRadarPushTest } from '@/components/RadarPushTest';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -115,6 +116,7 @@ export default function ProfilePage() {
         {signedIn && <Row href="/notifications" icon="bell" label="Уведомления" note="Брони, сообщения, радар" />}
         {/* ВРЕМЕННО: визуальная проверка «подарка на шариках» — убрать вместе с GiftTest */}
         <Row href="/gift-boxes" icon="gift" label="Тест: подарок на шариках" note="12 коробок — нажми любую, ничего не начисляется" />
+        <Row icon="radar" label="Тест: уведомления радара" note="3 примера: новое жильё, скидка, свободные даты" onClick={startRadarPushTest} />
         {signedIn && profile?.role !== 'admin' && <Row href="/reviews" icon="star" label="Отзывы" note={profile?.role === 'host' ? 'Оценить гостей и ответить на отзывы' : 'Оценить поездки и посмотреть свои отзывы'} />}
         {signedIn && profile?.role === 'guest' && <Row href="/favorites" icon="heart" label="Избранные места" note={`${favorites.length} в списке`} />}
         <Row icon="globe" label="Язык" note="Русский" />

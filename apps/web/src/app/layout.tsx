@@ -1,4 +1,5 @@
 import { GiftTest } from '@/components/gift/GiftTest';
+import { RadarPushTest } from '@/components/RadarPushTest';
 import type { Metadata, Viewport } from 'next';
 import { Inter, Lora, Outfit } from 'next/font/google';
 import { AppProvider } from '@/lib/store';
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <main className="pb-24 md:pb-0">{children}</main>
             <BottomNav />
             <GiftTest />
+            <RadarPushTest />
           </AppProvider>
         </AuthProvider>
       </body>
