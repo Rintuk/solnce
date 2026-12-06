@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Kapi, type KapiPose } from '@/components/kapi/Kapi';
 import { LogoMark, Wordmark } from '@/components/Logo';
+import { ParticleHero } from './ParticleHero';
 import './leto.css';
 
 /**
@@ -92,21 +93,34 @@ export default function LetoPage() {
   return (
     <div className="leto">
       {/* Вступление */}
-      <section className="leto-intro">
-        <div className="leto-intro-inner">
-          <LogoMark size={92} />
-          <p className="leto-kicker">Uplace · лето 2027</p>
-          <h1 className="leto-h1">
-            Лето
-            <br />
-            на&nbsp;Иссык-Куле
-          </h1>
-          <p className="leto-lead">Один день от рассвета до заката. Листай — и выбери, где проснуться завтра.</p>
-          <span className="leto-scroll" aria-hidden="true">
-            <span />
-          </span>
-        </div>
-      </section>
+      {reduced ? (
+        <section className="leto-intro">
+          <div className="leto-intro-inner">
+            <LogoMark size={92} />
+            <p className="leto-kicker">Uplace · лето 2027</p>
+            <h1 className="leto-h1">
+              Лето
+              <br />
+              на&nbsp;Иссык-Куле
+            </h1>
+            <p className="leto-lead">Один день от рассвета до заката. Листай — и выбери, где проснуться завтра.</p>
+          </div>
+        </section>
+      ) : (
+        /* искры собираются в знак Uplace и перетекают в надпись; касание — разлетаются */
+        <section className="leto-intro leto-intro-sparks">
+          <ParticleHero />
+          <h1 className="sr-only">Лето на Иссык-Куле</h1>
+          <p className="leto-kicker leto-intro-top">Uplace · лето 2027</p>
+          <div className="leto-intro-bottom">
+            <p className="leto-hint">Коснись искр — разлетятся</p>
+            <p className="leto-lead">Один день от рассвета до заката. Листай — и выбери, где проснуться завтра.</p>
+            <span className="leto-scroll" aria-hidden="true">
+              <span />
+            </span>
+          </div>
+        </section>
+      )}
 
       {/* Сцена: прокрутка ведёт день */}
       <div ref={track} className="leto-track" style={{ height: `${ACTS.length * 100 + 60}vh` }}>
