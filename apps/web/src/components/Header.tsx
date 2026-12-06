@@ -96,7 +96,7 @@ function RadarIndicator() {
       href="/radar"
       aria-label={`Радар следит: ${n} ${plural(n, ['поиск', 'поиска', 'поисков'])}`}
       title={`Радар следит за ${n} ${plural(n, ['поиском', 'поисками', 'поисками'])}`}
-      className={`relative flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-white ${pathname === '/radar' ? 'bg-white' : ''}`}
+      className={`relative flex h-11 w-11 items-center justify-center rounded-full transition [@media(hover:hover)]:hover:bg-teal-soft ${pathname === '/radar' ? 'ring-2 ring-teal/30' : ''}`}
     >
       <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" className="overflow-visible">
         <defs>
