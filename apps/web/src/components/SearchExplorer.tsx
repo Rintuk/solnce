@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CategoryId, SearchFilters } from '@solnce/types';
 import { categories, filterProperties, getProperties, plural } from '@solnce/api-client';
 import { PropertyCard } from './PropertyCard';
@@ -26,6 +26,14 @@ export function SearchExplorer() {
     .filter(Boolean)
     .join('&');
   const [view, setView] = useState<'list' | 'map'>('list');
+  // по нажатию «Карта» — плавно прокручиваем к карте, чтобы она встала по центру экрана
+  const mapRef = useRef<HTMLDivElement>(null);
+  const [focusMap, setFocusMap] = useState(0);
+  useEffect(() => {
+    if (!focusMap || view !== 'map') return;
+    const id = requestAnimationFrame(() => mapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    return () => cancelAnimationFrame(id);
+  }, [focusMap, view]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -115,7 +123,10 @@ export function SearchExplorer() {
               key={v}
               type="button"
               aria-pressed={view === v}
-              onClick={() => setView(v)}
+              onClick={() => {
+                setView(v);
+                if (v === 'map') setFocusMap((n) => n + 1);
+              }}
               className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold ${view === v ? 'bg-ink text-white' : 'text-ink'}`}
             >
               <Icon name={v} size={16} />
@@ -155,7 +166,9 @@ export function SearchExplorer() {
               </div>
             ))}
           </div>
-          <MapView items={items} selected={selected} onSelect={setSelected} className="order-1 h-fit lg:sticky lg:top-[136px] lg:order-2" mapClassName="h-[60vh] lg:h-[calc(100vh-160px)]" />
+          <div ref={mapRef} className="order-1 h-fit scroll-mt-20 lg:sticky lg:top-[136px] lg:order-2">
+            <MapView items={items} selected={selected} onSelect={setSelected} mapClassName="h-[60vh] lg:h-[calc(100vh-160px)]" />
+          </div>
         </div>
       )}
 
