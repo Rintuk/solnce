@@ -1,0 +1,203 @@
+/* ПРОБА: промо-страница «Лето на Иссык-Куле» (ветка promo-leto) */
+
+/* цвета неба переливаются плавно при смене акта */
+@property --sky1 { syntax: '<color>'; inherits: true; initial-value: #ffe3cf; }
+@property --sky2 { syntax: '<color>'; inherits: true; initial-value: #ffb896; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #ff6b4a; }
+@property --water { syntax: '<color>'; inherits: true; initial-value: #4fc3c9; }
+
+.leto { background: #0a2f35; color: #0a2f35; overflow-x: clip; }
+
+/* ---------- вступление ---------- */
+.leto-intro {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 40px 20px;
+  background: radial-gradient(120% 80% at 50% 100%, #ffb896 0%, #ffe3cf 45%, #faf7f2 100%);
+}
+.leto-intro-inner { display: flex; flex-direction: column; align-items: center; animation: leto-rise 900ms cubic-bezier(.2, .8, .2, 1) both; }
+.leto-kicker { margin-top: 18px; font-size: 13px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #00796b; }
+.leto-h1 {
+  margin-top: 10px;
+  font-family: var(--font-brand);
+  font-weight: 700;
+  font-size: clamp(48px, 12vw, 132px);
+  line-height: .92;
+  letter-spacing: -.03em;
+  color: #0a2f35;
+}
+.leto-lead { margin-top: 18px; max-width: 30rem; font-size: clamp(16px, 2.2vw, 20px); color: rgba(10, 47, 53, .75); }
+.leto-scroll { margin-top: 34px; width: 26px; height: 42px; border: 2px solid rgba(10, 47, 53, .4); border-radius: 999px; position: relative; }
+.leto-scroll span { position: absolute; left: 50%; top: 8px; width: 4px; height: 8px; margin-left: -2px; border-radius: 4px; background: #ff6b4a; animation: leto-scroll 1.6s ease-in-out infinite; }
+
+/* ---------- сцена ---------- */
+.leto-track { position: relative; }
+.leto-stage {
+  --p: 0;
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 78%);
+  transition: --sky1 1.1s ease, --sky2 1.1s ease, --accent 1.1s ease, --water 1.1s ease;
+}
+
+/* солнце: x 8%→92%, по дуге вверх и вниз */
+.leto-sun {
+  position: absolute;
+  width: clamp(90px, 14vw, 170px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  left: calc(8% + var(--p) * 78%);
+  top: calc(52% - sin(var(--p) * 180deg) * 40%);
+  background: radial-gradient(circle at 40% 38%, #fff6d8 0%, #ffd27a 45%, var(--accent) 100%);
+  box-shadow: 0 0 80px 30px color-mix(in srgb, var(--accent) 35%, transparent);
+  opacity: .95;
+}
+
+/* огромное слово */
+.leto-word {
+  position: absolute;
+  inset: 12% 0 auto;
+  display: flex;
+  justify-content: center;
+  font-family: var(--font-brand);
+  font-weight: 700;
+  /* размер — по длине слова, чтобы длинное название влезало */
+  font-size: min(240px, 16vw, calc(150vw / var(--len, 7)));
+  line-height: 1;
+  letter-spacing: -.04em;
+  color: #fff;
+  opacity: .55;
+  white-space: nowrap;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+.leto-word span { display: inline-block; animation: leto-letter 800ms cubic-bezier(.2, 1.2, .3, 1) both; }
+
+/* горы */
+.leto-mountains { position: absolute; left: -5%; width: 110%; pointer-events: none; }
+.leto-mountains.far { bottom: 18%; height: 34%; transform: translateX(calc(var(--p) * -3%)); }
+.leto-mountains.far path { fill: color-mix(in srgb, var(--sky2) 55%, #0a2f35 25%); opacity: .55; transition: fill 1.1s; }
+.leto-mountains.near { bottom: 14%; height: 30%; transform: translateX(calc(var(--p) * -7%)); }
+.leto-mountains.near path { fill: color-mix(in srgb, var(--sky2) 30%, #0a2f35 60%); transition: fill 1.1s; }
+
+/* вода */
+.leto-water { position: absolute; left: 0; right: 0; bottom: 0; height: 20%; }
+.leto-water svg { position: absolute; left: 0; width: 200%; height: 100%; }
+.leto-water .w1 { top: 0; animation: leto-waves 14s linear infinite; }
+.leto-water .w1 path { fill: var(--water); opacity: .8; }
+.leto-water .w2 { top: 22%; animation: leto-waves 9s linear infinite reverse; }
+.leto-water .w2 path { fill: color-mix(in srgb, var(--water) 70%, #0a2f35 30%); }
+
+/* Капи */
+.leto-hero {
+  position: absolute;
+  left: 50%;
+  bottom: 13%;
+  width: min(46vw, 420px);
+  aspect-ratio: 1;
+  transform: translateX(-10%);
+}
+.leto-kapi { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; animation: leto-swing 900ms cubic-bezier(.2, 1.3, .3, 1) both; }
+.leto-kapi img { filter: drop-shadow(0 24px 30px rgba(10, 47, 53, .28)); animation: leto-bob 3.2s ease-in-out 900ms infinite alternate; }
+
+/* разлетающиеся детали */
+.leto-burst { position: absolute; inset: 0; pointer-events: none; }
+.leto-burst i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -17px;
+  animation: leto-burst 900ms cubic-bezier(.15, 1.4, .3, 1) both, leto-float 4s ease-in-out 1s infinite alternate;
+  --tx: calc(var(--x) * 4.2);
+  --ty: calc(var(--y) * 4.2);
+}
+.leto-burst .b-dot { border-radius: 50%; background: var(--accent); width: 16px; height: 16px; margin: -8px; }
+.leto-burst .b-ring { border-radius: 50%; border: 4px solid #fff; opacity: .9; }
+.leto-burst .b-spark { background: #fff; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+.leto-burst .b-wave { width: 54px; height: 16px; margin: -8px -27px; border: 4px solid var(--water); border-color: var(--water) transparent transparent; border-radius: 50%; }
+
+/* текст */
+.leto-copy {
+  position: absolute;
+  left: clamp(16px, 6vw, 96px);
+  top: clamp(90px, 30%, 320px);
+  max-width: min(420px, 44vw);
+  animation: leto-copy 700ms cubic-bezier(.2, .8, .2, 1) 150ms both;
+}
+.leto-time { font-size: 13px; font-weight: 700; letter-spacing: .18em; color: rgba(10, 47, 53, .7); }
+.leto-title { margin-top: 8px; font-family: var(--font-display); font-weight: 700; font-size: clamp(30px, 4.2vw, 56px); line-height: 1.02; color: #0a2f35; }
+.leto-text { margin-top: 12px; font-size: clamp(15px, 1.5vw, 18px); line-height: 1.5; color: rgba(10, 47, 53, .82); }
+.leto-btn {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 18px;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: #0a2f35;
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  box-shadow: 0 4px 0 #031a1e, 0 10px 20px rgba(10, 47, 53, .25);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+  transition: transform .1s;
+}
+.leto-btn:active { transform: translateY(3px); }
+
+/* навигация по времени дня */
+.leto-dots { position: absolute; right: clamp(12px, 3vw, 40px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 12px; }
+.leto-dots button { width: 12px; height: 12px; border-radius: 50%; background: rgba(10, 47, 53, .25); transition: transform .3s, background .3s; }
+.leto-dots button[aria-current='true'] { background: #0a2f35; transform: scale(1.5); }
+.leto-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, .35); }
+.leto-progress span { display: block; height: 100%; width: calc(var(--p) * 100%); background: var(--accent); }
+
+/* ---------- финал ---------- */
+.leto-final { position: relative; min-height: 100svh; display: grid; place-items: center; padding: 80px 20px; text-align: center; color: #fff; background: radial-gradient(100% 70% at 50% 0%, #2a3f6e 0%, #0a2f35 70%); overflow: hidden; }
+.leto-stars {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(1.5px 1.5px at 20% 30%, #fff 50%, transparent), radial-gradient(1px 1px at 70% 20%, #fff 50%, transparent), radial-gradient(1.5px 1.5px at 40% 70%, #fff 50%, transparent), radial-gradient(1px 1px at 85% 60%, #fff 50%, transparent), radial-gradient(1px 1px at 10% 80%, #fff 50%, transparent), radial-gradient(2px 2px at 55% 45%, #f2b544 50%, transparent);
+  background-size: 320px 320px;
+  opacity: .7;
+  animation: leto-twinkle 4s ease-in-out infinite alternate;
+}
+.leto-final-inner { position: relative; max-width: 640px; }
+.leto-final-title { margin-top: 10px; font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 6vw, 64px); line-height: 1.05; }
+.leto-final-text { margin: 16px auto 0; max-width: 32rem; font-size: 17px; color: rgba(255, 255, 255, .8); }
+.leto-final-cta { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.leto-final-brand { margin-top: 48px; opacity: .85; }
+
+/* ---------- телефон ---------- */
+@media (max-width: 767px) {
+  .leto-copy { left: 16px; right: 16px; top: 76px; max-width: none; }
+  .leto-text { font-size: 15px; }
+  .leto-word { top: auto; bottom: 46%; font-size: min(22vw, calc(150vw / var(--len, 7))); }
+  .leto-hero { width: 70vw; left: 50%; bottom: 11%; transform: translateX(-42%); }
+  .leto-dots { right: 10px; top: auto; bottom: 26%; transform: none; }
+  .leto-sun { top: calc(56% - sin(var(--p) * 180deg) * 26%); }
+}
+
+/* ---------- анимации ---------- */
+@keyframes leto-rise { from { opacity: 0; transform: translateY(30px); } }
+@keyframes leto-scroll { 0% { transform: translateY(0); opacity: 1; } 70% { transform: translateY(14px); opacity: 0; } 100% { opacity: 0; } }
+@keyframes leto-letter { from { opacity: 0; transform: translateY(70%) rotate(8deg) scale(.9); } }
+@keyframes leto-swing { from { opacity: 0; transform: translateX(55vw) rotate(24deg) scale(.8); } 60% { opacity: 1; } }
+@keyframes leto-bob { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-14px) rotate(1.5deg); } }
+@keyframes leto-burst { from { opacity: 0; transform: translate(0, 0) scale(0) rotate(0); } to { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(var(--s)) rotate(160deg); } }
+@keyframes leto-float { from { translate: 0 0; } to { translate: 0 -10px; } }
+@keyframes leto-copy { from { opacity: 0; transform: translateY(24px); } }
+@keyframes leto-waves { to { transform: translateX(-50%); } }
+@keyframes leto-twinkle { to { opacity: .35; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .leto *, .leto *::before, .leto *::after { animation: none !important; transition: none !important; }
+}
+
+/* на телефоне у основного блока сайта есть нижний отступ под меню — тёмный фон тянем и туда */
+@media (max-width: 767px) { .leto { margin-bottom: -6rem; padding-bottom: 6rem; } }

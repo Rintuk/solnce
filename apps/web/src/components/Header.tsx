@@ -14,7 +14,7 @@ import { plural } from '@solnce/api-client';
 export function Header() {
   const pathname = cleanPath(usePathname());
   const role = useRole();
-  if (pathname === '/login' || pathname === '/welcome') return null;
+  if (pathname === '/login' || pathname === '/welcome' || pathname === '/leto') return null;
   const isHost = role === 'host';
   const isAdmin = role === 'admin';
   return (
@@ -316,7 +316,7 @@ export function BottomNav() {
   const role = useRole();
   const tabs = role === 'host' ? HOST_TABS : role === 'admin' ? ADMIN_TABS : GUEST_TABS;
   // на экранах со своей нижней панелью (бронь, объект, редактор объявления) меню не показываем
-  if (pathname === '/login' || pathname === '/welcome' || pathname.startsWith('/booking') || pathname.startsWith('/property') || pathname.startsWith('/host/objects/edit')) return null;
+  if (pathname === '/login' || pathname === '/welcome' || pathname === '/leto' || pathname.startsWith('/booking') || pathname.startsWith('/property') || pathname.startsWith('/host/objects/edit')) return null;
   return (
     <nav
       aria-label="Навигация"
