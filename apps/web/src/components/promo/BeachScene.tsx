@@ -23,7 +23,8 @@ const float HS = 0.56;  // горизонт воды
 const float SB = 0.30;  // линия берега (без наката)
 
 float aspect() { return uRes.x / uRes.y; }
-float hash(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+// хеш без sin: на части видеокарт sin больших чисел неточен и облака становятся «квадратами»
+float hash(vec2 q) { vec3 p3 = fract(vec3(q.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vnoise(vec2 q) {
   vec2 i = floor(q); vec2 f = fract(q); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
@@ -44,6 +45,7 @@ vec3 sky(vec2 p) {
   vec2 sp = sunPos();
   float r = length((p - sp) * vec2(aspect(), 1.0));
   c += mix(vec3(1.0, 0.95, 0.80), vec3(1.0, 0.55, 0.25), uSunset) * mix(0.35, 0.8, uSunset) * exp(-r * mix(6.0, 3.5, uSunset));
+  vec3 haze = c;  // небо без диска солнца — для дымки на горах
   c = mix(c, mix(vec3(1.0, 0.99, 0.92), vec3(1.0, 0.78, 0.45), uSunset), smoothstep(mix(0.045, 0.07, uSunset), mix(0.04, 0.064, uSunset), r));
   // лёгкие облака
   float cl = vnoise(vec2(p.x * aspect() * 2.2 + uTime * 0.01, p.y * 6.0)) * vnoise(vec2(p.x * aspect() * 5.0 - uTime * 0.015, p.y * 11.0));
@@ -55,14 +57,14 @@ vec3 sky(vec2 p) {
   float h = p.y - HS;
   if (h < tall) {
     vec3 rock = mix(vec3(0.42, 0.50, 0.62), vec3(0.50, 0.36, 0.48), uSunset);
-    rock = mix(rock, c, 0.38);
+    rock = mix(rock, haze, 0.38);
     float snowLine = tall - (0.03 + 0.012 * sin(xt * 37.0) + 0.007 * sin(xt * 83.0)) * smoothstep(0.1, 0.16, tall);
     float snowy = step(snowLine, h) * step(0.105, tall);
     c = mix(rock, mix(vec3(0.97, 0.98, 1.0), vec3(1.0, 0.82, 0.78), uSunset), snowy * 0.95);
   }
   float x = p.x * aspect() + uTilt * 0.06;
   float near = 0.03 + 0.022 * sin(x * 4.6 + 2.0) + 0.01 * sin(x * 11.0 + 1.0) + 0.005 * sin(x * 27.0);
-  if (h < near) c = mix(c, mix(vec3(0.20, 0.42, 0.33), vec3(0.20, 0.18, 0.26), uSunset), 0.92);
+  if (h < near) c = mix(haze, mix(vec3(0.20, 0.42, 0.33), vec3(0.20, 0.18, 0.26), uSunset), 0.92);
   return c;
 }
 
