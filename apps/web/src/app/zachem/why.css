@@ -4,7 +4,7 @@
 @property --sky2 { syntax: '<color>'; inherits: true; initial-value: #9ed8ea; }
 @property --accent { syntax: '<color>'; inherits: true; initial-value: #00a896; }
 
-.why { background: #030817; color: #0a2f35; overflow-x: clip; }
+.why { background: #2b1b36; color: #0a2f35; overflow-x: clip; }
 @media (max-width: 767px) { .why { margin-bottom: -6rem; padding-bottom: 6rem; } }
 
 /* холст озера (общий с промо «Лето») */
@@ -358,3 +358,111 @@
 /* ещё спокойнее: пузыри появляются мягче, волна смывает медленнее */
 .why-bubble { animation-duration: 700ms, 2.4s; }
 .why-wave.go { animation-duration: 2.8s; }
+
+/* ================= пляж (вместо озера) ================= */
+.beach-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: crosshair; }
+.beach-fallback { position: absolute; inset: 0; background: linear-gradient(180deg, #8fd0f0 0%, #cfeefa 52%, #3fb6c4 56%, #7fd6cf 70%, #f1dcae 71%, #e3c48d 100%); }
+.beach-fallback.sunset { background: linear-gradient(180deg, #5c3f86 0%, #ff9f73 52%, #b45d6a 56%, #e8957d 70%, #e9c3a2 71%, #c99a7a 100%); }
+.why-intro { background: #8fd0f0; }
+.why-kicker { color: #0a4f5c; }
+
+/* чайки */
+.why-gulls { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.why-gull { position: absolute; left: -8%; width: calc(56px * var(--gs, 1)); height: calc(22px * var(--gs, 1)); padding: 0; pointer-events: auto; cursor: pointer; animation: gull-fly linear infinite; }
+.why-gull svg { width: 100%; height: 100%; overflow: visible; }
+.why-gull .wing { animation: gull-flap .9s ease-in-out infinite alternate; transform-origin: 50% 60%; transform-box: fill-box; }
+.why-gull.flee { animation: gull-flee 1.6s ease-in forwards; }
+@keyframes gull-fly { from { transform: translateX(0) translateY(0); } 50% { transform: translateX(60vw) translateY(-18px); } to { transform: translateX(118vw) translateY(6px); } }
+@keyframes gull-flap { from { transform: scaleY(1); } to { transform: scaleY(.45); } }
+@keyframes gull-flee { to { transform: translate(30vw, -60vh) scale(.5); opacity: 0; } }
+
+/* ================= финал: закат ================= */
+.why-sunset { background: #5c3f86; }
+.why-sunset::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: linear-gradient(180deg, rgba(40, 20, 40, 0), rgba(40, 20, 40, .55)); pointer-events: none; z-index: 1; }
+
+/* «Просто» — рукописный росчерк золотом */
+.why-sunset .why-final-title { top: max(48px, 7svh); }
+.why-sunset .w-script { display: block; width: min(76vw, 520px); }
+.why-sunset .w-script svg { display: block; width: 100%; height: auto; overflow: visible; }
+.why-sunset .w-script text {
+  font-family: var(--font-script), cursive;
+  font-size: 130px;
+  fill: rgba(255, 246, 225, 0);
+  stroke: #fff3d6;
+  stroke-width: 1.5px;
+  stroke-dasharray: 1400;
+  stroke-dashoffset: 1400;
+  filter: drop-shadow(0 0 12px rgba(255, 190, 120, .7));
+}
+.why-sunset.is-on .w-script text { animation: wish-draw2 2.6s cubic-bezier(.45, .1, .3, 1) forwards, wish-fill2 1s 2.1s ease forwards; }
+@keyframes wish-draw2 { to { stroke-dashoffset: 0; } }
+@keyframes wish-fill2 { to { fill: rgba(255, 246, 225, .97); stroke-width: .4px; } }
+.why-sunset .f2 { display: inline-flex; align-items: center; gap: .9em; margin-top: .2em; padding-left: .3em; font-family: var(--font-inter), sans-serif; font-weight: 700; font-size: clamp(10px, 1.6vw, 15px); letter-spacing: .3em; text-transform: uppercase; color: rgba(255, 240, 220, .92); text-shadow: 0 1px 8px rgba(80, 30, 40, .5); opacity: 0; }
+.why-sunset .f2::before, .why-sunset .f2::after { content: ''; width: clamp(18px, 4vw, 54px); height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 240, 220, .85)); }
+.why-sunset .f2::after { background: linear-gradient(90deg, rgba(255, 240, 220, .85), transparent); margin-left: -.3em; }
+.why-sunset.is-on .f2 { animation: wish-caps2 1.2s 2.4s cubic-bezier(.2, .9, .2, 1) forwards; }
+@keyframes wish-caps2 { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.why-sunset .why-hint { color: #ffe3a3; background: rgba(40, 20, 40, .45); }
+
+/* костёр */
+.why-fire { position: absolute; left: 12%; bottom: 15%; width: clamp(70px, 9vw, 120px); height: clamp(90px, 12vw, 150px); z-index: 2; padding: 0; cursor: pointer; }
+.why-fire .glow { position: absolute; left: 50%; bottom: 0; width: 260%; height: 120%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 170, 70, .55), rgba(255, 120, 40, 0)); animation: fire-glow 1.8s ease-in-out infinite alternate; }
+.why-fire .flame { position: absolute; left: 50%; bottom: 14%; border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%; transform-origin: 50% 100%; mix-blend-mode: screen; }
+.why-fire .f1 { width: 64%; height: 80%; margin-left: -32%; background: radial-gradient(circle at 50% 75%, #ffd36b 0%, #ff8a3d 55%, rgba(255, 70, 30, 0) 75%); animation: fire-flick 0.9s ease-in-out infinite alternate; }
+.why-fire .f2 { width: 44%; height: 62%; margin-left: -30%; background: radial-gradient(circle at 50% 75%, #fff1b0 0%, #ffb347 55%, rgba(255, 100, 40, 0) 75%); animation: fire-flick 0.7s .2s ease-in-out infinite alternate-reverse; }
+.why-fire .f3 { width: 34%; height: 50%; margin-left: -4%; background: radial-gradient(circle at 50% 75%, #fffbe0 0%, #ffd36b 50%, rgba(255, 140, 50, 0) 75%); animation: fire-flick 0.8s .4s ease-in-out infinite alternate; }
+.why-fire .logs { position: absolute; left: 10%; right: 10%; bottom: 4%; height: 16%; border-radius: 8px; background: linear-gradient(170deg, #6b3f22 0 45%, transparent 45%), linear-gradient(10deg, #5a321a 0 45%, transparent 45%); }
+.why-fire .spark { position: absolute; bottom: 50%; width: 4px; height: 4px; border-radius: 50%; background: #ffd27a; box-shadow: 0 0 8px 2px rgba(255, 170, 70, .9); opacity: 0; animation: fire-spark 2.6s ease-out infinite; }
+.why-fire.flare .flame { animation-duration: .35s; }
+.why-fire.flare .glow { animation: fire-flare 1.2s ease-out; }
+.why-fire.flare .spark { animation-duration: 1.4s !important; }
+@keyframes fire-flick { from { transform: scale(1, 1) rotate(-2deg); } to { transform: scale(.88, 1.12) rotate(3deg); } }
+@keyframes fire-glow { from { opacity: .75; } to { opacity: 1; } }
+@keyframes fire-flare { 0% { opacity: 1; transform: translateX(-50%) scale(1.6); } 100% { transform: translateX(-50%) scale(1); } }
+@keyframes fire-spark { 0% { opacity: 0; transform: translate(0, 0); } 10% { opacity: 1; } 100% { opacity: 0; transform: translate(14px, -38vh) scale(.4); } }
+
+/* бутылка: приплывает к берегу, покачивается */
+.why-bottle { position: absolute; left: 58%; bottom: 31%; width: clamp(70px, 8vw, 110px); z-index: 2; padding: 0; cursor: pointer; filter: drop-shadow(0 6px 6px rgba(40, 20, 40, .35)); opacity: 0; }
+.why-bottle svg { width: 100%; height: auto; display: block; }
+.why-sunset.is-on .why-bottle { animation: bottle-arrive 6s 1.2s cubic-bezier(.3, .6, .3, 1) forwards, bottle-bob 2.6s 7.2s ease-in-out infinite alternate; }
+@keyframes bottle-arrive { 0% { opacity: 0; transform: translate(8vw, -12vh) scale(.35) rotate(-20deg); } 15% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes bottle-bob { from { transform: translateY(0) rotate(-6deg); } to { transform: translateY(-6px) rotate(5deg); } }
+.why-bottle::after { content: ''; position: absolute; inset: -12px; border-radius: 50%; box-shadow: 0 0 0 0 rgba(255, 227, 163, .7); animation: bottle-ping 2.4s 8s ease-out infinite; }
+@keyframes bottle-ping { 0% { box-shadow: 0 0 0 0 rgba(255, 227, 163, .7); } 100% { box-shadow: 0 0 0 22px rgba(255, 227, 163, 0); } }
+
+/* записка */
+.why-note-card { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 20px; background: rgba(30, 14, 30, .45); backdrop-filter: blur(3px); animation: why-pop 400ms ease both; }
+.why-paper {
+  position: relative;
+  width: min(420px, 92vw);
+  padding: 28px 26px 22px;
+  border-radius: 6px;
+  background: radial-gradient(120% 90% at 20% 10%, #fff8e7 0%, #f6e7c4 70%, #ecd6a8 100%);
+  color: #4a3620;
+  box-shadow: 0 24px 60px rgba(30, 10, 20, .45);
+  transform-origin: 50% 0;
+  animation: paper-unroll 700ms cubic-bezier(.2, 1.1, .3, 1) both;
+}
+@keyframes paper-unroll { from { transform: scaleY(.1) rotate(-3deg); opacity: 0; } to { transform: rotate(-1deg); opacity: 1; } }
+.why-paper-from { font-size: 11px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #a7834f; }
+.why-paper-text { margin-top: 10px; font-family: var(--font-script), cursive; font-size: 22px; line-height: 1.35; }
+.why-paper-text b { color: #c2410c; }
+.why-paper-sign { margin-top: 8px; text-align: right; font-family: var(--font-script), cursive; font-size: 22px; color: #00796b; }
+.why-paper-cta { margin-top: 16px; display: flex; gap: 10px; justify-content: center; }
+.why-paper-btn { display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border-radius: 999px; background: #0a2f35; color: #fff; font-weight: 700; font-size: 15px; }
+.why-paper-close { height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid #c9a46e; color: #6b4d2a; font-weight: 600; font-size: 15px; }
+
+@media (max-width: 767px) {
+  .why-fire { left: 6%; bottom: 16%; }
+  .why-bottle { left: 54%; bottom: 31%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .why-sunset .w-script text { fill: #fff6e1; stroke-dashoffset: 0; }
+  .why-sunset .f2, .why-bottle { opacity: 1; }
+}
+
+/* первый слайд на пляже: без тёмного затемнения — песок светлый, надпись на нём видна */
+.why-intro::after { display: none; }
+.why-intro .why-intro-bottom { bottom: max(18px, 3.5svh); }
+.why-intro .why-scroll { border-color: rgba(10, 47, 53, .45); margin-top: 12px; }
+@media (max-width: 767px) { .why-fire { left: 7%; bottom: 25%; width: 64px; height: 84px; } }

@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Kapi, type KapiPose } from '@/components/kapi/Kapi';
 import { Wordmark } from '@/components/Logo';
-import { LakeHero } from '@/components/promo/LakeScene';
+import { Marck_Script } from 'next/font/google';
+import { BeachScene } from '@/components/promo/BeachScene';
 import './why.css';
 
 /**
@@ -46,18 +47,14 @@ const CHAOS = [
   { t: 'Алло? Вас не слышно', x: 18, y: 72, side: 'l' },
 ];
 
-/** Огни посёлков в финале */
-const VILLAGES = [
-  { name: 'Балыкчы', x: 0.1, minor: true },
-  { name: 'Чолпон-Ата', x: 0.3 },
-  { name: 'Бостери', x: 0.48 },
-  { name: 'Каракол', x: 0.7 },
-  { name: 'Тамга', x: 0.88, minor: true },
-];
-const VILLAGES_MOBILE = [
-  { name: 'Чолпон-Ата', x: 0.2 },
-  { name: 'Бостери', x: 0.52 },
-  { name: 'Каракол', x: 0.82 },
+/** Рукописный шрифт (с кириллицей): надпись на песке и «Просто» в финале */
+const script = Marck_Script({ subsets: ['latin', 'cyrillic'], weight: '400', variable: '--font-script', display: 'swap' });
+
+/** Чайки: где летят, как быстро */
+const GULLS = [
+  { top: 14, dur: 19, delay: 0, s: 1 },
+  { top: 22, dur: 24, delay: 6, s: 0.7 },
+  { top: 9, dur: 28, delay: 12, s: 0.55 },
 ];
 
 export default function WhyPage() {
@@ -67,14 +64,23 @@ export default function WhyPage() {
   const stage = useRef<HTMLDivElement>(null);
   const [act, setAct] = useState(0);
   const [reduced, setReduced] = useState(false);
-  const [narrow, setNarrow] = useState(false);
   const [washed, setWashed] = useState(false);
+  const [note, setNote] = useState(false);
+  // финал виден — пишем «Просто» и выпускаем бутылку
+  const finalRef = useRef<HTMLElement>(null);
+  const [finalOn, setFinalOn] = useState(false);
+  useEffect(() => {
+    const el = finalRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([en]) => en.isIntersecting && setFinalOn(true), { threshold: 0.5 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   // хаос переписок ~5 с (успеть прочитать), затем его смывает волна
   useEffect(() => {
     const r = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     setReduced(r);
-    setNarrow(window.innerWidth < 640);
     // сообщения — раз в 0,75 с, последнее видно к ~7 с; затем 3 с паузы, чтобы человек понял, что происходит
     const t = setTimeout(() => setWashed(true), r ? 0 : 10000);
     return () => clearTimeout(t);
@@ -85,8 +91,8 @@ export default function WhyPage() {
     const html = document.documentElement;
     const prev = { snap: html.style.scrollSnapType, bg: html.style.backgroundColor, body: document.body.style.backgroundColor };
     html.style.scrollSnapType = 'y mandatory';
-    html.style.backgroundColor = '#030817';
-    document.body.style.backgroundColor = '#030817';
+    html.style.backgroundColor = '#2b1b36';
+    document.body.style.backgroundColor = '#2b1b36';
     return () => {
       html.style.scrollSnapType = prev.snap;
       html.style.backgroundColor = prev.bg;
@@ -134,14 +140,14 @@ export default function WhyPage() {
   };
 
   const a = moments[Math.min(act, moments.length - 1)];
-  const villages = narrow ? VILLAGES_MOBILE : VILLAGES;
   const trackVh = moments.length * 100 + 60;
 
   return (
-    <div className="why">
+    <div className={`why ${script.variable}`}>
       {/* 1. Было → стало: переписки смывает волна */}
       <section className="why-intro">
-        <LakeHero />
+        <BeachScene />
+        <Gulls />
         {!washed && (
           <div className="why-chaos" aria-hidden="true">
             {CHAOS.map((c, i) => (
@@ -162,8 +168,7 @@ export default function WhyPage() {
           </span>
         </h1>
         <div className="why-intro-bottom">
-          <p className="why-hint">Смотри, как это работает</p>
-          <p className="why-lead">Жильё, хозяева и цены — в одном месте. Листай вниз.</p>
+          <p className="why-hint">Напиши на песке — волна сотрёт</p>
           <span className="why-scroll" aria-hidden="true">
             <span />
           </span>
@@ -225,25 +230,24 @@ export default function WhyPage() {
         </div>
       </div>
 
-      {/* 3. Финал: ночное озеро */}
-      <section className="why-final">
-        {reduced ? <div className="why-night-fallback" aria-hidden="true" /> : <LakeHero key={narrow ? 'n' : 'w'} night villages={villages.map((v) => v.x)} />}
-        <ul className="why-villages" aria-label="Посёлки">
-          {villages.map((v) => (
-            <li key={v.name} className={'minor' in v && v.minor ? 'minor' : ''} style={{ left: `${v.x * 100}%` }}>
-              <Link href={`/?radar=${encodeURIComponent(JSON.stringify({ query: v.name }))}`}>{v.name}</Link>
-            </li>
-          ))}
-        </ul>
+      {/* 3. Финал: закат на пляже — костёр с искрами и бутылка с запиской */}
+      <section ref={finalRef} className={`why-final why-sunset ${finalOn ? 'is-on' : ''}`}>
+        <BeachScene sunset intro="" drawable={false} />
+        <Campfire />
+        <Bottle onOpen={() => setNote(true)} />
         <h2 className="why-final-title">
-          <span className="leto-wish-line f1" data-text="Всё рядом" data-reflect="#C9D4FF">
-            Всё рядом
+          <span className="w-script" aria-hidden="true">
+            <svg viewBox="0 0 600 160" role="presentation">
+              <text x="50%" y="76%" textAnchor="middle">
+                Просто
+              </text>
+            </svg>
           </span>
-          <span className="leto-wish-line f2" data-text="ЖИЛЬЁ · ХОЗЯЕВА · ОЗЕРО" data-reflect="#AEB9E0">
-            жильё · хозяева · озеро
-          </span>
+          <span className="sr-only">Просто:</span>
+          <span className="f2">жильё у воды — без лишних звонков</span>
         </h2>
         <div className="why-final-bottom">
+          <p className="why-hint">Волна принесла бутылку — открой записку</p>
           <div className="why-cta">
             <Link href="/" className="why-btn">
               Найти жильё
@@ -252,9 +256,28 @@ export default function WhyPage() {
               Разместить жильё
             </Link>
           </div>
-          <p className="why-note">Бесплатно для гостей и хозяев. Бронь — напрямую, без комиссии.</p>
           <Wordmark className="text-3xl text-white!" />
         </div>
+        {note && (
+          <div className="why-note-card" role="dialog" aria-modal="true" aria-label="Записка от Uplace" onClick={() => setNote(false)}>
+            <div className="why-paper" onClick={(e) => e.stopPropagation()}>
+              <p className="why-paper-from">Записка из бутылки</p>
+              <p className="why-paper-text">
+                Привет! Жильё у Иссык-Куля теперь можно найти без переписок и звонков: карта, свободные даты и хозяева — в одном месте.
+                Бронь напрямую, <b>без комиссии</b>.
+              </p>
+              <p className="why-paper-sign">— Капи и Uplace</p>
+              <div className="why-paper-cta">
+                <Link href="/" className="why-paper-btn">
+                  Найти жильё
+                </Link>
+                <button type="button" onClick={() => setNote(false)} className="why-paper-close">
+                  Закрыть
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );
@@ -415,4 +438,65 @@ function MockScreen({ kind }: { kind: Mock }) {
         </div>
       );
   }
+}
+
+/** Чайки над водой: коснулся — улетает выше */
+function Gulls() {
+  const [scared, setScared] = useState<number[]>([]);
+  return (
+    <div className="why-gulls">
+      {GULLS.map((g, i) => (
+        <button
+          key={i}
+          type="button"
+          aria-label="Чайка"
+          className={`why-gull ${scared.includes(i) ? 'flee' : ''}`}
+          style={{ top: `${g.top}%`, animationDuration: `${g.dur}s`, animationDelay: `${g.delay}s`, '--gs': g.s } as React.CSSProperties}
+          onClick={() => setScared((s) => [...s, i])}
+          onAnimationEnd={() => setScared((s) => s.filter((x) => x !== i))}
+        >
+          <svg viewBox="0 0 60 24" aria-hidden="true">
+            <path className="wing" d="M2 14 Q 15 2 30 14 Q 45 2 58 14" fill="none" stroke="#2b3a44" strokeWidth="3" strokeLinecap="round" />
+          </svg>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Костёр на песке: огонь трепещет, искры летят в небо; касание — вспыхивает */
+function Campfire() {
+  const [flare, setFlare] = useState(0);
+  return (
+    <button type="button" aria-label="Костёр" className={`why-fire ${flare ? 'flare' : ''}`} key={flare} onClick={() => setFlare((n) => n + 1)}>
+      <span className="glow" />
+      <span className="flame f1" />
+      <span className="flame f2" />
+      <span className="flame f3" />
+      <span className="logs" />
+      {Array.from({ length: 12 }, (_, i) => (
+        <i key={i} className="spark" style={{ left: `${30 + ((i * 37) % 40)}%`, animationDelay: `${(i * 0.37) % 3}s`, animationDuration: `${2.2 + (i % 4) * 0.5}s` }} />
+      ))}
+    </button>
+  );
+}
+
+/** Бутылка с запиской: приплывает к берегу и покачивается; касание — записка */
+function Bottle({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button type="button" aria-label="Открыть записку из бутылки" className="why-bottle" onClick={onOpen}>
+      <svg viewBox="0 0 120 50" aria-hidden="true">
+        <defs>
+          <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#9fe3c9" stopOpacity="0.95" />
+            <stop offset="1" stopColor="#2f8f6f" stopOpacity="0.9" />
+          </linearGradient>
+        </defs>
+        <path d="M8 14 Q 4 25 8 36 L 78 38 Q 92 38 96 31 L 104 29 L 104 21 L 96 19 Q 92 12 78 12 Z" fill="url(#glass)" stroke="#1f5f4b" strokeWidth="1.5" />
+        <rect x="103" y="19" width="12" height="12" rx="2" fill="#b07a45" />
+        <rect x="24" y="18" width="40" height="14" rx="7" fill="#f4e3c1" stroke="#c9a46e" />
+        <path d="M14 17 Q 40 13 70 16" stroke="#fff" strokeOpacity="0.6" strokeWidth="3" fill="none" strokeLinecap="round" />
+      </svg>
+    </button>
+  );
 }
