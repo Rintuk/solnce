@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SearchFilters } from '@solnce/types';
 import { amenities, categories, formatPrice, formatRange, plural, propertyTypes } from '@solnce/api-client';
 import { sb } from '@/lib/db';
@@ -22,6 +22,8 @@ export interface Radar {
 }
 
 export const RADAR_LIMIT = 20;
+/** Событие «радары изменились» — между частями страницы */
+const RADARS_CHANGED = 'solnce-radars-changed';
 const DEMO_KEY = 'solnce-radars-v1';
 
 /** Только значимые поля поиска (пустые не храним) */
@@ -137,6 +139,17 @@ export function useRadars() {
     void load();
   }, [load]);
 
+  // радары изменились в другом месте страницы (кнопка в поиске, страница «Мои радары») — обновляем значок в шапке и списки
+  const self = useRef(Math.random());
+  useEffect(() => {
+    const on = (e: Event) => {
+      if ((e as CustomEvent<number>).detail !== self.current) void load();
+    };
+    window.addEventListener(RADARS_CHANGED, on);
+    return () => window.removeEventListener(RADARS_CHANGED, on);
+  }, [load]);
+  const changed = useCallback(() => window.dispatchEvent(new CustomEvent(RADARS_CHANGED, { detail: self.current })), []);
+
   const create = useCallback(
     async (f: SearchFilters): Promise<{ error?: string; notice?: string }> => {
       const filters = cleanFilters(f);
@@ -152,6 +165,7 @@ export function useRadars() {
         setItems(list);
         if (!sb()) writeDemo(list);
         else await sb()!.from('radars').update(patch).eq('id', same.id);
+        changed();
         return { notice: budgetChanged ? 'Такой радар уже был — обновил в нём бюджет' : 'Такой радар уже был — включил его снова' };
       }
       if (items.length >= RADAR_LIMIT) return { error: `Не больше ${RADAR_LIMIT} радаров — удалите ненужные` };
@@ -162,6 +176,7 @@ export function useRadars() {
         const list = [r, ...items];
         setItems(list);
         writeDemo(list);
+        changed();
         return {};
       }
       const { data, error } = await c.from('radars').insert({ title, filters }).select('id, title, filters, active, share_with_hosts, created_at').single();
@@ -173,9 +188,10 @@ export function useRadars() {
         return { error: error?.message.includes('20') ? `Не больше ${RADAR_LIMIT} радаров` : 'Не удалось включить радар' };
       }
       setItems((xs) => [data as Radar, ...xs]);
+      changed();
       return {};
     },
-    [items, load],
+    [items, load, changed],
   );
 
   const setActive = useCallback(async (id: string, active: boolean) => {
@@ -185,7 +201,8 @@ export function useRadars() {
       return list;
     });
     await sb()?.from('radars').update({ active }).eq('id', id);
-  }, []);
+    changed();
+  }, [changed]);
 
   /** Желаемый бюджет в сутки, сом (null — без ограничения) */
   const setBudget = useCallback(
@@ -220,7 +237,8 @@ export function useRadars() {
       return list;
     });
     await sb()?.from('radars').delete().eq('id', id);
-  }, []);
+    changed();
+  }, [changed]);
 
   return { items, ready, create, setActive, setBudget, setShare, remove };
 }

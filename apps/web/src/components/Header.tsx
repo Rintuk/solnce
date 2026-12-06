@@ -8,6 +8,8 @@ import { Icon, type IconName } from './Icon';
 import { BRAND } from '@/lib/brand';
 import { cleanPath } from '@/lib/routes';
 import { useNotifications } from '@/lib/notifications';
+import { radarExpired, useRadars } from '@/lib/radars';
+import { plural } from '@solnce/api-client';
 
 export function Header() {
   const pathname = cleanPath(usePathname());
@@ -55,16 +57,80 @@ export function Header() {
             </>
           )}
           {!isAdmin && <HeaderLink href="/messages" icon="chat" label="Сообщения" />}
-          {!isHost && !isAdmin && <HeaderLink href="/radar" icon="radar" label="Радар" />}
+          {!isHost && !isAdmin && <RadarLink />}
+          <RadarIndicator />
           <Bell />
           <Avatar className="ml-1" />
         </nav>
-        <div className="ml-auto flex items-center gap-2 md:hidden">
+        <div className="ml-auto flex items-center gap-1 md:hidden">
+          <RadarIndicator />
           <Bell />
           <Avatar className="" />
         </div>
       </div>
     </header>
+  );
+}
+
+/** Сколько радаров гостя сейчас следят (включены и даты не прошли) */
+function useWatching(): number {
+  const { signedIn } = useAuth();
+  const role = useRole();
+  const { items } = useRadars();
+  if (!signedIn || role !== 'guest') return 0;
+  return items.filter((r) => r.active && !radarExpired(r)).length;
+}
+
+/** Ссылка «Радар» в меню — когда радар включён, её заменяет живой значок рядом с колокольчиком */
+function RadarLink() {
+  return useWatching() > 0 ? null : <HeaderLink href="/radar" icon="radar" label="Радар" />;
+}
+
+/** Живой значок радара: бежит луч, мигает засечка, расходится волна. Виден, только когда радар включён */
+function RadarIndicator() {
+  const n = useWatching();
+  const pathname = cleanPath(usePathname());
+  if (!n) return null;
+  return (
+    <Link
+      href="/radar"
+      aria-label={`Радар следит: ${n} ${plural(n, ['поиск', 'поиска', 'поисков'])}`}
+      title={`Радар следит за ${n} ${plural(n, ['поиском', 'поисками', 'поисками'])}`}
+      className={`relative flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-white ${pathname === '/radar' ? 'bg-white' : ''}`}
+    >
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" className="overflow-visible">
+        <defs>
+          <radialGradient id="rdr-face" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stopColor="#E3F5F2" />
+            <stop offset="1" stopColor="#C4ECE5" />
+          </radialGradient>
+          <linearGradient id="rdr-beam" x1="12" y1="12" x2="21" y2="5" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#00A896" stopOpacity="0.95" />
+            <stop offset="1" stopColor="#00A896" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {/* расходящаяся волна */}
+        <circle className="radar-ping" cx="12" cy="12" r="10" fill="none" stroke="#00A896" strokeWidth="1.4" />
+        {/* экран */}
+        <circle cx="12" cy="12" r="10" fill="url(#rdr-face)" stroke="#00796B" strokeWidth="1.6" />
+        <circle cx="12" cy="12" r="6.4" fill="none" stroke="#00796B" strokeOpacity="0.35" strokeWidth="1" />
+        <circle cx="12" cy="12" r="2.9" fill="none" stroke="#00796B" strokeOpacity="0.3" strokeWidth="1" />
+        <path d="M12 2.6V21.4M2.6 12H21.4" stroke="#00796B" strokeOpacity="0.18" strokeWidth="0.8" />
+        {/* бегущий луч */}
+        <g className="radar-sweep">
+          <path d="M12 12 L12 2.2 A9.8 9.8 0 0 1 20.5 7.1 Z" fill="url(#rdr-beam)" />
+          <path d="M12 12 L20.5 7.1" stroke="#00A896" strokeWidth="1.5" strokeLinecap="round" />
+        </g>
+        {/* засечка — найденное жильё */}
+        <circle className="radar-blip" cx="7.3" cy="15.4" r="1.7" fill="#FF6B4A" />
+        <circle cx="12" cy="12" r="1.5" fill="#0A2F35" />
+      </svg>
+      {n > 1 && (
+        <span className="absolute bottom-1 right-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-teal-text px-1 text-[10px] font-bold text-white ring-2 ring-cream">
+          {n}
+        </span>
+      )}
+    </Link>
   );
 }
 
