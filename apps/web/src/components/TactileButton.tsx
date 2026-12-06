@@ -19,7 +19,7 @@ function Face({ children }: { children: ReactNode }) {
     <>
       {/* Блик сверху */}
       <span aria-hidden="true" className="pointer-events-none absolute inset-x-6 top-[5px] -z-10 h-[42%] rounded-full bg-[linear-gradient(180deg,rgba(255,255,255,0.5)_0%,rgba(255,255,255,0)_100%)]" />
-      <span className="truncate text-[18px] font-bold tracking-tight [text-shadow:0_1px_1px_rgba(150,40,15,0.3)]">{children}</span>
+      <span className="truncate text-[18px] font-bold tracking-tight [text-shadow:0_1px_0_rgba(150,40,15,0.35),0_2px_4px_rgba(150,40,15,0.35)]">{children}</span>
     </>
   );
 }
