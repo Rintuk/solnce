@@ -26,7 +26,7 @@ async function systemPushes(): Promise<boolean> {
   if (perm !== 'granted') return false;
   const reg = 'serviceWorker' in navigator ? await Promise.race([navigator.serviceWorker.getRegistration(), wait(2500).then(() => undefined)]) : undefined;
   for (const s of SAMPLES) {
-    const opts: NotificationOptions = { body: `${s.body} (тест)`, icon: asset('/icons/icon-192.png'), badge: asset('/icons/icon-192.png'), tag: s.tag, data: { url: s.url } };
+    const opts: NotificationOptions = { body: `${s.body} (тест)`, icon: asset('/icons/icon-192.png'), badge: asset('/icons/badge-96.png'), tag: s.tag, data: { url: s.url } };
     if (reg) await reg.showNotification(s.title, opts);
     else new Notification(s.title, opts);
     await wait(1400);

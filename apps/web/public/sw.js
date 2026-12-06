@@ -1,6 +1,6 @@
 // Uplace как приложение (PWA): быстрая загрузка, экран «Нет связи».
 // По образцу проекта Манзи. Данные (объявления, чаты, брони) всегда берутся из сети, не из кэша.
-const VERSION = 'v6'; // = SW_VERSION в src/lib/pwa.ts — увеличивать при изменении этого файла
+const VERSION = 'v7'; // = SW_VERSION в src/lib/pwa.ts — увеличивать при изменении этого файла
 const STATIC = `solnce-static-${VERSION}`;
 // подпапка сайта (на GitHub Pages — /<репозиторий>/), берём из области действия воркера
 const BASE = new URL(self.registration.scope).pathname; // файлы сборки /_next/static и иконки: под одним именем не меняются
@@ -76,7 +76,8 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(d.title || 'Uplace', {
       body: d.body || '',
       icon: `${BASE}icons/icon-192.png`,
-      badge: `${BASE}icons/icon-192.png`,
+      // значок в строке состояния Android — только белый силуэт на прозрачном фоне, иначе будет белый квадрат
+      badge: `${BASE}icons/badge-96.png`,
       tag: d.tag || undefined,
       renotify: !!d.tag,
       lang: 'ru',
