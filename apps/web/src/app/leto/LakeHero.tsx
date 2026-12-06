@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { NOISE_GLSL, noiseTexture } from '@/components/promo/noiseTex';
 
 /**
  * «Живое озеро»: рассвет над Иссык-Кулем на WebGL.
@@ -24,13 +25,8 @@ const float H = 0.40; // линия горизонта (доля высоты с
 
 // хеш без sin: на части видеокарт sin больших чисел неточен и небо идёт «квадратами»
 float hash(vec2 q) { vec3 p3 = fract(vec3(q.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-// плавный шум для облачной фактуры Млечного Пути
-float vnoise(vec2 q) {
-  vec2 i = floor(q);
-  vec2 f = fract(q);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
+// плавный шум для облачной фактуры Млечного Пути — из текстуры
+${NOISE_GLSL}
 vec2 moonPos() { return vec2(0.9 + uTilt * 0.04, H + 0.235); }
 
 float aspect() { return uRes.x / uRes.y; }
@@ -248,6 +244,8 @@ export function LakeHero({ night = false, villages = [], onTap }: { night?: bool
     const uTilt = U('uTilt');
     const uRip = U('uRip');
     gl.uniform1i(U('uText'), 0);
+    gl.uniform1i(U('uNoise'), 1);
+    noiseTexture(gl, 1);
     gl.uniform1f(U('uNight'), night ? 1 : 0);
     gl.uniform1fv(U('uVil'), new Float32Array([0, 1, 2, 3, 4].map((i) => villages[i] ?? -5)));
 
