@@ -6,6 +6,7 @@ import { Kapi, type KapiPose } from '@/components/kapi/Kapi';
 import { Wordmark } from '@/components/Logo';
 import { Marck_Script } from 'next/font/google';
 import { BeachScene } from '@/components/promo/BeachScene';
+import { Bottle, Campfire } from './FireAndBottle';
 import './why.css';
 
 /**
@@ -461,42 +462,5 @@ function Gulls() {
         </button>
       ))}
     </div>
-  );
-}
-
-/** Костёр на песке: огонь трепещет, искры летят в небо; касание — вспыхивает */
-function Campfire() {
-  const [flare, setFlare] = useState(0);
-  return (
-    <button type="button" aria-label="Костёр" className={`why-fire ${flare ? 'flare' : ''}`} key={flare} onClick={() => setFlare((n) => n + 1)}>
-      <span className="glow" />
-      <span className="flame f1" />
-      <span className="flame f2" />
-      <span className="flame f3" />
-      <span className="logs" />
-      {Array.from({ length: 12 }, (_, i) => (
-        <i key={i} className="spark" style={{ left: `${30 + ((i * 37) % 40)}%`, animationDelay: `${(i * 0.37) % 3}s`, animationDuration: `${2.2 + (i % 4) * 0.5}s` }} />
-      ))}
-    </button>
-  );
-}
-
-/** Бутылка с запиской: приплывает к берегу и покачивается; касание — записка */
-function Bottle({ onOpen }: { onOpen: () => void }) {
-  return (
-    <button type="button" aria-label="Открыть записку из бутылки" className="why-bottle" onClick={onOpen}>
-      <svg viewBox="0 0 120 50" aria-hidden="true">
-        <defs>
-          <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#9fe3c9" stopOpacity="0.95" />
-            <stop offset="1" stopColor="#2f8f6f" stopOpacity="0.9" />
-          </linearGradient>
-        </defs>
-        <path d="M8 14 Q 4 25 8 36 L 78 38 Q 92 38 96 31 L 104 29 L 104 21 L 96 19 Q 92 12 78 12 Z" fill="url(#glass)" stroke="#1f5f4b" strokeWidth="1.5" />
-        <rect x="103" y="19" width="12" height="12" rx="2" fill="#b07a45" />
-        <rect x="24" y="18" width="40" height="14" rx="7" fill="#f4e3c1" stroke="#c9a46e" />
-        <path d="M14 17 Q 40 13 70 16" stroke="#fff" strokeOpacity="0.6" strokeWidth="3" fill="none" strokeLinecap="round" />
-      </svg>
-    </button>
   );
 }

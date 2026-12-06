@@ -466,3 +466,28 @@
 .why-intro .why-intro-bottom { bottom: max(18px, 3.5svh); }
 .why-intro .why-scroll { border-color: rgba(10, 47, 53, .45); margin-top: 12px; }
 @media (max-width: 767px) { .why-fire { left: 7%; bottom: 25%; width: 64px; height: 84px; } }
+
+/* ---------- живой костёр ---------- */
+.why-fire2 { position: absolute; left: 10%; bottom: 13%; width: clamp(110px, 12vw, 170px); height: clamp(140px, 15vw, 215px); z-index: 2; padding: 0; cursor: pointer; }
+.why-fire2 canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* отсвет на песке — мерцает */
+.why-fire2-light { position: absolute; left: 50%; bottom: -8%; width: 340%; height: 70%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 160, 70, .5), rgba(255, 120, 50, .18) 55%, rgba(255, 100, 40, 0)); mix-blend-mode: screen; animation: fire-light 1.3s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes fire-light { 0% { opacity: .7; transform: translateX(-50%) scale(1); } 35% { opacity: .95; } 60% { opacity: .78; transform: translateX(-50%) scale(1.04); } 100% { opacity: 1; transform: translateX(-50%) scale(.98); } }
+
+/* ---------- бутылка с запиской ---------- */
+.why-bottle2 { position: absolute; left: 57%; bottom: 31.5%; width: clamp(96px, 10vw, 150px); z-index: 2; padding: 0; cursor: pointer; opacity: 0; }
+.why-bottle2 .bottle-svg { position: relative; display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 3px 3px rgba(40, 20, 40, .35)); }
+.why-bottle2 .waterline { animation: bottle-waterline 2.2s ease-in-out infinite alternate; }
+@keyframes bottle-waterline { from { transform: translateX(-4px); } to { transform: translateX(4px); } }
+.why-bottle2 .ring { position: absolute; left: 50%; top: 62%; width: 70%; height: 22%; border: 1.5px solid rgba(255, 236, 220, .7); border-radius: 50%; transform: translate(-50%, -50%) scale(.5); opacity: 0; animation: bottle-ring 3.6s ease-out infinite; pointer-events: none; }
+.why-bottle2 .r2 { animation-delay: 1.2s; }
+.why-bottle2 .r3 { animation-delay: 2.4s; }
+@keyframes bottle-ring { 0% { opacity: .8; transform: translate(-50%, -50%) scale(.6); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.9); } }
+.why-sunset.is-on .why-bottle2 { animation: bottle-arrive 6s 1.2s cubic-bezier(.3, .6, .3, 1) forwards, bottle-rock 3.2s 7.2s ease-in-out infinite alternate; }
+@keyframes bottle-rock { 0% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-3px) rotate(2deg); } 100% { transform: translateY(1px) rotate(6deg); } }
+@media (max-width: 767px) {
+  .why-fire2 { left: 4%; bottom: 23%; width: 96px; height: 122px; }
+  .why-bottle2 { left: 52%; bottom: 31.5%; width: 104px; }
+  .why-sunset .why-hint { font-size: 10px; letter-spacing: .1em; }
+}
+@media (prefers-reduced-motion: reduce) { .why-bottle2 { opacity: 1; } }
