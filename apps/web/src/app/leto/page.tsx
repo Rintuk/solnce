@@ -283,16 +283,18 @@ export default function LetoPage() {
           <h2 className="leto-final-title">Найди своё место у воды</h2>
         </div>
         <div className="leto-final-bottom">
-          <p className="leto-final-text">Дома, коттеджи и пансионаты напрямую у хозяев — без комиссии. Радар сам сообщит, когда освободятся нужные даты.</p>
           <div className="leto-final-cta">
-            <Link href="/" className="btn-3d flex h-14 items-center justify-center rounded-full bg-coral px-8 text-lg font-bold text-white">
+            <Link href="/" className="leto-night-btn">
               Найти жильё
             </Link>
-            <Link href="/radar" className="flex h-14 items-center justify-center rounded-full border border-white/40 bg-ink/30 px-7 font-semibold text-white backdrop-blur-sm hover:bg-white/10">
+            <Link href="/radar" className="leto-night-btn">
               Включить радар
             </Link>
           </div>
-          {!reduced && <p className="leto-hint">Коснись — запусти фонарик</p>}
+          <p className="leto-night-note">
+            {reduced ? '' : 'Коснись воды, запусти фонарик — '}
+            {reduced ? 'Бронируй' : 'и бронируй'} жильё для отпуска напрямую у хозяев, без комиссии
+          </p>
           <Wordmark className="text-3xl text-white!" />
         </div>
       </section>

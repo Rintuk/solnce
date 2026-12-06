@@ -312,3 +312,33 @@
 .leto-final-bottom .leto-final-text { margin: 0 auto; padding: 0 20px; max-width: 30rem; font-size: 15px; color: rgba(255, 255, 255, .82); }
 .leto-final-bottom .leto-final-cta { margin-top: 4px; pointer-events: auto; }
 .leto-final-night .leto-final-title { font-size: clamp(32px, 6vw, 64px); }
+
+/* финал: одинаковые «стеклянные» кнопки и аккуратная подпись */
+.leto-final-bottom .leto-final-cta { gap: 10px; }
+.leto-night-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .42);
+  background: rgba(10, 47, 53, .35);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+  transition: background .2s, border-color .2s;
+}
+.leto-night-btn:hover { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .7); }
+.leto-night-note {
+  max-width: 21rem;
+  margin: 2px auto 0;
+  padding: 0 20px;
+  font-size: 13px;
+  line-height: 1.55;
+  letter-spacing: .01em;
+  color: rgba(255, 227, 163, .88);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .55);
+}
