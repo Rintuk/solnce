@@ -75,13 +75,13 @@ export function InstallApp({ inSettings = false }: { inSettings?: boolean }) {
         </ol>
       ) : prompt ? (
         <>
-          <p className="mt-1 text-sm text-ink/80">Значок на экране — поиск жилья и чат с хозяином в одно касание.</p>
+          <p className="mt-0.5 text-sm text-ink/80 md:mt-1">Поиск и чат с хозяином в одно касание.</p>
           <button
             type="button"
             onClick={async () => setDone(await promptInstall())}
-            className="btn-3d-teal mt-3 flex h-11 items-center gap-2 rounded-full bg-teal-text px-5 text-sm font-semibold text-white hover:brightness-110"
+            className="btn-3d-teal mt-2 flex h-10 items-center gap-2 whitespace-nowrap rounded-full bg-teal-text px-4 text-sm font-semibold text-white hover:brightness-110 md:mt-3 md:h-11 md:px-5"
           >
-            <Icon name="download" size={18} /> Установить приложение
+            <Icon name="download" size={18} /> Установить
           </button>
         </>
       ) : (
@@ -95,9 +95,9 @@ export function InstallApp({ inSettings = false }: { inSettings?: boolean }) {
 
 function Card({ children, inSettings, onClose }: { children: React.ReactNode; inSettings?: boolean; onClose?: () => void }) {
   return (
-    <div className={`relative flex gap-4 rounded-card bg-white p-4 pr-12 shadow-soft ${inSettings ? '' : 'border border-teal/30'}`}>
+    <div className={`relative flex gap-3 rounded-card bg-white p-3 pr-11 shadow-soft md:gap-4 md:p-4 md:pr-12 ${inSettings ? '' : 'border border-teal/30'}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={asset('/icons/icon-192.png')} alt="" width={52} height={52} className="h-13 w-13 shrink-0 rounded-[14px]" />
+      <img src={asset('/icons/icon-192.png')} alt="" width={52} height={52} className="h-11 w-11 shrink-0 rounded-[12px] md:h-13 md:w-13 md:rounded-[14px]" />
       <div className="min-w-0 flex-1">{children}</div>
       {onClose && (
         <button type="button" onClick={onClose} aria-label="Скрыть" className="absolute right-2 top-2 flex h-10 w-10 items-center justify-center rounded-full text-muted hover:bg-cream">

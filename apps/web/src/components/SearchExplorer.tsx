@@ -57,7 +57,7 @@ export function SearchExplorer() {
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 md:px-8">
-      <section id="poisk" className="-mx-4 scroll-mt-24 overflow-x-clip px-4 pb-6 pt-10 md:mx-0 md:overflow-visible md:px-0 md:pt-14">
+      <section id="poisk" className="-mx-4 scroll-mt-24 overflow-x-clip px-4 pb-3 pt-4 md:mx-0 md:overflow-visible md:px-0 md:pb-6 md:pt-14">
         <h1 className="sr-only">Поиск жилья у моря</h1>
         <div className="max-w-[760px]">
           <SearchPanel
@@ -68,11 +68,11 @@ export function SearchExplorer() {
         </div>
       </section>
 
-      <div className="mt-2 max-w-[760px] empty:hidden">
+      <div className="mt-1 max-w-[760px] empty:hidden md:mt-2">
         <InstallApp />
       </div>
 
-      <nav aria-label="Категории" className="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-2 pt-2 md:mx-0 md:gap-6 md:px-0">
+      <nav aria-label="Категории" className="no-scrollbar -mx-4 mt-2 flex gap-1 overflow-x-auto px-4 pb-1 pt-2 md:mx-0 md:mt-6 md:gap-6 md:px-0 md:pb-2">
         {categories.map((c) => {
           const on = filters.category === c.id;
           return (
@@ -81,16 +81,16 @@ export function SearchExplorer() {
               type="button"
               aria-pressed={on}
               onClick={() => setCategory(c.id)}
-              className="group flex min-w-[92px] shrink-0 flex-col items-center gap-2.5 rounded-btn px-1 py-1 focus-visible:outline-2 focus-visible:outline-teal"
+              className="group flex min-w-[80px] shrink-0 flex-col items-center gap-1.5 rounded-btn px-1 py-1 md:min-w-[92px] md:gap-2.5 focus-visible:outline-2 focus-visible:outline-teal"
             >
               <span
-                className={`flex h-16 w-16 items-center justify-center rounded-full bg-white transition duration-200 group-hover:-translate-y-0.5 ${
+                className={`flex h-14 w-14 items-center justify-center rounded-full bg-white transition md:h-16 md:w-16 duration-200 group-hover:-translate-y-0.5 ${
                   on
                     ? 'shadow-[0_0_0_3px_rgba(0,168,150,0.22),0_8px_24px_rgba(0,168,150,0.35)]'
                     : 'shadow-[0_6px_18px_rgba(10,47,53,0.10)] group-hover:shadow-[0_8px_22px_rgba(10,47,53,0.16)]'
                 }`}
               >
-                <KitIcon name={c.icon} size={34} />
+                <KitIcon name={c.icon} size={32} />
               </span>
               <span className={`whitespace-nowrap text-sm ${on ? 'font-semibold text-ink' : 'font-medium text-ink/80'}`}>{c.label}</span>
             </button>
@@ -98,20 +98,23 @@ export function SearchExplorer() {
         })}
       </nav>
 
-      <section aria-label="Реклама" className="mt-8 grid gap-4 md:grid-cols-[1.4fr_1fr_1fr]">
+      {/* на телефоне — лента карточек вбок, чтобы реклама не растягивала страницу */}
+      <section aria-label="Реклама" className="no-scrollbar -mx-4 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:mt-8 md:grid md:grid-cols-[1.4fr_1fr_1fr] md:gap-4 md:overflow-visible md:px-0">
         {ads.map((ad, i) => (
-          <AdBlock key={ad.id} ad={ad} large={i === 0} />
+          <div key={ad.id} className={`shrink-0 snap-start md:w-auto ${ads.length > 1 ? 'w-[86%]' : 'w-full'}`}>
+            <AdBlock ad={ad} large={i === 0} />
+          </div>
         ))}
       </section>
 
-      <div id="rezultaty" className="sticky top-[65px] z-30 scroll-mt-20 -mx-4 mt-8 flex flex-wrap items-center gap-3 bg-cream/95 px-4 py-3 backdrop-blur md:mx-0 md:px-0">
+      <div id="rezultaty" className="sticky top-[65px] z-30 scroll-mt-20 -mx-4 mt-3 flex flex-wrap items-center gap-2 bg-cream/95 px-4 py-2 backdrop-blur md:mx-0 md:mt-8 md:gap-3 md:px-0 md:py-3">
         <p className="mr-auto text-sm font-medium text-muted" aria-live="polite">
           {items.length} {plural(items.length, ['вариант', 'варианта', 'вариантов'])}
         </p>
         <button
           type="button"
           onClick={() => setFiltersOpen(true)}
-          className="flex h-11 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-semibold hover:border-muted"
+          className="flex h-10 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-sm font-semibold hover:border-muted md:h-11 md:gap-2 md:px-4"
         >
           <Icon name="filter" size={18} />
           Фильтры
@@ -127,17 +130,18 @@ export function SearchExplorer() {
                 setView(v);
                 if (v === 'map') setFocusMap((n) => n + 1);
               }}
-              className={`flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold ${view === v ? 'bg-ink text-white' : 'text-ink'}`}
+              aria-label={v === 'list' ? 'Список' : 'Карта'}
+              className={`flex h-8 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold sm:h-9 sm:px-3 ${view === v ? 'bg-ink text-white' : 'text-ink'}`}
             >
               <Icon name={v} size={16} />
-              {v === 'list' ? 'Список' : 'Карта'}
+              <span className="hidden min-[400px]:inline">{v === 'list' ? 'Список' : 'Карта'}</span>
             </button>
           ))}
         </div>
       </div>
 
       {items.length > 0 && (
-        <div className="mb-3">
+        <div className="mb-2 md:mb-3">
           <RadarButton filters={filters} />
         </div>
       )}
@@ -152,7 +156,7 @@ export function SearchExplorer() {
           <RadarButton filters={filters} empty />
         </div>
       ) : view === 'list' ? (
-        <div className="grid gap-5 pb-16 pt-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid gap-3 pb-10 pt-1 sm:grid-cols-2 sm:gap-5 md:pb-16 md:pt-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((p) => (
             <PropertyCard key={p.id} property={p} linkQuery={linkQuery} />
           ))}

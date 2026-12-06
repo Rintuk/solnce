@@ -8,13 +8,13 @@ import { TactileButton } from './TactileButton';
 import { Watercolor } from './Watercolor';
 
 const PILL =
-  'flex h-[60px] w-full items-center gap-3 rounded-full border border-[#DCE6EA] bg-white pl-2 pr-5 text-left shadow-[0_6px_16px_rgba(10,47,53,0.08)] transition focus-within:border-teal hover:border-[#C5D6DC]';
+  'flex h-[50px] w-full items-center gap-2.5 rounded-full border border-[#DCE6EA] bg-white pl-1.5 pr-4 text-left sm:h-[58px] sm:gap-3 sm:pl-2 sm:pr-5 shadow-[0_6px_16px_rgba(10,47,53,0.08)] transition focus-within:border-teal hover:border-[#C5D6DC]';
 
 /** Объёмный круглый медальон с иконкой */
 function Medal({ icon }: { icon: IconName }) {
   return (
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-teal-text shadow-[0_4px_10px_rgba(10,47,53,0.14),inset_0_-2px_0_rgba(10,47,53,0.05)]">
-      <Icon name={icon} size={22} strokeWidth={2.1} />
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-teal-text sm:h-11 sm:w-11 shadow-[0_4px_10px_rgba(10,47,53,0.14),inset_0_-2px_0_rgba(10,47,53,0.05)]">
+      <Icon name={icon} size={20} strokeWidth={2.1} />
     </span>
   );
 }
@@ -55,7 +55,7 @@ export function SearchPanel({ filters, onChange, onSubmit }: { filters: SearchFi
           setDatesOpen(false);
           onSubmit();
         }}
-        className="relative flex flex-col gap-3 rounded-[26px] border border-white/90 bg-white/55 p-4 shadow-[0_10px_30px_rgba(10,47,53,0.08)] backdrop-blur-[2px] sm:p-5"
+        className="relative flex flex-col gap-2 rounded-[24px] border border-white/90 bg-white/55 p-2.5 shadow-[0_10px_30px_rgba(10,47,53,0.08)] backdrop-blur-[2px] sm:gap-3 sm:p-5"
       >
         <label className={PILL}>
           <Medal icon="search" />
@@ -64,21 +64,21 @@ export function SearchPanel({ filters, onChange, onSubmit }: { filters: SearchFi
             value={filters.query ?? ''}
             onChange={(e) => onChange({ ...filters, query: e.target.value })}
             placeholder="Куда поедем? Посёлок, город или пансионат"
-            className="h-full min-w-0 flex-1 bg-transparent text-[17px] font-medium text-ink outline-none placeholder:font-normal placeholder:text-muted"
+            className="h-full min-w-0 flex-1 bg-transparent text-base font-medium sm:text-[17px] text-ink outline-none placeholder:font-normal placeholder:text-muted"
           />
         </label>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
           <div ref={datesRef} className="relative">
             <button type="button" aria-expanded={datesOpen} aria-haspopup="dialog" onClick={() => setDatesOpen((v) => !v)} className={PILL}>
               <Medal icon="calendar" />
-              <span className="min-w-0 truncate text-[17px]">
+              <span className="min-w-0 truncate text-[15px] sm:text-[17px]">
                 <span className="font-medium text-ink">Даты</span>
                 <span className="text-muted"> • {hasDates ? formatRange(filters.checkIn!, filters.checkOut!) : 'Выбрать'}</span>
               </span>
             </button>
             {datesOpen && (
-              <div role="dialog" aria-label="Даты поездки" className="absolute left-0 right-0 top-[68px] z-30 rounded-[22px] border border-line bg-white p-4 shadow-soft sm:right-auto sm:w-[340px]">
+              <div role="dialog" aria-label="Даты поездки" className="absolute left-0 right-0 top-[58px] z-30 sm:top-[66px] rounded-[22px] border border-line bg-white p-4 shadow-soft sm:right-auto sm:w-[340px]">
                 <div className="grid grid-cols-2 gap-3">
                   <DateField
                     label="Заезд"
@@ -111,10 +111,10 @@ export function SearchPanel({ filters, onChange, onSubmit }: { filters: SearchFi
 
           <div className={PILL} role="group" aria-label="Количество гостей">
             <Medal icon="users" />
-            <span className="min-w-0 flex-1 truncate text-[17px] font-medium text-ink" aria-live="polite">
+            <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-ink sm:text-[17px]" aria-live="polite">
               {guests} {plural(guests, ['гость', 'гостя', 'гостей'])}
             </span>
-            <div className="-mr-3 flex items-center gap-2">
+            <div className="-mr-2.5 flex items-center gap-1.5 sm:-mr-3 sm:gap-2">
               <StepButton label="Меньше гостей" disabled={guests <= GUESTS_MIN} onClick={() => setGuests(guests - 1)}>
                 −
               </StepButton>
@@ -139,7 +139,7 @@ function StepButton({ label, disabled, onClick, children }: { label: string; dis
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex h-10 w-10 items-center justify-center rounded-full border border-[#DCE6EA] bg-white text-xl font-semibold leading-none text-ink shadow-[0_3px_8px_rgba(10,47,53,0.1)] transition hover:border-teal active:scale-90 disabled:opacity-35 disabled:shadow-none"
+      className="flex h-9 w-9 items-center justify-center rounded-full border border-[#DCE6EA] bg-white text-xl sm:h-10 sm:w-10 font-semibold leading-none text-ink shadow-[0_3px_8px_rgba(10,47,53,0.1)] transition hover:border-teal active:scale-90 disabled:opacity-35 disabled:shadow-none"
     >
       {children}
     </button>
@@ -157,7 +157,7 @@ function DateField({ label, value, min, onChange }: { label: string; value: stri
 
 function SubmitButton({ children }: { children: ReactNode }) {
   return (
-    <TactileButton type="submit" className="mx-auto mt-1 max-w-[280px]">
+    <TactileButton type="submit" className="mx-auto mt-0.5 h-[50px]! max-w-[260px] sm:mt-1 sm:h-[60px]! sm:max-w-[280px]">
       {children}
     </TactileButton>
   );
