@@ -212,3 +212,14 @@
 .leto-intro-bottom .leto-scroll { margin-top: 18px; }
 .leto-hint { font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #ff6b4a; animation: leto-pulse 2.4s ease-in-out infinite; }
 @keyframes leto-pulse { 50% { opacity: .45; } }
+
+/* ---------- первый экран: «живое озеро» ---------- */
+.leto-lake { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: pointer; display: block; }
+.leto-intro-lake { background: #0a2f35; }
+.leto-intro-lake .leto-intro-bottom { bottom: max(22px, 5svh); }
+.leto-intro-lake .leto-lead { color: rgba(255, 255, 255, .9); text-shadow: 0 1px 8px rgba(0, 0, 0, .35); }
+.leto-intro-lake .leto-hint { color: #ffe3a3; background: rgba(10, 47, 53, .45); padding: 6px 12px; border-radius: 999px; backdrop-filter: blur(4px); }
+.leto-intro-lake .leto-scroll { border-color: rgba(255, 255, 255, .6); }
+.leto-intro-lake .leto-kicker { color: #0a2f35; }
+.leto-lake-fallback { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; background: linear-gradient(180deg, #fdeee0 0%, #ffb896 58%, #2e8f9a 60%, #0a3f4a 100%); }
+.leto-lake-fallback span { margin-top: -18vh; font-family: var(--font-brand); font-weight: 700; font-size: clamp(44px, 9vw, 110px); line-height: .95; color: #0a2f35; }

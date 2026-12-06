@@ -1,0 +1,297 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+
+/**
+ * «Живое озеро»: рассвет над Иссык-Кулем на WebGL.
+ * Солнце встаёт из-за гор, по воде бежит рябь и дробится солнечная дорожка,
+ * заголовок отражается в воде. Касание или курсор — круги по воде; наклон телефона сдвигает свет.
+ * Без WebGL или при «уменьшить движение» — спокойная картинка (fallback).
+ */
+const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
+
+const FRAG = `
+precision highp float;
+uniform vec2 uRes;
+uniform float uTime;
+uniform float uIntro;
+uniform float uTilt;
+uniform sampler2D uText;
+uniform vec4 uRip[8];
+const float H = 0.40; // линия горизонта (доля высоты снизу)
+
+float aspect() { return uRes.x / uRes.y; }
+vec2 sunPos() { return vec2(0.5 + uTilt * 0.10, H + mix(-0.10, 0.125, uIntro)); }
+
+// небо, солнце, горы и заголовок в точке p (uv, y — снизу вверх)
+vec3 sky(vec2 p, float ta) {
+  float t = clamp((p.y - H) / (1.0 - H), 0.0, 1.0);
+  vec3 night = mix(vec3(0.10, 0.13, 0.27), vec3(0.03, 0.05, 0.13), t);
+  vec3 dawn = mix(vec3(1.0, 0.64, 0.46), vec3(0.99, 0.93, 0.86), pow(t, 0.65));
+  vec3 c = mix(night, dawn, uIntro);
+  vec2 sp = sunPos();
+  vec2 d = (p - sp) * vec2(aspect(), 1.0);
+  float r = length(d);
+  c += vec3(1.0, 0.55, 0.30) * 0.75 * exp(-r * 4.0) * uIntro;
+  c += vec3(1.0, 0.80, 0.55) * 0.35 * exp(-r * 14.0) * uIntro;
+  c = mix(c, mix(vec3(1.0, 0.70, 0.38), vec3(1.0, 0.90, 0.62), smoothstep(0.06, 0.0, r)), smoothstep(0.062, 0.056, r));
+  // горы: дальний и ближний хребет
+  float x = p.x * aspect() + uTilt * 0.06;
+  float far = 0.055 + 0.035 * sin(x * 2.7 + 1.3) + 0.02 * sin(x * 6.9 + 0.4) + 0.01 * sin(x * 15.0);
+  float near = 0.035 + 0.028 * sin(x * 4.6 + 2.0) + 0.012 * sin(x * 11.0 + 1.0) + 0.006 * sin(x * 27.0);
+  float h = p.y - H;
+  vec3 haze = mix(vec3(0.20, 0.24, 0.36), vec3(0.55, 0.52, 0.55), uIntro);
+  if (h < far) c = mix(c, haze, 0.75);
+  if (h < near) c = mix(c, mix(vec3(0.05, 0.09, 0.16), vec3(0.10, 0.27, 0.29), uIntro), 0.92);
+  // заголовок (текстура с текстом)
+  vec4 tx = texture2D(uText, p);
+  c = mix(c, tx.rgb, tx.a * ta);
+  return c;
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / uRes;
+  if (uv.y >= H) { gl_FragColor = vec4(sky(uv, 1.0), 1.0); return; }
+
+  float depth = (H - uv.y) / H;            // 0 — горизонт, 1 — у самого края
+  float z = 1.0 / (depth + 0.035);         // перспектива: даль сжата
+  vec2 w = vec2((uv.x - 0.5) * aspect() * z * 0.9, z);
+  float t = uTime;
+
+  // нормаль волны — сумма бегущих синусов
+  vec2 n = vec2(0.0);
+  n += vec2(cos(w.x * 1.7 + t * 0.9 + w.y * 0.6), cos(w.y * 2.3 - t * 1.2)) * 0.55;
+  n += vec2(cos(w.x * 4.9 - t * 1.6 + w.y * 1.3), cos(w.y * 5.7 + t * 1.9 + w.x * 0.7)) * 0.28;
+  n += vec2(cos(w.x * 10.3 + t * 2.4), cos(w.y * 12.1 - t * 2.7)) * 0.14;
+  n *= 0.010 + depth * 0.022;
+
+  // круги от касаний
+  for (int i = 0; i < 8; i++) {
+    vec4 R = uRip[i];
+    float age = t - R.z;
+    if (R.w > 0.0 && age > 0.0 && age < 5.0) {
+      vec2 dv = (uv - R.xy) * vec2(aspect(), 2.6);
+      float dist = length(dv);
+      float front = age * 0.16;
+      float ring = sin(dist * 80.0 - age * 10.0) * exp(-age * 0.8) * exp(-abs(dist - front) * 14.0) * R.w;
+      n += (dv / (dist + 1e-4)) * ring * 0.035;
+    }
+  }
+
+  // отражение неба, солнца, гор и заголовка
+  vec2 rp = vec2(uv.x + n.x * 1.4, H + (H - uv.y) * 0.95 + n.y * 2.2);
+  vec3 refl = sky(rp, 0.1);
+  vec3 deep = mix(vec3(0.02, 0.17, 0.24), vec3(0.0, 0.42, 0.47), (1.0 - depth) * uIntro + 0.1);
+  vec3 c = mix(refl, deep, 0.22 + depth * 0.5);
+
+  // солнечная дорожка и блёстки
+  float sx = sunPos().x;
+  float col = exp(-pow((uv.x - sx) * aspect() / (0.025 + depth * 0.28), 2.0));
+  float glint = pow(max(0.0, sin(w.x * 38.0 + t * 2.6 + n.x * 300.0) * sin(w.y * 19.0 - t * 3.3 + n.y * 300.0)), 24.0);
+  c += vec3(1.0, 0.9, 0.7) * glint * col * 2.4 * uIntro;
+  c += vec3(1.0, 0.62, 0.38) * col * 0.22 * uIntro * (0.6 + 0.4 * sin(w.y * 6.0 - t * 2.0 + n.x * 120.0));
+  // мягкая виньетка к краю воды
+  c *= 1.0 - depth * 0.25;
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
+export function LakeHero() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [fallback, setFallback] = useState(false);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setFallback(true);
+    const gl = canvas.getContext('webgl', { antialias: false, alpha: false, preserveDrawingBuffer: false });
+    if (!gl) return setFallback(true);
+
+    const sh = (type: number, src: string) => {
+      const s = gl.createShader(type)!;
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader');
+      return s;
+    };
+    let prog: WebGLProgram;
+    try {
+      prog = gl.createProgram()!;
+      gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
+      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link');
+    } catch (e) {
+      console.warn('[leto] WebGL:', e);
+      return setFallback(true);
+    }
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const U = (n: string) => gl.getUniformLocation(prog, n);
+    const uRes = U('uRes');
+    const uTime = U('uTime');
+    const uIntro = U('uIntro');
+    const uTilt = U('uTilt');
+    const uRip = U('uRip');
+    gl.uniform1i(U('uText'), 0);
+
+    // текстура с заголовком — рисуем шрифтом сайта
+    const tex = gl.createTexture();
+    const textCanvas = document.createElement('canvas');
+    const drawText = () => {
+      const w = canvas.width;
+      const h = canvas.height;
+      textCanvas.width = w;
+      textCanvas.height = h;
+      const g = textCanvas.getContext('2d')!;
+      g.clearRect(0, 0, w, h);
+      const css = getComputedStyle(document.documentElement);
+      const fam = [css.getPropertyValue('--font-outfit').trim(), css.getPropertyValue('--font-inter').trim(), 'sans-serif'].filter(Boolean).join(', ');
+      const mobile = w / (window.devicePixelRatio || 1) < 640;
+      const lines = mobile ? ['Лето на', 'Иссык-Куле'] : ['Лето', 'на Иссык-Куле'];
+      let fs = Math.min(w * (mobile ? 0.17 : 0.095), h * 0.12);
+      g.font = `700 ${fs}px ${fam}`;
+      const wide = Math.max(...lines.map((l) => g.measureText(l).width));
+      if (wide > w * 0.9) fs *= (w * 0.9) / wide;
+      g.font = `700 ${fs}px ${fam}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = '#0A2F35';
+      // по центру неба, над горами
+      const cy = h * 0.235;
+      g.fillText(lines[0], w / 2, cy - fs * 0.55);
+      g.fillText(lines[1], w / 2, cy + fs * 0.55);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textCanvas);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    };
+
+    const resize = () => {
+      const r = canvas.getBoundingClientRect();
+      // на телефоне рисуем чуть мельче и растягиваем — экономим батарею, вода всё равно мягкая
+      const scale = Math.min(window.devicePixelRatio || 1, r.width < 640 ? 1.5 : 1.75);
+      canvas.width = Math.max(2, Math.round(r.width * scale));
+      canvas.height = Math.max(2, Math.round(r.height * scale));
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+      drawText();
+    };
+
+    // круги по воде
+    const ripples = new Float32Array(32);
+    let ri = 0;
+    const t0 = performance.now();
+    const now = () => (performance.now() - t0) / 1000;
+    const addRipple = (clientX: number, clientY: number, strength: number) => {
+      const r = canvas.getBoundingClientRect();
+      const x = (clientX - r.left) / r.width;
+      const y = 1 - (clientY - r.top) / r.height;
+      if (y > 0.4) return; // круги — только на воде
+      ripples.set([x, y, now(), strength], (ri % 8) * 4);
+      ri++;
+    };
+    let lastMove = 0;
+    const onMove = (e: PointerEvent) => {
+      const t = performance.now();
+      if (t - lastMove < 110) return;
+      lastMove = t;
+      addRipple(e.clientX, e.clientY, e.pointerType === 'mouse' ? 0.45 : 0.6);
+    };
+    let tiltAsked = false;
+    const onDown = (e: PointerEvent) => {
+      addRipple(e.clientX, e.clientY, 1);
+      // iPhone спрашивает разрешение на наклон только по касанию
+      const D = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
+      if (!tiltAsked && D?.requestPermission) {
+        tiltAsked = true;
+        D.requestPermission().catch(() => undefined);
+      }
+    };
+    let tilt = 0;
+    let tiltTarget = 0;
+    const onOrient = (e: DeviceOrientationEvent) => {
+      if (e.gamma != null) tiltTarget = Math.max(-1, Math.min(1, e.gamma / 35));
+    };
+    const onMouse = (e: MouseEvent) => {
+      tiltTarget = (e.clientX / window.innerWidth - 0.5) * 0.8;
+    };
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerdown', onDown);
+    window.addEventListener('deviceorientation', onOrient);
+    window.addEventListener('mousemove', onMouse);
+
+    let raf = 0;
+    let visible = true;
+    const frame = () => {
+      raf = 0;
+      if (!visible) return;
+      const t = now();
+      tilt += (tiltTarget - tilt) * 0.05;
+      const intro = Math.min(1, t / 3.2);
+      gl.uniform1f(uTime, t);
+      gl.uniform1f(uIntro, intro * intro * (3 - 2 * intro));
+      gl.uniform1f(uTilt, tilt);
+      gl.uniform4fv(uRip, ripples);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      raf = requestAnimationFrame(frame);
+    };
+    const start = () => {
+      if (!raf && visible) raf = requestAnimationFrame(frame);
+    };
+    // не тратим батарею, когда экран не виден
+    const io = new IntersectionObserver(([en]) => {
+      visible = en.isIntersecting && document.visibilityState === 'visible';
+      start();
+    });
+    io.observe(canvas);
+    const onVis = () => {
+      visible = document.visibilityState === 'visible';
+      start();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    let rt: ReturnType<typeof setTimeout> | undefined;
+    const onResize = () => {
+      clearTimeout(rt);
+      rt = setTimeout(resize, 150);
+    };
+    window.addEventListener('resize', onResize);
+
+    void (document.fonts?.ready ?? Promise.resolve()).then(() => {
+      resize();
+      start();
+    });
+
+    return () => {
+      visible = false;
+      cancelAnimationFrame(raf);
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('deviceorientation', onOrient);
+      window.removeEventListener('mousemove', onMouse);
+      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerdown', onDown);
+    };
+  }, []);
+
+  if (fallback)
+    return (
+      <div className="leto-lake-fallback" aria-hidden="true">
+        <span>
+          Лето
+          <br />
+          на&nbsp;Иссык-Куле
+        </span>
+      </div>
+    );
+  return <canvas ref={ref} className="leto-lake" aria-hidden="true" />;
+}

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Kapi, type KapiPose } from '@/components/kapi/Kapi';
 import { LogoMark, Wordmark } from '@/components/Logo';
-import { ParticleHero } from './ParticleHero';
+import { LakeHero } from './LakeHero';
 import './leto.css';
 
 /**
@@ -107,13 +107,13 @@ export default function LetoPage() {
           </div>
         </section>
       ) : (
-        /* искры собираются в знак Uplace и перетекают в надпись; касание — разлетаются */
-        <section className="leto-intro leto-intro-sparks">
-          <ParticleHero />
+        /* «живое озеро»: рассвет, рябь, солнечная дорожка, заголовок отражается в воде; касание — круги */
+        <section className="leto-intro leto-intro-sparks leto-intro-lake">
+          <LakeHero />
           <h1 className="sr-only">Лето на Иссык-Куле</h1>
           <p className="leto-kicker leto-intro-top">Uplace · лето 2027</p>
           <div className="leto-intro-bottom">
-            <p className="leto-hint">Коснись искр — разлетятся</p>
+            <p className="leto-hint">Коснись воды — пойдут круги</p>
             <p className="leto-lead">Один день от рассвета до заката. Листай — и выбери, где проснуться завтра.</p>
             <span className="leto-scroll" aria-hidden="true">
               <span />
