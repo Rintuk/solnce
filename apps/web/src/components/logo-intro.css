@@ -29,8 +29,9 @@
 .li-tag { animation: li-tag .4s 1s ease both; }
 @keyframes li-tag { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
-/* уже видели в этот визит или «уменьшить движение» — сразу готовый логотип */
-.logo-intro.is-still *, .li-word.is-still > span, .li-tag.is-still { animation: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; transform: none !important; }
+/* «уменьшить движение» — без движения, только мягкое проявление целиком */
 @media (prefers-reduced-motion: reduce) {
-  .logo-intro *, .li-word > span, .li-tag { animation: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; transform: none !important; }
+  .logo-intro *, .li-word > span, .li-tag { animation: none !important; stroke-dashoffset: 0 !important; transform: none !important; }
+  .logo-intro, .li-word, .li-tag { animation: li-fade .6s ease both !important; }
+  @keyframes li-fade { from { opacity: 0; } to { opacity: 1; } }
 }
