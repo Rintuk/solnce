@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { BRAND } from '@/lib/brand';
 import './logo-intro.css';
 
@@ -12,6 +12,33 @@ import './logo-intro.css';
  * «Уменьшить движение» (часто включается режимом энергосбережения на Android) — только мягкое проявление.
  * Откат: в AuthCard вернуть LogoMark / Wordmark вместо LogoIntroMark / LogoIntroWord.
  */
+// Старт — только когда страница загрузилась (фон, шрифты) и браузер реально рисует:
+// на телефоне иначе анимация успевает отыграть «за кадром», пока грузится страница.
+let readyPromise: Promise<void> | null = null;
+function pageReady() {
+  if (!readyPromise) {
+    readyPromise = new Promise<void>((resolve) => {
+      const go = () => requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      const fonts = (document as Document & { fonts?: { ready: Promise<unknown> } }).fonts?.ready ?? Promise.resolve();
+      const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise<void>((r) => window.addEventListener('load', () => r(), { once: true }));
+      // не ждём дольше 2,5 с — медленный фон не должен держать логотип
+      Promise.race([Promise.all([fonts, loaded]), new Promise((r) => setTimeout(r, 2500))]).then(go);
+    });
+  }
+  return readyPromise;
+}
+function useGo() {
+  const [go, setGo] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    pageReady().then(() => alive && setGo(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return go ? 'li-go' : 'li-wait';
+}
+
 const WAVES = [
   { d: 'M402 406 C408.3 404.2 427.0 398.2 440 395 C453.0 391.8 466.7 388.8 480 387 C493.3 385.2 506.7 384.3 520 384 C533.3 383.7 546.7 383.7 560 385 C573.3 386.3 586.7 388.8 600 392 C613.3 395.2 626.7 400.0 640 404 C653.3 408.0 666.7 412.8 680 416 C693.3 419.2 706.7 421.3 720 423 C733.3 424.7 746.7 425.8 760 426 C773.3 426.2 786.7 425.5 800 424 C813.3 422.5 827.0 420.2 840 417 C853.0 413.8 871.7 407.0 878 405', c: '#2FA392', w: 22 },
   { d: 'M432 457 C438.3 455.2 457.0 449.2 470 446 C483.0 442.8 496.7 439.7 510 438 C523.3 436.3 536.7 435.8 550 436 C563.3 436.2 576.7 437.0 590 439 C603.3 441.0 616.7 444.2 630 448 C643.3 451.8 656.7 458.0 670 462 C683.3 466.0 696.7 469.8 710 472 C723.3 474.2 736.7 474.8 750 475 C763.3 475.2 776.7 475.3 790 473 C803.3 470.7 820.3 464.0 830 461 C839.7 458.0 845.0 456.0 848 455', c: '#0E3A3F', w: 22 },
@@ -31,6 +58,7 @@ const UP =
 export function LogoIntroMark({ size = 128 }: { size?: number }) {
   // свои id масок у каждой копии: на странице две копии (обычная и для низких экранов), одна скрыта —
   // с общими id браузер брал бы маску из скрытой и рисунок «плыл»
+  const go = useGo();
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const up = `li-up-${uid}`;
   const sky = `li-sky-${uid}`;
@@ -41,7 +69,7 @@ export function LogoIntroMark({ size = 128 }: { size?: number }) {
       width={size}
       height={Math.round(size * 1.03)}
       aria-hidden="true"
-      className={`logo-intro`}
+      className={`logo-intro ${go}`}
     >
       <defs>
         <clipPath id={up}>
@@ -90,8 +118,9 @@ export function LogoIntroMark({ size = 128 }: { size?: number }) {
 
 /** «Uplace» — буквы въезжают снизу одна за другой */
 export function LogoIntroWord({ className = '' }: { className?: string }) {
+  const go = useGo();
   return (
-    <span className={`li-word font-brand font-bold tracking-tight text-ink ${className}`} aria-label={BRAND.name}>
+    <span className={`li-word ${go} font-brand font-bold tracking-tight text-ink ${className}`} aria-label={BRAND.name}>
       {BRAND.name.split('').map((ch, i) => (
         <span key={i} aria-hidden="true" style={{ animationDelay: `${0.62 + i * 0.05}s` }}>
           {ch}
@@ -103,5 +132,6 @@ export function LogoIntroWord({ className = '' }: { className?: string }) {
 
 /** Подпись проявляется последней */
 export function LogoIntroTagline({ className = '', children }: { className?: string; children: React.ReactNode }) {
-  return <span className={`li-tag ${className}`}>{children}</span>;
+  const go = useGo();
+  return <span className={`li-tag ${go} ${className}`}>{children}</span>;
 }

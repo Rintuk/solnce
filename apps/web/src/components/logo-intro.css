@@ -29,9 +29,16 @@
 .li-tag { animation: li-tag .4s 1s ease both; }
 @keyframes li-tag { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
-/* «уменьшить движение» — без движения, только мягкое проявление целиком */
+/* пока страница грузится — всё стоит в начальном положении (паузa), старт по классу li-go */
+.logo-intro.li-wait *, .li-word.li-wait > span, .li-tag.li-wait { animation-play-state: paused !important; }
+.logo-intro .li-ray.li-ray, .logo-intro .li-wave.li-wave { animation-fill-mode: both; }
+
+/* «уменьшить движение» (часто включается энергосбережением на Android): тот же порядок появления,
+   но без движения — части проявляются по очереди */
 @media (prefers-reduced-motion: reduce) {
-  .logo-intro *, .li-word > span, .li-tag { animation: none !important; stroke-dashoffset: 0 !important; transform: none !important; }
-  .logo-intro, .li-word, .li-tag { animation: li-fade .6s ease both !important; }
-  @keyframes li-fade { from { opacity: 0; } to { opacity: 1; } }
+  .logo-intro .li-land, .logo-intro .li-sun, .logo-intro .li-pin, .logo-intro .li-ray, .logo-intro .li-wave, .li-word > span, .li-tag {
+    animation-name: li-fade !important; animation-duration: .4s !important; animation-fill-mode: both !important; animation-timing-function: ease !important;
+    stroke-dashoffset: 0 !important; transform: none !important;
+  }
 }
+@keyframes li-fade { from { opacity: 0; } to { opacity: 1; } }
