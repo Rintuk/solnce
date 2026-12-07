@@ -1,0 +1,44 @@
+/* Появление логотипа «Восход» (LogoIntro.tsx) */
+.logo-intro { overflow: visible; }
+.logo-intro .li-land { animation: li-land .45s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes li-land { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+.logo-intro .li-sun { animation: li-sun .6s .15s cubic-bezier(.2, .8, .25, 1.06) both; }
+@keyframes li-sun { from { transform: translateY(120px); } to { transform: none; } }
+
+.logo-intro .li-ray { stroke-dasharray: 1; stroke-dashoffset: 1; animation: li-draw .22s ease-out forwards; }
+.logo-intro .li-ray0 { animation-delay: .55s; }
+.logo-intro .li-ray1 { animation-delay: .61s; }
+.logo-intro .li-ray2 { animation-delay: .67s; }
+.logo-intro .li-ray3 { animation-delay: .73s; }
+
+.logo-intro .li-pin { transform-box: fill-box; transform-origin: 50% 100%; animation: li-pin .45s .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes li-pin { from { opacity: 0; transform: translateY(-60px) scale(.7); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+
+.logo-intro .li-wave { stroke-dasharray: 1; stroke-dashoffset: 1; animation: li-draw .45s cubic-bezier(.4, 0, .2, 1) forwards; }
+.logo-intro .li-wave0 { animation-delay: .3s; }
+.logo-intro .li-wave1 { animation-delay: .4s; }
+.logo-intro .li-wave2 { animation-delay: .5s; }
+.logo-intro .li-wave3 { animation-delay: .6s; }
+@keyframes li-draw { to { stroke-dashoffset: 0; } }
+
+.li-word { display: inline-flex; }
+.li-word > span { display: inline-block; animation: li-letter .42s cubic-bezier(.2, .8, .25, 1.1) both; }
+@keyframes li-letter { from { opacity: 0; transform: translateY(.45em); } to { opacity: 1; transform: none; } }
+
+.li-tag { animation: li-tag .4s 1s ease both; }
+@keyframes li-tag { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* пока страница грузится — всё стоит в начальном положении (паузa), старт по классу li-go */
+.logo-intro.li-wait *, .li-word.li-wait > span, .li-tag.li-wait { animation-play-state: paused !important; }
+.logo-intro .li-ray.li-ray, .logo-intro .li-wave.li-wave { animation-fill-mode: both; }
+
+/* «уменьшить движение» (часто включается энергосбережением на Android): тот же порядок появления,
+   но без движения — части проявляются по очереди */
+@media (prefers-reduced-motion: reduce) {
+  .logo-intro .li-land, .logo-intro .li-sun, .logo-intro .li-pin, .logo-intro .li-ray, .logo-intro .li-wave, .li-word > span, .li-tag {
+    animation-name: li-fade !important; animation-duration: .4s !important; animation-fill-mode: both !important; animation-timing-function: ease !important;
+    stroke-dashoffset: 0 !important; transform: none !important;
+  }
+}
+@keyframes li-fade { from { opacity: 0; } to { opacity: 1; } }
