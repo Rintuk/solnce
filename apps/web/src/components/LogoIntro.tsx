@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { BRAND } from '@/lib/brand';
 import './logo-intro.css';
 
@@ -31,46 +31,12 @@ function useGo() {
   const [go, setGo] = useState(false);
   useEffect(() => {
     let alive = true;
-    pageReady().then(() => {
-      if (goAt < 0) goAt = performance.now();
-      if (alive) setGo(true);
-    });
+    pageReady().then(() => alive && setGo(true));
     return () => {
       alive = false;
     };
   }, []);
   return go ? 'li-go' : 'li-wait';
-}
-
-// Диагностика на телефоне: /login?li-debug — табличка внизу (временно, для проверки)
-const T0 = typeof performance !== 'undefined' ? performance.now() : 0;
-let goAt = -1;
-function LiDebug({ svg }: { svg: React.RefObject<SVGSVGElement | null> }) {
-  const [txt, setTxt] = useState('');
-  useEffect(() => {
-    if (!location.search.includes('li-debug')) return;
-    const mountAt = Math.round(performance.now() - T0);
-    const tick = () => {
-      const el = svg.current;
-      const anims = el?.getAnimations?.({ subtree: true }) ?? [];
-      const box = el?.getBoundingClientRect();
-      setTxt(
-        [
-          navigator.userAgent,
-          `reduce-motion: ${matchMedia('(prefers-reduced-motion: reduce)').matches}`,
-          `mount: ${mountAt} ms, go: ${goAt < 0 ? '—' : Math.round(goAt - T0) + ' ms'}, now: ${Math.round(performance.now() - T0)} ms`,
-          `class: ${el?.getAttribute('class')}, size: ${box ? Math.round(box.width) + '×' + Math.round(box.height) : '—'}`,
-          `animations: ${anims.length} [${anims.slice(0, 4).map((a) => `${a.playState}@${Math.round(Number(a.currentTime ?? -1))}`).join(', ')}]`,
-          `readyState: ${document.readyState}`,
-        ].join(' | '),
-      );
-    };
-    tick();
-    const id = setInterval(tick, 250);
-    return () => clearInterval(id);
-  }, [svg]);
-  if (!txt) return null;
-  return <pre style={{ position: 'fixed', left: 4, right: 4, bottom: 4, zIndex: 9999, margin: 0, padding: 8, font: '11px/1.35 monospace', whiteSpace: 'pre-wrap', background: 'rgba(0,0,0,.8)', color: '#fff', borderRadius: 8 }}>{txt}</pre>;
 }
 
 const WAVES = [
@@ -93,16 +59,12 @@ export function LogoIntroMark({ size = 128 }: { size?: number }) {
   // свои id масок у каждой копии: на странице две копии (обычная и для низких экранов), одна скрыта —
   // с общими id браузер брал бы маску из скрытой и рисунок «плыл»
   const go = useGo();
-  const ref = useRef<SVGSVGElement>(null);
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const up = `li-up-${uid}`;
   const sky = `li-sky-${uid}`;
   const sun = `li-sun-${uid}`;
   return (
-    <>
-    <LiDebug svg={ref} />
     <svg
-      ref={ref}
       viewBox="384 54 512 528"
       width={size}
       height={Math.round(size * 1.03)}
@@ -151,7 +113,6 @@ export function LogoIntroMark({ size = 128 }: { size?: number }) {
         <path key={i} className={`li-wave li-wave${i}`} d={w.d} fill="none" stroke={w.c} strokeWidth={w.w} strokeLinecap="round" pathLength={1} />
       ))}
     </svg>
-    </>
   );
 }
 
