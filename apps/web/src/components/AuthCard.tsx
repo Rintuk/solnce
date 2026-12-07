@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
-import { LogoMark, Wordmark } from '@/components/Logo';
+import { LogoIntroMark, LogoIntroTagline, LogoIntroWord } from '@/components/LogoIntro';
 import { BRAND } from '@/lib/brand';
 import { asset } from '@/lib/routes';
 
@@ -53,15 +53,15 @@ export function AuthCard({
         <div className="mt-auto flex flex-col items-center self-center pt-4 text-center md:mt-[8vh] md:pt-0"
         >
           <span className="short:hidden">
-            <LogoMark size={128} />
+            <LogoIntroMark size={128} />
           </span>
           <span className="hidden short:block">
-            <LogoMark size={84} />
+            <LogoIntroMark size={84} />
           </span>
-          <Wordmark className="mt-2 text-[52px] leading-none short:mt-1 short:text-[40px]" />
-          <span className="mt-2 text-[15px] font-medium leading-snug text-ink/80 short:text-[13px]">
+          <LogoIntroWord className="mt-2 text-[52px] leading-none short:mt-1 short:text-[40px]" />
+          <LogoIntroTagline className="mt-2 text-[15px] font-medium leading-snug text-ink/80 short:text-[13px]">
             {BRAND.taglineLines.map((l) => (<span key={l} className="block">{l}</span>))}
-          </span>
+          </LogoIntroTagline>
         </div>
 
         {/* на телефоне блок входа прижат к низу экрана, на компьютере — под логотипом */}
