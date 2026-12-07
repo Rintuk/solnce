@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { BRAND } from '@/lib/brand';
 import './logo-intro.css';
 
@@ -28,6 +29,12 @@ const UP =
 
 /** Знак Uplace с анимацией «Восход» (тот же рисунок, что public/logo-mark.svg) */
 export function LogoIntroMark({ size = 128 }: { size?: number }) {
+  // свои id масок у каждой копии: на странице две копии (обычная и для низких экранов), одна скрыта —
+  // с общими id браузер брал бы маску из скрытой и рисунок «плыл»
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const up = `li-up-${uid}`;
+  const sky = `li-sky-${uid}`;
+  const sun = `li-sun-${uid}`;
   return (
     <svg
       viewBox="384 54 512 528"
@@ -37,14 +44,14 @@ export function LogoIntroMark({ size = 128 }: { size?: number }) {
       className={`logo-intro`}
     >
       <defs>
-        <clipPath id="li-up">
+        <clipPath id={up}>
           <path d={UP} />
         </clipPath>
         {/* солнце видно только над подножием гор — «встаёт из-за хребта» */}
-        <clipPath id="li-sky">
+        <clipPath id={sky}>
           <rect x="384" y="0" width="512" height="330" />
         </clipPath>
-        <mask id="li-sun" maskUnits="userSpaceOnUse" x="0" y="0" width="1280" height="714">
+        <mask id={sun} maskUnits="userSpaceOnUse" x="0" y="0" width="1280" height="714">
           <rect width="1280" height="714" fill="#fff" />
           <path d="M558 205 L640 301 L684 255 L684 440 L380 440 Z" fill="#000" stroke="#000" strokeWidth="20" strokeLinejoin="round" />
           <path d="M648 306 L758 196 L878 316" fill="none" stroke="#000" strokeWidth="40" strokeLinejoin="miter" />
@@ -55,15 +62,15 @@ export function LogoIntroMark({ size = 128 }: { size?: number }) {
           <line key={i} className={`li-ray li-ray${i}`} x1={x2} y1={y2} x2={x1} y2={y1} pathLength={1} />
         ))}
       </g>
-      <g clipPath="url(#li-sky)">
-        <g mask="url(#li-sun)">
+      <g clipPath={`url(#${sky})`}>
+        <g mask={`url(#${sun})`}>
           <g className="li-sun">
             <circle cx="648" cy="244" r="69" fill="#F2552F" />
             <path d="M575 213 A80 80 0 0 1 721 213" fill="none" stroke="#0E3A3F" strokeWidth="15" />
           </g>
         </g>
       </g>
-      <g className="li-land" clipPath="url(#li-up)">
+      <g className="li-land" clipPath={`url(#${up})`}>
         <path d="M558 205 L640 301 L684 255 L684 440 L380 440 Z M558 233 L604 289 L576 279 L546 313 L541 313 L539 288 L510 300 Z" fill="#0E3A3F" fillRule="evenodd" />
         <rect x="821" y="212" width="26" height="60" fill="#0E3A3F" />
         <path d="M648 306 L758 196 L878 316" fill="none" stroke="#0E3A3F" strokeWidth="20" strokeLinejoin="miter" strokeLinecap="round" />
