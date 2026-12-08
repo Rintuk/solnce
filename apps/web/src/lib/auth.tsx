@@ -26,6 +26,8 @@ export interface Profile {
   /** Телефон и «о себе» (миграция 016) — видит только сам пользователь */
   phone?: string | null;
   about?: string | null;
+  /** Тестирует бонусные баллы — ставит администратор (миграция 023) */
+  bonus_tester?: boolean;
 }
 
 interface AuthState {
