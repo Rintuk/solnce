@@ -297,8 +297,8 @@ export function LoginScreen() {
     </div>
   );
   const consent = (
-    <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs font-medium text-ink">
-      <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-4 w-4 accent-teal" />
+    <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-xs font-medium text-ink">
+      <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-px h-5 w-5 shrink-0 cursor-pointer accent-teal" />
       <span>
         Я принимаю{' '}
         <a href={`${BASE_PATH}/terms/`} target="_blank" rel="noopener" className="underline underline-offset-2">
@@ -340,12 +340,9 @@ export function LoginScreen() {
                   {busy === 'login' ? 'Входим…' : 'Войти'}
                 </button>
               </form>
-              <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2">
+              <div className="mt-1 flex flex-wrap items-center gap-x-2">
                 <button type="button" onClick={() => go('forgot')} className={LINK}>
                   Забыли пароль?
-                </button>
-                <button type="button" onClick={() => go('register')} className={LINK}>
-                  Нет аккаунта? Регистрация
                 </button>
               </div>
             </>
@@ -389,8 +386,14 @@ export function LoginScreen() {
               </button>
             )}
           </div>
+          <p className="mt-3 text-center text-sm text-ink/80">
+            Нет аккаунта?{' '}
+            <button type="button" onClick={() => go('register')} className="font-semibold text-teal-text underline underline-offset-4 hover:text-ink">
+              Зарегистрироваться
+            </button>
+          </p>
           {consent}
-          <p className="mt-1 pl-6 text-[11px] text-ink/70">Нужно для регистрации и входа через Google и Telegram</p>
+          <p className="mt-1 pl-[30px] text-[11px] text-ink/70">Нужно для регистрации и входа через Google и Telegram</p>
         </div>
       )}
 
