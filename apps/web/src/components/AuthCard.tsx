@@ -34,7 +34,7 @@ export function AuthCard({
     <div className={`relative -mb-32 min-h-[100dvh] overflow-hidden bg-cream md:mb-0 ${phase ? 'auth-scene' : ''} ${night ? 'auth-night' : ''}`}>
       {phase && (
         <div className="auth-lake">
-          <LakeHero key={night ? 'n' : 'd'} night={night} villages={night ? [0.14, 0.33, 0.68, 0.86] : []} reflect=".li-word" />
+          <LakeHero key={night ? 'n' : 'd'} night={night} villages={night ? [0.14, 0.33, 0.68, 0.86] : []} reflect={null} />
         </div>
       )}
 

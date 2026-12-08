@@ -10,7 +10,8 @@ import './lake.css';
  * заголовок отражается в воде. Касание или курсор — круги по воде; наклон телефона сдвигает свет.
  * Без WebGL или при «уменьшить движение» — спокойная картинка (fallback).
  * Общая копия сцены из промо «Лето» (app/leto/LakeHero.tsx) — для фона входа.
- * reflect — какие надписи страницы отражаются в воде (CSS-селектор).
+ * reflect — какие надписи страницы сцена рисует в небе и отражает в воде (CSS-селектор); null — никаких.
+ * Сцена рисует их сама поверх неба: настоящая надпись страницы должна стоять ровно там же (как в промо).
  */
 const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
 
@@ -207,7 +208,7 @@ export function LakeHero({
   villages = [],
   onTap,
   reflect,
-}: { night?: boolean; villages?: number[]; onTap?: (clientX: number, clientY: number) => void; reflect?: string } = {}) {
+}: { night?: boolean; villages?: number[]; onTap?: (clientX: number, clientY: number) => void; reflect?: string | null } = {}) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [fallback, setFallback] = useState(false);
   const onTapRef = useRef(onTap);
@@ -272,6 +273,7 @@ export function LakeHero({
       const kx = w / Math.max(1, cr.width);
       const ky = h / Math.max(1, cr.height);
       // ночью отражать нечего — заголовок финала стоит в небе отдельно
+      if (reflect === null) return upload();
       document.querySelectorAll<HTMLElement>(reflect ?? (night ? '.leto-wish-line' : '.leto-hero-line')).forEach((el) => {
         const r = el.getBoundingClientRect();
         const st = getComputedStyle(el);
@@ -283,6 +285,10 @@ export function LakeHero({
         g.fillStyle = el.dataset.reflect ?? '#0A2F35';
         g.fillText(el.dataset.text ?? el.textContent ?? '', (r.left + r.width / 2 - cr.left) * kx, (r.top + r.height / 2 - cr.top) * ky);
       });
+      upload();
+    };
+    // пустая или с надписями — текстура нужна шейдеру в любом случае
+    const upload = () => {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
