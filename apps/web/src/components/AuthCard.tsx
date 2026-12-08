@@ -1,13 +1,17 @@
-import Image from 'next/image';
+'use client';
+
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { LogoIntroMark, LogoIntroTagline, LogoIntroWord } from '@/components/LogoIntro';
+import { LakeHero } from '@/components/promo/LakeHero';
+import { useDayPhase } from '@/lib/dayPhase';
+import './auth-bg.css';
 import { BRAND } from '@/lib/brand';
-import { asset } from '@/lib/routes';
 
 /**
  * Обычная страница входа и регистрации — без Капи (помощник появляется только после регистрации,
- * на шагах «Добро пожаловать»). Фон с морем, крупный логотип, заголовок, ошибка и форма в карточке.
+ * на шагах «Добро пожаловать»). Фон — живое озеро из промо «Лето» (WebGL): рассвет, ночью — звёзды и огни посёлков,
+ * крупный логотип, заголовок, ошибка и форма в карточке.
  */
 export function AuthCard({
   title,
@@ -23,18 +27,16 @@ export function AuthCard({
   onBack?: () => void;
   children: ReactNode;
 }) {
+  const phase = useDayPhase();
+  const night = phase === 'night';
   return (
     // -mb-32: здесь нет нижнего меню, убираем отступ под него из общего макета
-    <div className="relative -mb-32 min-h-[100dvh] overflow-hidden md:mb-0">
-      <Image
-        src={asset('/login-bg.jpg')}
-        alt=""
-        fill
-        priority
-        sizes="100vw"
-        className="object-cover object-[50%_55%]"
-      />
-      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(250,247,242,0.94)_0%,rgba(250,247,242,0.8)_40%,rgba(250,247,242,0.35)_70%,rgba(10,47,53,0.2)_100%)]" />
+    <div className={`relative -mb-32 min-h-[100dvh] overflow-hidden bg-cream md:mb-0 ${phase ? 'auth-scene' : ''} ${night ? 'auth-night' : ''}`}>
+      {phase && (
+        <div className="auth-lake">
+          <LakeHero key={night ? 'n' : 'd'} night={night} villages={night ? [0.14, 0.33, 0.68, 0.86] : []} reflect=".li-word" />
+        </div>
+      )}
 
       <div className="relative mx-auto flex min-h-[100dvh] max-w-md flex-col px-5 pb-5 pt-4 short:pb-3 short:pt-2">
         <div className="flex h-11 items-center">

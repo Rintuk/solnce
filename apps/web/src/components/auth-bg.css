@@ -1,0 +1,10 @@
+/* Вход на фоне живого озера: логотип и подписи читаются на рассвете и ночью */
+.auth-scene:not(.auth-night) .li-tag { color: #0a2f35; text-shadow: 0 0 2px rgba(255, 248, 240, 0.95), 0 0 12px rgba(255, 248, 240, 0.85); }
+.auth-night .li-word { color: #fff; }
+.auth-night .li-tag { color: rgba(255, 255, 255, 0.88); text-shadow: 0 0 10px rgba(2, 7, 23, 0.9); }
+.auth-night .logo-intro { filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.55)); }
+.auth-night h1 { color: #fff; }
+.auth-night h1 + p { color: rgba(255, 255, 255, 0.85); }
+.auth-lake { position: absolute; inset: 0; animation: auth-lake-in 0.6s ease both; }
+@keyframes auth-lake-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .auth-lake { animation: none; } }
