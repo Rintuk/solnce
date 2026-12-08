@@ -8,6 +8,9 @@ import { Marck_Script } from 'next/font/google';
 import { LakeHero } from './LakeHero';
 import './leto.css';
 
+// Промо открывают по адресу ветки (там демо без базы) — кнопки ведут на рабочий сайт
+const LIVE = 'https://solnce.pages.dev';
+
 /**
  * ПРОБА (ветка promo-leto): промо-страница «Лето на Иссык-Куле».
  * Прокрутка ведёт день от рассвета к закату: небо меняет цвета, солнце идёт по дуге,
@@ -260,7 +263,7 @@ export default function LetoPage() {
             </p>
             <h2 className="leto-title">{a.title}</h2>
             <p className="leto-text">{a.text}</p>
-            <Link href={a.word === 'ВЕЧЕР' ? '/' : `/?radar=${encodeURIComponent(JSON.stringify({ query: place(a.word) }))}`} className="leto-btn">
+            <Link href={a.word === 'ВЕЧЕР' ? `${LIVE}/` : `${LIVE}/?radar=${encodeURIComponent(JSON.stringify({ query: place(a.word) }))}`} className="leto-btn">
               Жильё {a.word === 'ВЕЧЕР' ? 'у воды' : `— ${place(a.word)}`}
             </Link>
           </div>
@@ -295,7 +298,7 @@ export default function LetoPage() {
         <ul className="leto-villages" aria-label="Посёлки на берегу">
           {(narrow ? VILLAGES_MOBILE : VILLAGES).map((v) => (
             <li key={v.name} className={'minor' in v && v.minor ? 'minor' : ''} style={{ left: `${v.x * 100}%` }}>
-              <Link href={`/?radar=${encodeURIComponent(JSON.stringify({ query: v.name }))}`}>{v.name}</Link>
+              <Link href={`${LIVE}/?radar=${encodeURIComponent(JSON.stringify({ query: v.name }))}`}>{v.name}</Link>
             </li>
           ))}
         </ul>
@@ -319,10 +322,10 @@ export default function LetoPage() {
         </div>
         <div className="leto-final-bottom">
           <div className="leto-final-cta">
-            <Link href="/" className="leto-night-btn">
+            <Link href={`${LIVE}/`} className="leto-night-btn">
               Найти жильё
             </Link>
-            <Link href="/radar" className="leto-night-btn">
+            <Link href={`${LIVE}/radar`} className="leto-night-btn">
               Включить радар
             </Link>
           </div>
