@@ -1,0 +1,4 @@
+/* Живое озеро (WebGL) и спокойная картинка на случай без WebGL или «уменьшить движение» */
+.leto-lake { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; display: block; }
+.leto-lake-fallback { position: absolute; inset: 0; background: linear-gradient(180deg, #fdeee0 0%, #ffb896 58%, #2e8f9a 60%, #0a3f4a 100%); }
+.leto-lake-fallback.night { background: linear-gradient(180deg, #020717 0%, #141b40 58%, #0b1a33 60%, #02060f 100%); }

@@ -3,12 +3,14 @@
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
 import { LogoIntroMark, LogoIntroTagline, LogoIntroWord } from '@/components/LogoIntro';
-import { LoginScene, useScenePhase } from '@/components/LoginScene';
+import { LakeHero } from '@/components/promo/LakeHero';
+import { useDayPhase } from '@/lib/dayPhase';
+import './auth-bg.css';
 import { BRAND } from '@/lib/brand';
 
 /**
  * Обычная страница входа и регистрации — без Капи (помощник появляется только после регистрации,
- * на шагах «Добро пожаловать»). Фон — рисованный восход над озером по времени суток (LoginScene),
+ * на шагах «Добро пожаловать»). Фон — живое озеро из промо «Лето» (WebGL): рассвет, ночью — звёзды и огни посёлков,
  * крупный логотип, заголовок, ошибка и форма в карточке.
  */
 export function AuthCard({
@@ -25,11 +27,16 @@ export function AuthCard({
   onBack?: () => void;
   children: ReactNode;
 }) {
-  const phase = useScenePhase();
+  const phase = useDayPhase();
+  const night = phase === 'night';
   return (
     // -mb-32: здесь нет нижнего меню, убираем отступ под него из общего макета
-    <div className={`relative -mb-32 min-h-[100dvh] overflow-hidden bg-cream md:mb-0 ${phase ? 'auth-scene' : ''} ${phase === 'night' ? 'auth-night' : ''}`}>
-      {phase && <LoginScene phase={phase} />}
+    <div className={`relative -mb-32 min-h-[100dvh] overflow-hidden bg-cream md:mb-0 ${phase ? 'auth-scene' : ''} ${night ? 'auth-night' : ''}`}>
+      {phase && (
+        <div className="auth-lake">
+          <LakeHero key={night ? 'n' : 'd'} night={night} villages={night ? [0.14, 0.33, 0.68, 0.86] : []} reflect=".li-word" />
+        </div>
+      )}
 
       <div className="relative mx-auto flex min-h-[100dvh] max-w-md flex-col px-5 pb-5 pt-4 short:pb-3 short:pt-2">
         <div className="flex h-11 items-center">
