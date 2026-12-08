@@ -7,6 +7,7 @@ declare c text;
 begin
   for c in select conname from pg_constraint
            where conrelid = 'public.listings'::regclass and contype = 'c' and pg_get_constraintdef(oid) ilike '%scene%'
+             and conname <> 'listings_publish_ready'  -- проверку публикации не трогаем
   loop
     execute format('alter table public.listings drop constraint %I', c);
   end loop;
