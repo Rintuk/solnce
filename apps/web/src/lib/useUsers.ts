@@ -35,7 +35,7 @@ export function useUsers() {
 
   /** Изменить пользователя (роль или блокировку); база проверит, что это делает администратор */
   const patch = useCallback(
-    async (key: string, change: Partial<Pick<Profile, 'role' | 'blocked'>>) => {
+    async (key: string, change: Partial<Pick<Profile, 'role' | 'blocked' | 'bonus_tester'>>) => {
       if (!db) {
         const next = { ...readDemoUsers() };
         if (!next[key]) return;

@@ -10,6 +10,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { InstallApp } from '@/components/InstallApp';
 import { useApp } from '@/lib/store';
 import { useAuth } from '@/lib/auth';
+import { pointsWord, useBonus } from '@/lib/bonus';
 import { PasswordField, passwordProblems } from '@/components/PasswordField';
 import { PushCard } from '@/components/PushCard';
 import { DemandNotifyToggle } from '@/components/host/DemandNotifyToggle';
@@ -24,6 +25,7 @@ export default function ProfilePage() {
   const { favorites, currency, setCurrency } = useApp();
   const { signedIn, profile, loading, signOut, configured } = useAuth();
   const router = useRouter();
+  const { bonus } = useBonus();
   // после выхода — на страницу входа
   const logout = async () => {
     await signOut();
@@ -113,6 +115,9 @@ export default function ProfilePage() {
         {signedIn && profile?.role === 'host' && <Row href="/host" icon="panel" label="Панель хозяина" note="Запросы, объекты и статистика" />}
         {signedIn && profile?.role === 'admin' && <Row href="/admin" icon="panel" label="Панель администратора" note="Объявления, люди и реклама" />}
         {signedIn && profile?.role === 'guest' && <Row href="/radar" icon="radar" label="Радар" note="Сообщу о подходящем жилье, свободных датах и скидках" />}
+        {signedIn && bonus?.on && (
+          <Row href="/bonus" icon="gift" label={`Мои баллы: ${bonus.balance ?? 0}`} note={bonus.test ? `Тестовый режим · ${pointsWord(bonus.balance ?? 0)} не настоящие` : 'Как заработать и история'} />
+        )}
         {signedIn && <Row href="/notifications" icon="bell" label="Уведомления" note="Брони, сообщения, радар" />}
         {/* ВРЕМЕННО: визуальная проверка «подарка на шариках» — убрать вместе с GiftTest */}
         <Row href="/gift-boxes" icon="gift" label="Тест: подарок на шариках" note="12 коробок — нажми любую, ничего не начисляется" />
