@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
-import { initialsOf, useAuth, type Profile } from '@/lib/auth';
+import { initialsOf, useAuth } from '@/lib/auth';
 import { removeAvatarFiles, uploadAvatar } from '@/lib/avatar';
 
 /* ---------- Фото профиля в кружке ---------- */
@@ -82,30 +82,23 @@ function CameraIcon() {
 }
 
 /* ---------- Личные данные (имя и почта — из входа, не меняются) ---------- */
-const STYLES: { id: NonNullable<Profile['travel_style']>; label: string }[] = [
-  { id: 'beach', label: 'Пляж' },
-  { id: 'mountains', label: 'Горы' },
-  { id: 'city', label: 'Город' },
-];
-
 export function ProfileDetails() {
   const { profile, updateProfile } = useAuth();
   const [phone, setPhone] = useState(profile?.phone ?? '');
   const [about, setAbout] = useState(profile?.about ?? '');
-  const [style, setStyle] = useState<Profile['travel_style']>(profile?.travel_style ?? null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   if (!profile) return null;
 
   const phoneClean = phone.trim();
   const phoneOk = !phoneClean || /^\+?[0-9 ()-]{6,20}$/.test(phoneClean);
-  const changed = phoneClean !== (profile.phone ?? '') || about.trim() !== (profile.about ?? '') || style !== (profile.travel_style ?? null);
+  const changed = phoneClean !== (profile.phone ?? '') || about.trim() !== (profile.about ?? '');
 
   const save = async () => {
     if (!phoneOk || busy) return;
     setBusy(true);
     setMsg(null);
-    const r = await updateProfile({ phone: phoneClean || null, about: about.trim() || null, travel_style: style });
+    const r = await updateProfile({ phone: phoneClean || null, about: about.trim() || null });
     setBusy(false);
     setMsg(r.error ? { ok: false, text: r.error } : { ok: true, text: 'Сохранено' });
   };
@@ -156,22 +149,6 @@ export function ProfileDetails() {
           />
           <span className="block text-right text-xs text-muted">{about.length} / 500</span>
         </label>
-        <div>
-          <p className="text-sm font-semibold">{profile.role === 'host' ? 'Где ваше жильё' : 'Где любишь отдыхать'}</p>
-          <div role="group" className="mt-2 flex flex-wrap gap-2">
-            {STYLES.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                aria-pressed={style === s.id}
-                onClick={() => setStyle(style === s.id ? null : s.id)}
-                className={`h-10 rounded-full border-2 px-4 text-sm font-semibold transition ${style === s.id ? 'border-teal bg-teal-soft' : 'border-line bg-white hover:border-muted'}`}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-        </div>
         <div className="flex items-center gap-3">
           <button type="button" disabled={!changed || !phoneOk || busy} onClick={() => void save()} className="btn-3d h-11 rounded-btn bg-coral px-6 font-semibold text-white disabled:opacity-50">
             {busy ? 'Сохраняем…' : 'Сохранить'}

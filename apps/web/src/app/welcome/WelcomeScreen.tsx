@@ -3,18 +3,17 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
-import { Kapi, mountainPose, type KapiPose } from '@/components/kapi/Kapi';
+import { Kapi, type KapiPose } from '@/components/kapi/Kapi';
 import { KapiStage } from '@/components/kapi/KapiStage';
 import { useAuth } from '@/lib/auth';
 import { PasswordField, passwordProblems } from '@/components/PasswordField';
 import { safeNext } from '@/lib/supabase/config';
-import type { TravelStyle } from './steps';
 
 /**
  * Знакомство с Капи после регистрации (на странице входа Капи нет):
- * Капи представляется и спрашивает имя → гость или хозяин → где отдыхать (Капи переодевается) → готово.
+ * Капи представляется и спрашивает имя → гость или хозяин → готово.
  */
-type Step = 'name' | 'role' | 'style' | 'password' | 'done';
+type Step = 'name' | 'role' | 'password' | 'done';
 type Role = 'guest' | 'host';
 
 export function WelcomeScreen() {
@@ -25,7 +24,6 @@ export function WelcomeScreen() {
   const [step, setStep] = useState<Step>('name');
   const [name, setName] = useState('');
   const [role, setRoleChoice] = useState<Role | null>(null);
-  const [style, setStyle] = useState<TravelStyle | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
@@ -38,7 +36,7 @@ export function WelcomeScreen() {
     if (offer === null && profile) setOffer(profile.auth_provider === 'email' && !hasPassword);
   }, [offer, profile, hasPassword]);
   const offerPassword = offer === true;
-  const ORDER: Step[] = offerPassword ? ['name', 'role', 'style', 'password', 'done'] : ['name', 'role', 'style', 'done'];
+  const ORDER: Step[] = offerPassword ? ['name', 'role', 'password', 'done'] : ['name', 'role', 'done'];
 
   // Не вошли — на вход; регистрация уже пройдена — дальше (кроме момента, когда сами только что её завершили)
   useEffect(() => {
@@ -60,12 +58,12 @@ export function WelcomeScreen() {
   // после сохранения профиля (шаги «пароль» и «готово») назад не ведём
   const back = idx > 0 && step !== 'done' && step !== 'password' ? () => setStep(ORDER[idx - 1]) : undefined;
 
-  const finish = async (chosen: TravelStyle | null) => {
+  const finish = async () => {
     if (saving || !role) return;
     setSaving(true);
     setError(null);
     setFinished(true);
-    const { error: e } = await updateProfile({ full_name: trimmed, role, travel_style: chosen, onboarded: true });
+    const { error: e } = await updateProfile({ full_name: trimmed, role, onboarded: true });
     setSaving(false);
     if (e) {
       setFinished(false);
@@ -80,7 +78,6 @@ export function WelcomeScreen() {
     return <div className="flex min-h-[60vh] items-center justify-center text-muted">Загружаем…</div>;
   }
 
-  const stylePose: Record<TravelStyle, KapiPose> = { beach: 'beach', mountains: mountainPose(), city: 'city' };
   const isHost = role === 'host';
 
   const scene: Record<Step, { pose: KapiPose; say: ReactNode }> = {
@@ -88,10 +85,6 @@ export function WelcomeScreen() {
     role: {
       pose: role === 'host' ? 'host' : role === 'guest' ? 'search' : 'map',
       say: `Приятно познакомиться, ${firstName}! Ты ищешь жильё или сдаёшь своё?`,
-    },
-    style: {
-      pose: style ? stylePose[style] : 'pointing',
-      say: style ? STYLE_SAY[style] : isHost ? 'Где находится твоё жильё?' : 'А где ты любишь отдыхать? Я переоденусь 😉',
     },
     password: {
       pose: 'verify',
@@ -143,43 +136,10 @@ export function WelcomeScreen() {
           ).map((r) => (
             <Choice key={r.id} active={role === r.id} pose={r.pose} title={r.title} note={r.note} onClick={() => setRoleChoice(r.id)} />
           ))}
-          <button type="button" disabled={!role} onClick={() => setStep('style')} className="btn-3d mt-1 h-13 short:h-11 rounded-full bg-coral py-3.5 text-base font-semibold text-white transition hover:bg-coral-dark disabled:opacity-50">
-            Дальше
-          </button>
-          <p className="text-center text-xs text-ink/80 short:hidden">От выбора зависит, что будет в приложении: поиск жилья или панель хозяина</p>
-        </div>
-      )}
-
-      {step === 'style' && (
-        <div className="flex flex-col gap-3 short:gap-2">
-          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={isHost ? 'Где жильё' : 'Где любишь отдыхать'}>
-            {(Object.keys(STYLE_LABEL) as TravelStyle[]).map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="radio"
-                aria-checked={style === s}
-                onClick={() => setStyle(s)}
-                className={`flex flex-col items-center gap-1 rounded-card border-2 bg-white px-1 pb-2 pt-2 transition ${style === s ? 'border-teal shadow-soft' : 'border-transparent hover:border-ink/20'}`}
-              >
-                <span className="flex h-20 items-end short:h-14">
-                  <Kapi pose={stylePose[s]} height={76} className="short:h-14 short:w-auto" />
-                </span>
-                <span className="text-sm font-semibold">{STYLE_LABEL[s]}</span>
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            disabled={!style || saving}
-            onClick={() => finish(style)}
-            className="btn-3d mt-1 h-13 short:h-11 rounded-full bg-coral py-3.5 text-base font-semibold text-white transition hover:bg-coral-dark disabled:opacity-50"
-          >
+          <button type="button" disabled={!role || saving} onClick={() => void finish()} className="btn-3d mt-1 h-13 short:h-11 rounded-full bg-coral py-3.5 text-base font-semibold text-white transition hover:bg-coral-dark disabled:opacity-50">
             {saving ? 'Сохраняем…' : 'Готово'}
           </button>
-          <button type="button" disabled={saving} onClick={() => finish(null)} className="h-10 text-sm font-semibold text-ink/70 underline-offset-4 hover:underline">
-            {isHost ? 'Укажу позже' : 'Везде понемногу'}
-          </button>
+          <p className="text-center text-xs text-ink/80 short:hidden">От выбора зависит, что будет в приложении: поиск жилья или панель хозяина</p>
         </div>
       )}
 
@@ -226,13 +186,6 @@ export function WelcomeScreen() {
     </KapiStage>
   );
 }
-
-const STYLE_LABEL: Record<TravelStyle, string> = { beach: 'Пляж', mountains: 'Горы', city: 'Город' };
-const STYLE_SAY: Record<TravelStyle, string> = {
-  beach: 'Пляж! Шезлонг, Иссык-Куль и кокос — я уже готов 🌞',
-  mountains: 'Горы! Рюкзак собран, тропы ждут ⛰️',
-  city: 'Город! Кофе, уютные квартиры и всё рядом ☕',
-};
 
 function Choice({ active, pose, title, note, onClick }: { active: boolean; pose: KapiPose; title: string; note: string; onClick: () => void }) {
   return (
