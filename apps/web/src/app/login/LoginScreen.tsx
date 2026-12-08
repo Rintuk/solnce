@@ -393,7 +393,6 @@ export function LoginScreen() {
             </button>
           </p>
           {consent}
-          <p className="mt-1 pl-[30px] text-[11px] text-ink/70">Нужно для регистрации и входа через Google и Telegram</p>
         </div>
       )}
 
