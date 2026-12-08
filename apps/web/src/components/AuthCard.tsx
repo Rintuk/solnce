@@ -54,12 +54,8 @@ export function AuthCard({
 
         <div className="mt-auto flex flex-col items-center self-center pt-4 text-center md:mt-[8vh] md:pt-0"
         >
-          <span className="short:hidden">
-            <LogoIntroMark size={128} />
-          </span>
-          <span className="hidden short:block">
-            <LogoIntroMark size={84} />
-          </span>
+          {/* одна копия знака: на низком экране — меньше (две копии на телефоне рисовались дважды) */}
+          <LogoIntroMark size={128} className="short:h-[87px] short:w-[84px]" />
           <LogoIntroWord className="mt-2 text-[52px] leading-none short:mt-1 short:text-[40px]" />
           <LogoIntroTagline className="mt-2 text-[15px] font-medium leading-snug text-ink/80 short:text-[13px]">
             {BRAND.taglineLines.map((l) => (<span key={l} className="block">{l}</span>))}
