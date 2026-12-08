@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AuthCard } from '@/components/AuthCard';
 import { homeFor, useAuth } from '@/lib/auth';
-import { PasswordField, passwordProblems } from '@/components/PasswordField';
+import { PasswordField, passwordReady } from '@/components/PasswordField';
 import { getSupabaseBrowser } from '@/lib/supabase/client';
 import { SUPABASE_ANON_KEY, SUPABASE_URL, TELEGRAM_BOT_ID, safeNext } from '@/lib/supabase/config';
 import { BASE_PATH } from '@/lib/routes';
@@ -57,6 +57,7 @@ export function LoginScreen() {
   const [agree, setAgree] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPw] = useState('');
+  const [password2, setPw2] = useState('');
   const [code, setCode] = useState<string[]>(Array(CODE_LEN).fill(''));
   const [resendIn, setResendIn] = useState(0);
   const [busy, setBusy] = useState<null | 'google' | 'telegram' | 'login' | 'register' | 'verify' | 'send' | 'reset'>(null);
@@ -108,7 +109,7 @@ export function LoginScreen() {
   };
 
   const register = async () => {
-    if (!emailValid || passwordProblems(password).length || !agree || busy) return;
+    if (!emailValid || !passwordReady(password, password2) || !agree || busy) return;
     setError(null);
     setExists(false);
     setBusy('register');
@@ -150,12 +151,13 @@ export function LoginScreen() {
     if (r.error) return setError(r.error);
     setCode(Array(CODE_LEN).fill(''));
     setPw('');
+    setPw2('');
     setResendIn(RESEND_SEC);
     setStep('reset');
   };
 
   const saveNewPassword = async () => {
-    if (fullCode.length !== CODE_LEN || passwordProblems(password).length || busy) return;
+    if (fullCode.length !== CODE_LEN || !passwordReady(password, password2) || busy) return;
     setError(null);
     setBusy('reset');
     setResetting(true);
@@ -404,10 +406,10 @@ export function LoginScreen() {
           </label>
           <input id="reg-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="email" autoFocus placeholder="name@mail.com" className={INPUT} />
           <div className="mt-3">
-            <PasswordField id="reg-password" value={password} onChange={setPw} mode="new" />
+            <PasswordField id="reg-password" value={password} onChange={setPw} mode="new" repeat={password2} onRepeat={setPw2} />
           </div>
           {consent}
-          <button type="submit" disabled={!emailValid || passwordProblems(password).length > 0 || !agree || !!busy} className={`${PRIMARY} mt-4`}>
+          <button type="submit" disabled={!emailValid || !passwordReady(password, password2) || !agree || !!busy} className={`${PRIMARY} mt-4`}>
             {busy === 'register' ? 'Создаём…' : 'Зарегистрироваться'}
           </button>
           {exists ? (
@@ -470,9 +472,9 @@ export function LoginScreen() {
           {codeInputs}
           {resendRow}
           <div className="mt-3">
-            <PasswordField id="new-password" value={password} onChange={setPw} mode="new" />
+            <PasswordField id="new-password" value={password} onChange={setPw} mode="new" repeat={password2} onRepeat={setPw2} />
           </div>
-          <button type="submit" disabled={fullCode.length !== CODE_LEN || passwordProblems(password).length > 0 || !!busy} className={`${PRIMARY} mt-4`}>
+          <button type="submit" disabled={fullCode.length !== CODE_LEN || !passwordReady(password, password2) || !!busy} className={`${PRIMARY} mt-4`}>
             {busy === 'reset' ? 'Сохраняем…' : 'Сохранить пароль и войти'}
           </button>
         </form>

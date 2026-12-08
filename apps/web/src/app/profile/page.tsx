@@ -11,7 +11,7 @@ import { InstallApp } from '@/components/InstallApp';
 import { useApp } from '@/lib/store';
 import { useAuth } from '@/lib/auth';
 import { pointsWord, useBonus } from '@/lib/bonus';
-import { PasswordField, passwordProblems } from '@/components/PasswordField';
+import { PasswordField, passwordReady } from '@/components/PasswordField';
 import { PushCard } from '@/components/PushCard';
 import { DemandNotifyToggle } from '@/components/host/DemandNotifyToggle';
 import { AvatarPicker, DeleteAccount, ProfileDetails, SecuritySection } from '@/components/profile/ProfileSections';
@@ -191,16 +191,18 @@ function PasswordSection({ email }: { email: string }) {
   const { hasPassword, setPassword } = useAuth();
   const [open, setOpen] = useState(false);
   const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const save = async () => {
-    if (passwordProblems(pw).length || busy) return;
+    if (!passwordReady(pw, pw2) || busy) return;
     setBusy(true);
     setMsg(null);
     const { error } = await setPassword(pw);
     setBusy(false);
     if (error) return setMsg({ ok: false, text: error });
     setPw('');
+    setPw2('');
     setOpen(false);
     setMsg({ ok: true, text: 'Пароль сохранён' });
   };
@@ -229,9 +231,9 @@ function PasswordSection({ email }: { email: string }) {
           }}
         >
           <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
-          <PasswordField id="profile-password" value={pw} onChange={setPw} mode="new" autoFocus label="Новый пароль" />
+          <PasswordField id="profile-password" value={pw} onChange={setPw} mode="new" autoFocus label="Новый пароль" repeat={pw2} onRepeat={setPw2} />
           <div className="mt-3 flex gap-2">
-            <button type="submit" disabled={passwordProblems(pw).length > 0 || busy} className="btn-3d h-11 flex-1 rounded-btn bg-coral font-semibold text-white disabled:opacity-50">
+            <button type="submit" disabled={!passwordReady(pw, pw2) || busy} className="btn-3d h-11 flex-1 rounded-btn bg-coral font-semibold text-white disabled:opacity-50">
               {busy ? 'Сохраняем…' : 'Сохранить'}
             </button>
             <button
@@ -239,6 +241,7 @@ function PasswordSection({ email }: { email: string }) {
               onClick={() => {
                 setOpen(false);
                 setPw('');
+                setPw2('');
                 setMsg(null);
               }}
               className="btn-3d-light h-11 rounded-btn border border-line px-4 font-semibold"

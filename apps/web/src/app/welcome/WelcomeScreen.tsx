@@ -6,7 +6,7 @@ import { Icon } from '@/components/Icon';
 import { Kapi, type KapiPose } from '@/components/kapi/Kapi';
 import { KapiStage } from '@/components/kapi/KapiStage';
 import { useAuth } from '@/lib/auth';
-import { PasswordField, passwordProblems } from '@/components/PasswordField';
+import { PasswordField, passwordReady } from '@/components/PasswordField';
 import { safeNext } from '@/lib/supabase/config';
 
 /**
@@ -28,6 +28,7 @@ export function WelcomeScreen() {
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
   const [password, setPasswordValue] = useState('');
+  const [password2, setPassword2] = useState('');
   const [passwordSaved, setPasswordSaved] = useState(false);
   // Пароль предлагаем только тем, кто вошёл по почте и ещё не задал его (Google и Telegram — без пароля)
   // решение фиксируем один раз, когда профиль загрузился, — чтобы шаг не исчез после сохранения пароля
@@ -147,7 +148,7 @@ export function WelcomeScreen() {
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            if (passwordProblems(password).length || saving) return;
+            if (!passwordReady(password, password2) || saving) return;
             setSaving(true);
             setError(null);
             const { error: pe } = await setPassword(password);
@@ -159,10 +160,10 @@ export function WelcomeScreen() {
         >
           {/* скрытое поле с почтой — чтобы менеджер паролей сохранил пароль к нужному аккаунту */}
           <input type="email" name="username" autoComplete="username" value={profile?.email ?? user?.email ?? ''} readOnly hidden />
-          <PasswordField id="new-password" value={password} onChange={setPasswordValue} mode="new" autoFocus label="Новый пароль" />
+          <PasswordField id="new-password" value={password} onChange={setPasswordValue} mode="new" autoFocus label="Новый пароль" repeat={password2} onRepeat={setPassword2} />
           <button
             type="submit"
-            disabled={passwordProblems(password).length > 0 || saving}
+            disabled={!passwordReady(password, password2) || saving}
             className="btn-3d mt-4 h-13 short:h-11 w-full rounded-full bg-coral py-3.5 text-base font-semibold text-white transition hover:bg-coral-dark disabled:opacity-50"
           >
             {saving ? 'Сохраняем…' : 'Сохранить пароль'}

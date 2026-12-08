@@ -12,9 +12,15 @@ export function passwordProblems(pw: string): string[] {
   return p;
 }
 
+/** Новый пароль годится и введён второй раз так же */
+export function passwordReady(pw: string, repeat: string) {
+  return passwordProblems(pw).length === 0 && pw === repeat;
+}
+
 /**
  * Поле пароля с кнопкой «Показать». mode="new" — для нового пароля
  * (подсказка требований, autocomplete=new-password, чтобы менеджер паролей предложил сохранить).
+ * repeat/onRepeat — второе поле «Повтори пароль», чтобы не ошибиться при наборе.
  */
 export function PasswordField({
   id,
@@ -23,6 +29,8 @@ export function PasswordField({
   mode,
   autoFocus,
   label = 'Пароль',
+  repeat,
+  onRepeat,
 }: {
   id: string;
   value: string;
@@ -30,6 +38,8 @@ export function PasswordField({
   mode: 'new' | 'current';
   autoFocus?: boolean;
   label?: string;
+  repeat?: string;
+  onRepeat?: (v: string) => void;
 }) {
   const [show, setShow] = useState(false);
   const problems = passwordProblems(value);
@@ -65,6 +75,31 @@ export function PasswordField({
         <p className={`mt-1.5 text-xs ${value && problems.length ? 'text-coral-text' : 'text-ink/70'}`}>
           {!value ? `Не меньше ${PASSWORD_MIN} символов, буквы и цифры` : problems.length ? `Ещё нужно: ${problems.join(', ')}` : '✓ Хороший пароль'}
         </p>
+      )}
+      {mode === 'new' && onRepeat && (
+        <div className="mt-3">
+          <label htmlFor={`${id}-repeat`} className="block font-semibold">
+            Повтори пароль
+          </label>
+          <input
+            id={`${id}-repeat`}
+            name="new-password-repeat"
+            type={show ? 'text' : 'password'}
+            value={repeat ?? ''}
+            onChange={(e) => onRepeat(e.target.value)}
+            autoComplete="new-password"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={72}
+            aria-invalid={!!repeat && repeat !== value}
+            className={`mt-2 h-14 w-full rounded-btn border bg-white px-4 text-base outline-none focus:border-teal short:h-12 ${repeat && !value.startsWith(repeat) ? 'border-coral' : 'border-line'}`}
+          />
+          {repeat ? (
+            <p className={`mt-1.5 text-xs ${repeat === value ? 'text-teal-text' : 'text-coral-text'}`} aria-live="polite">
+              {repeat === value ? '✓ Пароли совпадают' : value.startsWith(repeat) ? 'Допиши до конца' : 'Пароли не совпадают'}
+            </p>
+          ) : null}
+        </div>
       )}
     </div>
   );
