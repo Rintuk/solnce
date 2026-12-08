@@ -9,7 +9,7 @@ import {
   circlePolygon,
   houseRules,
   propertyExperiences,
-  formatDistance,
+  placeDistance,
   formatNumber,
   formatRange,
   formatPrice,
@@ -222,7 +222,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
               <span className="text-muted">·</span>
               <span className="flex items-center gap-1 text-muted">
                 <Icon name="pin" size={16} />
-                {p.country}, {formatDistance(p.beachDistanceM)}
+                {p.country}, {placeDistance(p)}
               </span>
               {[p.resort?.trim(), p.area === 'private' ? 'Частный сектор' : p.area === 'resort' && !p.resort?.trim() ? 'Пансионат' : '']
                 .filter(Boolean)

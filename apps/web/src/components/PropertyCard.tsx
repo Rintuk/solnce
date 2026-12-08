@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Property } from '@solnce/types';
-import { formatDistance, formatPrice, getHost } from '@solnce/api-client';
+import { formatMeters, formatPrice, getHost, placeDistance } from '@solnce/api-client';
 import { PropertyPhoto } from './PropertyPhoto';
 import { FavoriteButton } from './FavoriteButton';
 import { Icon } from './Icon';
@@ -18,9 +18,11 @@ export function Rating({ value, count }: { value: number; count?: number }) {
 }
 
 /** Короткая подпись расстояния до моря для тесной панели */
-function shortDistance(m: number): string {
+function shortDistance(p: { beachDistanceM: number; landmark?: string; landmarkM?: number }): string {
+  if (p.landmark && p.landmarkM != null) return `${formatMeters(p.landmarkM)} до ${p.landmark}`;
+  const m = p.beachDistanceM;
   if (m === 0) return 'у воды';
-  return m < 1000 ? `${m} м` : `${(m / 1000).toFixed(1).replace('.', ',')} км`;
+  return formatMeters(m);
 }
 
 /** Стекло поверх фото: тёмная полупрозрачная подложка с размытием — белый текст читается на любом снимке */
@@ -55,12 +57,16 @@ export function PropertyCard({ property, compact = false, linkQuery = '' }: { pr
           <div className={`absolute inset-x-3 bottom-3 flex flex-col gap-2 rounded-[18px] px-4 py-3 text-white ${GLASS}`}>
             <h3 className="truncate font-display text-[18px] font-semibold leading-snug [text-shadow:0_1px_2px_rgba(10,47,53,0.35)]">{property.title}</h3>
             <div className="flex items-center justify-between gap-2">
-              <p className="flex min-w-0 items-center gap-1 text-[13px] text-white/95" title={formatDistance(property.beachDistanceM)}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="shrink-0">
-                  <path d="M2 10c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0M2 16c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0" />
-                </svg>
-                <span className="sr-only">{formatDistance(property.beachDistanceM)}</span>
-                <span className="truncate" aria-hidden="true">{shortDistance(property.beachDistanceM)}</span>
+              <p className="flex min-w-0 items-center gap-1 text-[13px] text-white/95" title={placeDistance(property)}>
+                {property.landmark && property.landmarkM != null ? (
+                  <Icon name="pin" size={15} className="shrink-0" />
+                ) : (
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="shrink-0">
+                    <path d="M2 10c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0M2 16c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0" />
+                  </svg>
+                )}
+                <span className="sr-only">{placeDistance(property)}</span>
+                <span className="truncate" aria-hidden="true">{shortDistance(property)}</span>
                 <span className="shrink-0">· {property.rating > 0 ? property.rating.toFixed(2).replace('.', ',') : 'новое'}</span>
                 <Icon name="star" size={13} filled className="shrink-0 text-[#F4BE4B]" />
               </p>

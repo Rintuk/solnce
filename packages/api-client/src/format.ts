@@ -117,6 +117,19 @@ export function formatDistance(m: number): string {
   return `${(m / 1000).toFixed(1).replace('.', ',')} км до пляжа`;
 }
 
+/** 300 м · 1,5 км · 12 км */
+export function formatMeters(m: number): string {
+  if (m < 1000) return `${m} м`;
+  const km = m / 1000;
+  return `${(km >= 10 || Number.isInteger(km) ? Math.round(km).toString() : km.toFixed(1).replace('.', ','))} км`;
+}
+
+/** Расстояние для карточки: у озера — до пляжа, иначе — до ориентира хозяина («2 км до центра») */
+export function placeDistance(p: { beachDistanceM: number; landmark?: string; landmarkM?: number }): string {
+  if (p.landmark && p.landmarkM != null) return `${formatMeters(p.landmarkM)} до ${p.landmark}`;
+  return formatDistance(p.beachDistanceM);
+}
+
 export function guestsLabel(adults: number, children = 0, pets = 0): string {
   const parts = [`${adults} ${plural(adults, ['взрослый', 'взрослых', 'взрослых'])}`];
   if (children) parts.push(`${children} ${plural(children, ['ребёнок', 'ребёнка', 'детей'])}`);

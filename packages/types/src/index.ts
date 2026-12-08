@@ -89,6 +89,12 @@ export interface Property {
   /** Координаты объекта. Гостю до оплаты показываем только район (approxLocation) */
   location: { lat: number; lng: number };
   beachDistanceM: number;
+  /** Своё место, когда scene = 'other' («У реки», «В ущелье») */
+  sceneLabel?: string;
+  /** Не у озера: до чего расстояние — «центра», «подъёмника» (после «до») */
+  landmark?: string;
+  /** Не у озера: расстояние до landmark, м */
+  landmarkM?: number;
   pricePerNight: number;
   rating: number;
   reviewsCount: number;
@@ -165,7 +171,8 @@ export interface SeasonalPrice {
 }
 
 /** Где жильё: пляж, горы или город (от этого зависит образ Капи и подборки) */
-export type Scene = 'beach' | 'mountains' | 'city';
+/** Где жильё: у озера, в горах, в городе или своё (подпись — sceneLabel) */
+export type Scene = 'beach' | 'mountains' | 'city' | 'other';
 
 /** Статус объявления хозяина: черновик → опубликовано ⇄ скрыто; удалённые объекты-примеры — deleted */
 /** blocked — снято администратором (хозяин сам вернуть в поиск не может) */

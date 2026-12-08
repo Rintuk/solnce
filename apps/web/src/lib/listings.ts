@@ -46,7 +46,21 @@ export const SCENE_OPTIONS: { id: Scene; label: string }[] = [
   { id: 'beach', label: 'У озера' },
   { id: 'mountains', label: 'В горах' },
   { id: 'city', label: 'В городе' },
+  { id: 'other', label: 'Своё' },
 ];
+
+/** До чего считать расстояние — подсказки по месту (хозяин может вписать своё) */
+export const LANDMARKS: Record<Exclude<Scene, 'beach'>, string[]> = {
+  mountains: ['подъёмника', 'ущелья', 'трассы', 'центра посёлка'],
+  city: ['центра', 'базара', 'автовокзала', 'парка'],
+  other: ['центра', 'реки', 'трассы', 'озера'],
+};
+
+/** Подпись места: «У озера», «В горах», «В городе» или своё */
+export function sceneLabel(l: { scene: Scene | null; sceneLabel?: string }): string {
+  if (l.scene === 'other') return l.sceneLabel?.trim() ?? '';
+  return SCENE_OPTIONS.find((s) => s.id === l.scene)?.label ?? '';
+}
 
 export const AMENITY_ORDER: AmenityId[] = [
   'fast_wifi',
@@ -152,7 +166,8 @@ export function stepIssues(l: HostListing, step: StepId): string[] {
   const out: string[] = [];
   switch (step) {
     case 'place':
-      if (!l.scene) out.push('Выберите: у озера, в горах или в городе');
+      if (!l.scene) out.push('Выберите, где находится жильё');
+      else if (l.scene === 'other' && !l.sceneLabel?.trim()) out.push('Напишите, где находится жильё: например, «У реки»');
       if (!l.settlement.trim()) out.push('Укажите посёлок или город');
       else if (!isKnownSettlement(l.settlement) && !l.region) out.push(`Выберите область для «${l.settlement.trim()}»`);
       break;
@@ -216,7 +231,7 @@ export function normalize(l: HostListing): HostListing {
     categories: deriveCategories(l),
     // занятия, убранные из каталога, не храним
     experiences: l.experiences.filter((id) => catalogExperiences.some((e) => e.id === id)),
-    tags: [l.settlement, l.scene === 'beach' ? 'У озера' : l.scene === 'mountains' ? 'В горах' : l.scene === 'city' ? 'В городе' : ''].filter(Boolean),
+    tags: [l.settlement, sceneLabel(l)].filter(Boolean),
     updatedAt: nowIso(),
   };
 }

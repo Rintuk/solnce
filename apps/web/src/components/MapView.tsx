@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useMemo } from 'react';
 import type { Property } from '@solnce/types';
-import { approxLocation, formatDistance, formatPrice } from '@solnce/api-client';
+import { approxLocation, placeDistance, formatPrice } from '@solnce/api-client';
 import { BrandMap, type MapPin } from './BrandMap';
 import { PropertyPhoto } from './PropertyPhoto';
 import { Rating } from './PropertyCard';
@@ -49,7 +49,7 @@ export function MapView({
           <div className="flex min-w-0 flex-col justify-center gap-1">
             <span className="truncate font-display font-semibold">{current.title}</span>
             <span className="text-xs text-muted">
-              {current.city} · {formatDistance(current.beachDistanceM)}
+              {current.city} · {placeDistance(current)}
             </span>
             <Rating value={current.rating} count={current.reviewsCount} />
             <span className="font-bold">

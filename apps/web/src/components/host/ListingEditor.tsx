@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AmenityId, ExperienceId, HostListing, RuleId, Scene, SeasonalPrice } from '@solnce/types';
-import { amenities, experiences as catalog, formatRange, HOST_LANGUAGES, houseRules, regions, settlements, toISODate } from '@solnce/api-client';
+import { amenities, experiences as catalog, formatMeters, formatRange, HOST_LANGUAGES, houseRules, regions, settlements, toISODate } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
 import { PropertyCard } from '@/components/PropertyCard';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
@@ -13,11 +13,13 @@ import { Kapi, experiencePose, mountainPose, type KapiPose } from '@/components/
 import { HostCalendar } from '@/components/host/HostCalendar';
 import { CustomExperiencesEditor, CustomOptionsEditor, PaidToggle } from '@/components/host/CustomOptions';
 import { useApp } from '@/lib/store';
-import { AMENITY_ORDER, LIMITS, SCENE_OPTIONS, STEPS, STEP_TIPS, TYPE_OPTIONS, isKnownSettlement, normalize, publishIssues, stepIssues, type StepId } from '@/lib/listings';
+import { AMENITY_ORDER, LANDMARKS, LIMITS, SCENE_OPTIONS, STEPS, STEP_TIPS, TYPE_OPTIONS, isKnownSettlement, normalize, publishIssues, stepIssues, type StepId } from '@/lib/listings';
 import { PHOTO_LIMITS, compressImage, deletePhoto, savePhoto } from '@/lib/photos';
 import { routes } from '@/lib/routes';
 
-const SCENE_POSE: Record<Scene, KapiPose> = { beach: 'beach', mountains: mountainPose(), city: 'city' };
+const SCENE_POSE: Record<Scene, KapiPose> = { beach: 'beach', mountains: mountainPose(), city: 'city', other: 'happy' };
+/** Расстояние до ориентира (не у озера) */
+const FAR = [100, 300, 500, 1000, 2000, 5000, 10000, 20000];
 const DISTANCES = [
   { m: 0, label: 'у самой воды' },
   { m: 50, label: 'до 50 м' },
@@ -218,14 +220,21 @@ function PlaceStep({ l, update }: StepProps) {
 
       <Card>
         <Label>Где находится?</Label>
-        <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Где жильё">
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Где жильё">
           {SCENE_OPTIONS.map((s) => (
             <button
               key={s.id}
               type="button"
               role="radio"
               aria-checked={l.scene === s.id}
-              onClick={() => update({ scene: s.id, beachDistanceM: s.id === 'beach' ? Math.min(l.beachDistanceM, 1000) : 5000 })}
+              onClick={() =>
+                update({
+                  scene: s.id,
+                  beachDistanceM: s.id === 'beach' ? Math.min(l.beachDistanceM, 1000) : 5000,
+                  // в городе обычно считают до центра — подставим, если ориентир ещё не выбран
+                  ...(s.id === 'city' && !l.landmark ? { landmark: 'центра' } : {}),
+                })
+              }
               className={`flex flex-col items-center gap-1 rounded-btn border-2 p-2 transition ${l.scene === s.id ? 'border-teal bg-teal-soft' : 'border-line hover:border-muted'}`}
             >
               <span className="flex h-16 items-end">
@@ -235,6 +244,22 @@ function PlaceStep({ l, update }: StepProps) {
             </button>
           ))}
         </div>
+
+        {l.scene === 'other' && (
+          <div className="mt-4">
+            <Label htmlFor="scene-label">Какое место?</Label>
+            <input
+              id="scene-label"
+              value={l.sceneLabel ?? ''}
+              onChange={(e) => update({ sceneLabel: e.target.value })}
+              maxLength={40}
+              placeholder="Например: У реки, В ущелье, В селе"
+              className={inputCls}
+            />
+          </div>
+        )}
+
+        {l.scene && l.scene !== 'beach' && <LandmarkPicker l={l} update={update} />}
 
         <SettlementPicker l={l} update={update} />
 
@@ -301,6 +326,47 @@ function PlaceStep({ l, update }: StepProps) {
           </div>
         )}
       </Card>
+    </div>
+  );
+}
+
+/** Не у озера: до чего считать расстояние (подсказки или своё) и сколько */
+function LandmarkPicker({ l, update }: StepProps) {
+  const hints = LANDMARKS[l.scene as Exclude<Scene, 'beach'>] ?? [];
+  const chip = (on: boolean) => `h-10 rounded-full px-4 text-sm font-semibold transition ${on ? 'bg-ink text-white' : 'border border-line bg-white hover:border-muted'}`;
+  return (
+    <div className="mt-5">
+      <Label htmlFor="landmark" note="необязательно">
+        Расстояние до
+      </Label>
+      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Ориентир">
+        {hints.map((h) => (
+          <button key={h} type="button" aria-pressed={l.landmark === h} onClick={() => update({ landmark: l.landmark === h ? '' : h })} className={chip(l.landmark === h)}>
+            {h}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        <span className="text-sm font-semibold text-muted">до</span>
+        <input
+          id="landmark"
+          value={l.landmark ?? ''}
+          onChange={(e) => update({ landmark: e.target.value })}
+          maxLength={40}
+          placeholder="своё: например, источника"
+          className={inputCls.replace('mt-2 ', '')}
+        />
+      </div>
+      {!!l.landmark?.trim() && (
+        <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label={`Расстояние до ${l.landmark.trim()}`}>
+          {FAR.map((m) => (
+            <button key={m} type="button" role="radio" aria-checked={l.landmarkM === m} onClick={() => update({ landmarkM: m })} className={chip(l.landmarkM === m)}>
+              до {formatMeters(m)}
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="mt-1.5 text-xs text-muted">Гости увидят на карточке: «{l.landmark?.trim() && l.landmarkM != null ? `${formatMeters(l.landmarkM)} до ${l.landmark.trim()}` : '2 км до центра'}».</p>
     </div>
   );
 }

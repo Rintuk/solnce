@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { Guests } from '@solnce/types';
 import {
-  formatDistance,
+  placeDistance,
   formatPrice,
   formatRange,
   getHost,
@@ -270,7 +270,7 @@ function BookingForm({
               <div className="min-w-0">
                 <p className="font-display font-semibold leading-snug">{p.title}</p>
                 <p className="text-xs text-muted">
-                  {p.city} · {formatDistance(p.beachDistanceM)}
+                  {p.city} · {placeDistance(p)}
                 </p>
                 <Rating value={p.rating} count={p.reviewsCount} />
               </div>
