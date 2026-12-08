@@ -9,6 +9,9 @@ import { BeachScene } from '@/components/promo/BeachScene';
 import { Bottle, Campfire } from './FireAndBottle';
 import './why.css';
 
+// Промо открывают по адресу ветки (там демо без базы) — кнопки ведут на рабочий сайт
+const LIVE = 'https://solnce.pages.dev';
+
 /**
  * ПРОБА (ветка promo-why): промо «Зачем Uplace» — по стандарту промо (см. «Лето на Иссык-Куле»).
  * 1) хаос переписок смывает волна → живое озеро и заголовок «Отпуск без переписок»;
@@ -250,10 +253,10 @@ export default function WhyPage() {
         <div className="why-final-bottom">
           <p className="why-hint">Волна принесла бутылку — открой записку</p>
           <div className="why-cta">
-            <Link href="/" className="why-btn">
+            <Link href={`${LIVE}/`} className="why-btn">
               Найти жильё
             </Link>
-            <Link href="/login?mode=register" className="why-btn">
+            <Link href={`${LIVE}/login?mode=register`} className="why-btn">
               Разместить жильё
             </Link>
           </div>
@@ -269,7 +272,7 @@ export default function WhyPage() {
               </p>
               <p className="why-paper-sign">— Капи и Uplace</p>
               <div className="why-paper-cta">
-                <Link href="/" className="why-paper-btn">
+                <Link href={`${LIVE}/`} className="why-paper-btn">
                   Найти жильё
                 </Link>
                 <button type="button" onClick={() => setNote(false)} className="why-paper-close">
