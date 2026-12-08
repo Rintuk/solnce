@@ -11,24 +11,28 @@
 
 /* палитры */
 .ls-dawn {
+  --dist: #b4a7cf; --dist-snow: #efe2ec; --far-shade: #7f7aa3; --snow-shade: #d9cce6; --near-shade: #3f5c6e; --trees: #34505f; --mist: #f6d8c8;
   --sky1: #b9a6d6; --sky2: #f7c6a3; --sky3: #ffe3c4;
   --far1: #9d93bd; --far2: #c5b4c9; --snow: #fff4ec;
   --near: #4f6f80; --lake1: #f3c9aa; --lake2: #5d8ea0;
   --sun: #ff7a52; --glow: #ffd2a8; --wave: rgba(255, 255, 255, 0.75); --path: #ffe1c7; --shore: rgba(255, 238, 220, 0.9);
 }
 .ls-day {
+  --dist: #a6cbd8; --dist-snow: #eef8fb; --far-shade: #7298ab; --snow-shade: #d3e5ee; --near-shade: #246a71; --trees: #1d5c60; --mist: #e6f5f6;
   --sky1: #5fc3df; --sky2: #bfe8f0; --sky3: #e9f7f6;
   --far1: #8fb3c4; --far2: #b8d3da; --snow: #ffffff;
   --near: #2f7f86; --lake1: #7fd6d0; --lake2: #12867f;
   --sun: #fff3c2; --glow: #fffbe6; --wave: rgba(255, 255, 255, 0.8); --path: #ffffff; --shore: rgba(255, 255, 255, 0.85);
 }
 .ls-sunset {
+  --dist: #9a7ea6; --dist-snow: #f1c6bc; --far-shade: #5f5079; --snow-shade: #e0a99f; --near-shade: #303955; --trees: #283049; --mist: #f2a98a;
   --sky1: #6f5a9c; --sky2: #f2936a; --sky3: #ffc98a;
   --far1: #7d6a95; --far2: #b87e8c; --snow: #ffd9c4;
   --near: #3d4663; --lake1: #f4a77a; --lake2: #3b4c6e;
   --sun: #ff6a3d; --glow: #ffb36b; --wave: rgba(255, 225, 200, 0.75); --path: #ffc58f; --shore: rgba(255, 210, 170, 0.9);
 }
 .ls-night {
+  --dist: #26385a; --dist-snow: #8ea0c2; --far-shade: #22304f; --snow-shade: #9aaacb; --near-shade: #0f1e34; --trees: #0c182b; --mist: #33496f;
   --sky1: #0c1b36; --sky2: #23395f; --sky3: #3a5279;
   --far1: #2b3b5e; --far2: #3a4b6e; --snow: #c9d6ee;
   --near: #142640; --lake1: #2b4468; --lake2: #0a1a30;
@@ -44,6 +48,15 @@
 .ls-lake2 { stop-color: var(--lake2); }
 .ls-glow { stop-color: var(--glow); }
 .ls-snow { fill: var(--snow); }
+.ls-snow-shade { fill: var(--snow-shade); }
+.ls-dist { fill: var(--dist); }
+.ls-dist-snow { fill: var(--dist-snow); opacity: 0.85; }
+.ls-far-shade { fill: var(--far-shade); opacity: 0.55; }
+.ls-near-shade { fill: var(--near-shade); opacity: 0.6; }
+.ls-trees { fill: var(--trees); }
+.ls-mist { stop-color: var(--mist); }
+.ls-mist-band { animation: ls-mist 9s ease-in-out infinite alternate; }
+@keyframes ls-mist { from { opacity: 0.55; transform: translateX(-20px); } to { opacity: 0.9; transform: translateX(20px); } }
 .ls-near { fill: var(--near); }
 .ls-sun { fill: var(--sun); }
 .ls-shore { stroke: var(--shore); stroke-width: 2; }
@@ -66,15 +79,16 @@
 .ls.li-wait .ls-rise { animation-play-state: paused; }
 
 /* объём: чем ближе слой, тем сильнее сдвиг */
-.ls-l1, .ls-l2, .ls-l3, .ls-l4, .ls-l5 { transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.ls-l1, .ls-l2, .ls-l2b, .ls-l3, .ls-l4, .ls-l5 { transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .ls-l1 { transform: translate(calc(var(--px) * -4px), calc(var(--py) * -3px)); }
-.ls-l2 { transform: translate(calc(var(--px) * -10px), calc(var(--py) * -4px)); }
+.ls-l2 { transform: translate(calc(var(--px) * -6px), calc(var(--py) * -3px)); }
+.ls-l2b { transform: translate(calc(var(--px) * -12px), calc(var(--py) * -4px)); }
 .ls-l3 { transform: translate(calc(var(--px) * -20px), calc(var(--py) * -6px)); }
 .ls-l4 { transform: translate(calc(var(--px) * -26px), calc(var(--py) * -8px)); }
 .ls-l5 { transform: translate(calc(var(--px) * -36px), calc(var(--py) * -10px)); }
 
 @media (prefers-reduced-motion: reduce) {
-  .ls, .ls-rise, .ls-wave, .ls-path rect, .ls-stars circle { animation: none !important; }
+  .ls, .ls-rise, .ls-wave, .ls-path rect, .ls-stars circle, .ls-mist-band { animation: none !important; }
 }
 
 /* ночью логотип и подпись светлые, знак — со свечением */

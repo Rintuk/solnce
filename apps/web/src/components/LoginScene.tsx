@@ -41,6 +41,112 @@ function wave(y: number, amp: number) {
   return d;
 }
 
+/* ---------- Горы: из опорных точек хребта строим рваный гребень, тени склонов, снег, ели ---------- */
+type Pt = [number, number];
+const BASE = 612;
+
+/** Детерминированный «случай» — горы одинаковые при каждом входе */
+function rnd(n: number) {
+  return ((Math.sin(n * 91.7 + 13.3) * 43758.5453) % 1 + 1) % 1;
+}
+
+/** Рваный гребень: между опорными точками — мелкие уступы */
+function jag(pts: Pt[], amp: number, seed: number): Pt[] {
+  const out: Pt[] = [];
+  pts.forEach((p, i) => {
+    out.push(p);
+    const q = pts[i + 1];
+    if (!q) return;
+    const n = Math.max(2, Math.round(Math.abs(q[0] - p[0]) / 26));
+    for (let k = 1; k < n; k++) {
+      const t = k / n;
+      const j = (rnd(seed + i * 17 + k) - 0.5) * amp * 2;
+      out.push([p[0] + (q[0] - p[0]) * t + j * 0.3, p[1] + (q[1] - p[1]) * t + j]);
+    }
+  });
+  return out;
+}
+
+const path = (pts: Pt[]) => `M${pts[0][0]} ${BASE} ` + pts.map((p) => `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ') + ` L${pts[pts.length - 1][0]} ${BASE} Z`;
+const poly = (pts: Pt[]) => 'M' + pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L') + ' Z';
+const lerp = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+/** Вершины — точки выше обеих соседних */
+function peaks(pts: Pt[]) {
+  return pts.map((p, i) => ({ p, l: pts[i - 1], r: pts[i + 1] })).filter((x) => x.l && x.r && x.p[1] < x.l[1] && x.p[1] < x.r[1]);
+}
+
+/** Теневой склон: от вершины вниз вправо (свет слева-сверху) */
+function shades(pts: Pt[], seed: number) {
+  return peaks(pts)
+    .map(({ p, r }, i) => {
+      const foot: Pt = [p[0] + (r[0] - p[0]) * (0.25 + rnd(seed + i) * 0.25), BASE];
+      const mid = lerp(p, foot, 0.5);
+      // нижняя граница — косая, вдоль отрога, без отвесных краёв
+      return poly([p, r, lerp(r, foot, 0.45), [mid[0] + 10, mid[1] + 6]]);
+    })
+    .join(' ');
+}
+
+/** Снежная шапка с неровным краем и языками снега в расщелинах */
+function snow(pts: Pt[], seed: number, minH: number) {
+  return peaks(pts)
+    .filter(({ p }) => p[1] < minH)
+    .map(({ p, l, r }, i) => {
+      const depth = 0.3 + rnd(seed + i) * 0.15;
+      const a = lerp(p, l, depth);
+      const b = lerp(p, r, depth);
+      const edge: Pt[] = [];
+      const n = 6;
+      for (let k = 1; k < n; k++) {
+        const t = k / n;
+        const x = b[0] + (a[0] - b[0]) * t;
+        const y = b[1] + (a[1] - b[1]) * t;
+        // языки снега вниз по расщелинам
+        const tongue = k % 2 === 0 ? 12 + rnd(seed + i * 7 + k) * 22 : 1 + rnd(seed + i * 5 + k) * 6;
+        edge.push([x, y + tongue]);
+      }
+      return { cap: poly([p, b, ...edge, a]), shade: poly([p, b, ...edge.slice(0, 2), [p[0] + 2, p[1] + (b[1] - p[1]) * 0.9]]) };
+    });
+}
+
+/** Ели на ближних склонах: по линии гребня, ниже неё */
+function trees(pts: Pt[], from: number, to: number, seed: number) {
+  const ridgeY = (x: number) => {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [a, b] = [pts[i], pts[i + 1]];
+      if (x >= a[0] && x <= b[0]) return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
+    }
+    return BASE;
+  };
+  let d = '';
+  for (let x = from; x < to; x += 9 + rnd(seed + x) * 12) {
+    const y0 = ridgeY(x) + 6 + rnd(seed + x * 3) * Math.max(0, BASE - ridgeY(x) - 20);
+    const h = 12 + rnd(seed + x * 7) * 12;
+    const w = h * 0.36;
+    d += `M${x.toFixed(1)} ${(y0 - h).toFixed(1)} L${(x + w).toFixed(1)} ${y0.toFixed(1)} L${(x - w).toFixed(1)} ${y0.toFixed(1)} Z `;
+  }
+  return d;
+}
+
+const DIST: Pt[] = [[-60, 420], [60, 384], [150, 302], [240, 352], [330, 284], [420, 334], [500, 262], [600, 322], [690, 420], [760, 470], [830, 432], [920, 300], [1000, 252], [1090, 312], [1160, 272], [1260, 332], [1340, 292], [1500, 352]];
+const FAR: Pt[] = [[-60, 470], [90, 432], [170, 455], [262, 378], [332, 420], [410, 350], [482, 396], [560, 330], [640, 386], [700, 420], [760, 446], [822, 424], [884, 372], [950, 400], [1022, 338], [1100, 392], [1182, 344], [1262, 402], [1352, 368], [1500, 412]];
+const NEAR: Pt[] = [[-60, 520], [110, 478], [230, 516], [330, 468], [450, 522], [540, 506], [630, 548], [700, 562], [770, 572], [850, 556], [930, 566], [1010, 522], [1100, 482], [1200, 512], [1300, 470], [1500, 506]];
+
+const DIST_J = jag(DIST, 5, 1);
+const FAR_J = jag(FAR, 7, 2);
+const NEAR_J = jag(NEAR, 4, 3);
+const M = {
+  dist: path(DIST_J),
+  distSnow: snow(DIST, 11, 360),
+  far: path(FAR_J),
+  farShade: shades(FAR, 21),
+  farSnow: snow(FAR, 31, 410),
+  near: path(NEAR_J),
+  nearShade: shades(NEAR, 41),
+  trees: trees(NEAR_J, -40, 640, 51) + trees(NEAR_J, 900, 1480, 61),
+};
+
 // Звёзды — одни и те же при каждом входе
 const STARS = Array.from({ length: 70 }, (_, i) => {
   const r = (n: number) => ((Math.sin(i * 127.1 + n * 311.7) * 43758.5453) % 1 + 1) % 1;
@@ -117,6 +223,20 @@ export function LoginScene({ phase }: { phase: ScenePhase }) {
             <circle cx={sx} cy={sy} r={34} fill="#fff" />
             <circle cx={sx + 15} cy={sy - 9} r={30} fill="#000" />
           </mask>
+          <clipPath id={`${id}cfar`}>
+            <path d={M.far} />
+          </clipPath>
+          <clipPath id={`${id}cnear`}>
+            <path d={M.near} />
+          </clipPath>
+          <clipPath id={`${id}cdist`}>
+            <path d={M.dist} />
+          </clipPath>
+          <linearGradient id={`${id}mist`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" className="ls-mist" stopOpacity="0" />
+            <stop offset="0.6" className="ls-mist" stopOpacity="0.75" />
+            <stop offset="1" className="ls-mist" stopOpacity="0" />
+          </linearGradient>
           <linearGradient id={`${id}far`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" className="ls-far1" />
             <stop offset="1" className="ls-far2" />
@@ -141,24 +261,39 @@ export function LoginScene({ phase }: { phase: ScenePhase }) {
           </g>
         </g>
 
-        {/* дальний хребет со снегом */}
+        {/* самый дальний хребет — в дымке */}
         <g className="ls-l2">
-          <path
-            d="M-60 610 L-60 470 L90 432 L170 455 L262 378 L332 420 L410 350 L482 396 L560 330 L640 386 L700 420 L760 446 L822 424 L884 372 L950 400 L1022 338 L1100 392 L1182 344 L1262 402 L1352 368 L1500 412 L1500 610 Z"
-            fill={`url(#${id}far)`}
-          />
-          <path
-            className="ls-snow"
-            d="M240 396 L262 378 L286 398 L272 394 L262 402 Z M390 366 L410 350 L432 370 L418 366 L408 374 Z M536 350 L560 330 L586 352 L570 348 L558 358 L548 350 Z M864 388 L884 372 L906 390 L892 386 L882 394 Z M998 358 L1022 338 L1048 360 L1032 356 L1020 366 L1010 358 Z M1160 362 L1182 344 L1206 364 L1192 360 L1182 368 Z"
-          />
+          <path d={M.dist} className="ls-dist" />
+          <g clipPath={`url(#${id}cdist)`}>
+            {M.distSnow.map((c, i) => (
+              <path key={i} d={c.cap} className="ls-dist-snow" />
+            ))}
+          </g>
         </g>
 
-        {/* ближние горы */}
+        {/* дальний хребет: склоны в тени, снежные шапки */}
+        <g className="ls-l2b">
+          <path d={M.far} fill={`url(#${id}far)`} />
+          <g clipPath={`url(#${id}cfar)`}>
+            <path d={M.farShade} className="ls-far-shade" />
+            {M.farSnow.map((c, i) => (
+              <g key={i}>
+                <path d={c.cap} className="ls-snow" />
+                <path d={c.shade} className="ls-snow-shade" />
+              </g>
+            ))}
+          </g>
+          {/* туман в долине между хребтами */}
+          <rect x="-80" y="470" width="1600" height="120" fill={`url(#${id}mist)`} className="ls-mist-band" />
+        </g>
+
+        {/* ближние горы: склоны и ельник */}
         <g className="ls-l3">
-          <path
-            className="ls-near"
-            d="M-60 610 L-60 520 L110 478 L230 516 L330 468 L450 522 L540 506 L630 548 L700 562 L770 572 L850 556 L930 566 L1010 522 L1100 482 L1200 512 L1300 470 L1500 506 L1500 610 Z"
-          />
+          <path d={M.near} className="ls-near" />
+          <g clipPath={`url(#${id}cnear)`}>
+            <path d={M.nearShade} className="ls-near-shade" />
+            <path d={M.trees} className="ls-trees" />
+          </g>
         </g>
 
         {/* озеро */}
