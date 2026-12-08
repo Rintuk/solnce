@@ -3,7 +3,7 @@
 import { startRadarPushTest } from '@/components/RadarPushTest';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Currency } from '@solnce/types';
 import { KGS_PER_USD, formatNumber } from '@solnce/api-client';
 import { Icon, type IconName } from '@/components/Icon';
@@ -38,25 +38,53 @@ export default function ProfilePage() {
         ? `Google${profile.email ? ` · ${profile.email}` : ''}`
         : `почта${profile?.email ? ` · ${profile.email}` : ''}`;
 
+  const role = profile?.role;
+  const balance = bonus?.balance ?? 0;
+
   return (
     <div className="mx-auto max-w-[760px] px-4 py-6 md:px-8">
       {loading ? (
-        <div className="h-16 animate-pulse rounded-card bg-white/60" aria-label="Загружаем профиль" />
+        <div className="h-40 animate-pulse rounded-card bg-white/60" aria-label="Загружаем профиль" />
       ) : signedIn ? (
-        <div className="flex items-center gap-4">
-          <AvatarPicker />
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-3xl font-bold">Привет{profile?.full_name ? `, ${profile.full_name.split(' ')[0]}` : ''}!</h1>
-            <p className="truncate text-sm text-muted">
-              {profile?.role === 'host' ? 'Хозяин' : profile?.role === 'admin' ? 'Администратор' : 'Гость'} · вход: {via}
-            </p>
-            {!profile?.onboarded && (
-              <Link href="/welcome?next=/profile" className="text-sm font-semibold text-teal-text underline underline-offset-4">
-                Завершить регистрацию
-              </Link>
-            )}
+        <section className="relative overflow-hidden rounded-card bg-gradient-to-br from-teal via-turquoise to-[#7FD8C9] p-5 text-white shadow-soft md:p-6">
+          {/* солнце и волна на фоне */}
+          <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-14 h-48 w-48 rounded-full bg-white/15 ring-[18px] ring-white/10" />
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-[130%] rounded-[50%] bg-white/10" />
+          <div className="relative flex items-center gap-4">
+            <AvatarPicker />
+            <div className="min-w-0 flex-1">
+              <h1 className="font-display text-2xl font-bold leading-tight md:text-3xl">Привет{profile?.full_name ? `, ${profile.full_name.split(' ')[0]}` : ''}!</h1>
+              <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="rounded-full bg-white/25 px-2.5 py-0.5 font-semibold">{role === 'host' ? 'Хозяин' : role === 'admin' ? 'Администратор' : 'Гость'}</span>
+                <span className="truncate text-white/85">вход: {via}</span>
+              </p>
+              {!profile?.onboarded && (
+                <Link href="/welcome?next=/profile" className="mt-1 inline-block text-sm font-semibold underline underline-offset-4">
+                  Завершить регистрацию
+                </Link>
+              )}
+            </div>
           </div>
-        </div>
+          {bonus?.on && (
+            <Link
+              href="/bonus"
+              className="relative mt-4 flex items-center gap-3 rounded-2xl bg-white/95 px-4 py-3 text-ink shadow-sm transition hover:bg-white"
+              aria-label={`Мои баллы: ${balance} ${pointsWord(balance)}`}
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F7B733] text-xl" aria-hidden="true">
+                ★
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block whitespace-nowrap text-xs font-semibold text-muted">Мои баллы{bonus.test ? ' · тест' : ''}</span>
+                <span className="whitespace-nowrap font-display text-2xl font-bold leading-none">
+                  {balance} <span className="text-sm font-semibold text-muted">{pointsWord(balance)}</span>
+                </span>
+              </span>
+              <span className="hidden text-sm font-semibold text-teal-text sm:inline">Как заработать</span>
+              <Icon name="chevron" size={18} />
+            </Link>
+          )}
+        </section>
       ) : (
         <div className="rounded-card bg-white p-5 shadow-soft">
           <h1 className="font-display text-3xl font-bold">Профиль</h1>
@@ -69,65 +97,82 @@ export default function ProfilePage() {
         </div>
       )}
 
-      {signedIn && profile && <ProfileDetails key={profile.id} />}
+      {signedIn && (
+        <nav aria-label="Быстрые разделы" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {role === 'host' && <Tile href="/host" icon="panel" tone="teal" label="Панель хозяина" note="Запросы и объекты" />}
+          {role === 'admin' && <Tile href="/admin" icon="panel" tone="teal" label="Админка" note="Объявления и люди" />}
+          {role === 'guest' && <Tile href="/radar" icon="radar" tone="teal" label="Радар" note="Подходящее жильё" />}
+          {role === 'guest' && <Tile href="/favorites" icon="heart" tone="coral" label="Избранное" note={`${favorites.length} в списке`} />}
+          {role !== 'admin' && <Tile href="/reviews" icon="star" tone="sand" label="Отзывы" note={role === 'host' ? 'Гости и ответы' : 'Мои поездки'} />}
+          <Tile href="/notifications" icon="bell" tone="violet" label="Уведомления" note="Брони и сообщения" />
+        </nav>
+      )}
 
-      <section aria-labelledby="currency-title" className="mt-6 rounded-card bg-white p-5 shadow-soft">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 id="currency-title" className="font-semibold">
-              Валюта цен
-            </h2>
-            <p className="text-xs text-muted">
-              Хозяева указывают цены в сомах. В долларах — пересчёт по курсу ~{formatNumber(KGS_PER_USD)} сом за $1
-            </p>
-          </div>
-          <div role="group" aria-label="Валюта" className="flex rounded-full bg-[#EFE9DF] p-1">
+      {signedIn && (
+        <div className="mt-4 space-y-3 empty:hidden">
+          <PushCard />
+          <DemandNotifyToggle />
+        </div>
+      )}
+
+      {signedIn && profile && (
+        <>
+          <GroupTitle>Аккаунт</GroupTitle>
+          <ul className="divide-y divide-line overflow-hidden rounded-card bg-white shadow-soft">
+            <Fold icon="user" tone="teal" label="Личные данные" note="Телефон и пара слов о себе">
+              <ProfileDetails key={profile.id} />
+            </Fold>
+            {profile.auth_provider === 'email' && (
+              <Fold icon="shield" tone="sand" label="Пароль для входа" note="Задать или сменить">
+                <PasswordSection email={profile.email ?? ''} />
+              </Fold>
+            )}
+            {configured && (
+              <Fold icon="door" tone="coral" label="Безопасность" note="Выйти на всех устройствах">
+                <SecuritySection />
+              </Fold>
+            )}
+          </ul>
+        </>
+      )}
+
+      <GroupTitle>Настройки</GroupTitle>
+      <ul className="divide-y divide-line overflow-hidden rounded-card bg-white shadow-soft">
+        <li className="flex min-h-16 flex-wrap items-center gap-3 px-4 py-3">
+          <Bubble icon="card" tone="sand" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">Валюта цен</span>
+            <span className="text-xs text-muted">Курс ~{formatNumber(KGS_PER_USD)} сом за $1</span>
+          </span>
+          <span role="group" aria-label="Валюта" className="flex rounded-full bg-[#EFE9DF] p-1">
             {CURRENCIES.map((c) => (
               <button
                 key={c.id}
                 type="button"
                 aria-pressed={currency === c.id}
                 onClick={() => setCurrency(c.id)}
-                className={`h-10 rounded-full px-4 text-sm font-semibold transition ${currency === c.id ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+                className={`h-9 rounded-full px-3.5 text-sm font-semibold transition ${currency === c.id ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
               >
-                {c.label} {c.id === 'KGS' ? '(сом)' : '($)'}
+                {c.id === 'KGS' ? 'сом' : '$'}
               </button>
             ))}
-          </div>
-        </div>
-      </section>
+          </span>
+        </li>
+        <Row icon="globe" tone="teal" label="Язык" note="Русский" />
+      </ul>
 
-      {signedIn && profile?.auth_provider === 'email' && <PasswordSection email={profile.email ?? ''} />}
-      {signedIn && <SecuritySection />}
-
-      {signedIn && (
-        <div className="mt-6 space-y-3">
-          <PushCard />
-          <DemandNotifyToggle />
-        </div>
-      )}
-
-      <div className="mt-6">
+      <div className="mt-4">
         <InstallApp inSettings />
       </div>
 
-      <ul className="mt-6 divide-y divide-line overflow-hidden rounded-card bg-white shadow-soft">
-        {signedIn && profile?.role === 'host' && <Row href="/host" icon="panel" label="Панель хозяина" note="Запросы, объекты и статистика" />}
-        {signedIn && profile?.role === 'admin' && <Row href="/admin" icon="panel" label="Панель администратора" note="Объявления, люди и реклама" />}
-        {signedIn && profile?.role === 'guest' && <Row href="/radar" icon="radar" label="Радар" note="Сообщу о подходящем жилье, свободных датах и скидках" />}
-        {signedIn && bonus?.on && (
-          <Row href="/bonus" icon="gift" label={`Мои баллы: ${bonus.balance ?? 0}`} note={bonus.test ? `Тестовый режим · ${pointsWord(bonus.balance ?? 0)} не настоящие` : 'Как заработать и история'} />
-        )}
-        {signedIn && <Row href="/notifications" icon="bell" label="Уведомления" note="Брони, сообщения, радар" />}
-        {/* ВРЕМЕННО: визуальная проверка «подарка на шариках» — убрать вместе с GiftTest */}
-        <Row href="/gift-boxes" icon="gift" label="Тест: подарок на шариках" note="12 коробок — нажми любую, ничего не начисляется" />
-        <Row icon="radar" label="Тест: уведомления радара" note="3 примера: новое жильё, скидка, свободные даты" onClick={startRadarPushTest} />
-        {signedIn && profile?.role !== 'admin' && <Row href="/reviews" icon="star" label="Отзывы" note={profile?.role === 'host' ? 'Оценить гостей и ответить на отзывы' : 'Оценить поездки и посмотреть свои отзывы'} />}
-        {signedIn && profile?.role === 'guest' && <Row href="/favorites" icon="heart" label="Избранные места" note={`${favorites.length} в списке`} />}
-        <Row icon="globe" label="Язык" note="Русский" />
-        <Row icon="help" label="Помощь и поддержка" note="Чат, телефон, e-mail" />
-        <Row href="/terms" icon="file" label="Условия использования" note="Правила сервиса" />
-        <Row href="/privacy" icon="file" label="Политика конфиденциальности" note="Как мы обрабатываем данные" />
+      <GroupTitle>Ещё</GroupTitle>
+      <ul className="divide-y divide-line overflow-hidden rounded-card bg-white shadow-soft">
+        <Row icon="help" tone="teal" label="Помощь и поддержка" note="Чат, телефон, e-mail" />
+        <Row href="/terms" icon="file" tone="violet" label="Условия использования" note="Правила сервиса" />
+        <Row href="/privacy" icon="file" tone="violet" label="Политика конфиденциальности" note="Как мы обрабатываем данные" />
+        {/* ВРЕМЕННО: визуальные проверки — убрать перед запуском вместе с GiftTest и RadarPushTest */}
+        <Row href="/gift-boxes" icon="gift" tone="sand" label="Тест: подарок на шариках" note="12 коробок — нажми любую, ничего не начисляется" />
+        <Row icon="radar" tone="sand" label="Тест: уведомления радара" note="3 примера: новое жильё, скидка, свободные даты" onClick={startRadarPushTest} />
       </ul>
 
       {signedIn && (
@@ -207,11 +252,63 @@ function PasswordSection({ email }: { email: string }) {
   );
 }
 
-function Row({ href, icon, label, note, onClick }: { href?: string; icon: IconName; label: string; note: string; onClick?: () => void }) {
+type Tone = 'teal' | 'coral' | 'sand' | 'violet';
+const TONE: Record<Tone, string> = {
+  teal: 'bg-teal-soft text-teal-text',
+  coral: 'bg-coral-soft text-coral-text',
+  sand: 'bg-sand-soft text-[#9A6A12]',
+  violet: 'bg-[#EEEAFB] text-[#5B4BB7]',
+};
+
+function Bubble({ icon, tone }: { icon: IconName; tone: Tone }) {
+  return (
+    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${TONE[tone]}`} aria-hidden="true">
+      <Icon name={icon} size={20} />
+    </span>
+  );
+}
+
+function GroupTitle({ children }: { children: ReactNode }) {
+  return <h2 className="mb-2 mt-7 px-1 text-xs font-bold uppercase tracking-[0.12em] text-muted">{children}</h2>;
+}
+
+/** Плитка быстрого раздела */
+function Tile({ href, icon, tone, label, note }: { href: string; icon: IconName; tone: Tone; label: string; note: string }) {
+  return (
+    <Link href={href} className="group flex flex-col gap-2 rounded-card bg-white p-4 shadow-soft transition hover:-translate-y-0.5 hover:shadow-md">
+      <Bubble icon={icon} tone={tone} />
+      <span>
+        <span className="block font-semibold leading-tight">{label}</span>
+        <span className="text-xs text-muted">{note}</span>
+      </span>
+    </Link>
+  );
+}
+
+/** Строка, которая раскрывается: внутри — обычный блок настроек без своей карточки */
+function Fold({ icon, tone, label, note, children }: { icon: IconName; tone: Tone; label: string; note: string; children: ReactNode }) {
+  return (
+    <li>
+      <details className="group/fold">
+        <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-cream [&::-webkit-details-marker]:hidden">
+          <Bubble icon={icon} tone={tone} />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">{label}</span>
+            <span className="text-xs text-muted">{note}</span>
+          </span>
+          <Icon name="down" size={18} className="transition-transform group-open/fold:rotate-180" />
+        </summary>
+        <div className="px-4 pb-4 [&>section]:mt-0 [&>section]:bg-cream [&>section]:shadow-none [&>section>h2:first-child]:sr-only">{children}</div>
+      </details>
+    </li>
+  );
+}
+
+function Row({ href, icon, tone, label, note, onClick }: { href?: string; icon: IconName; tone: Tone; label: string; note: string; onClick?: () => void }) {
   const body = (
     <>
-      <Icon name={icon} className="text-teal-text" />
-      <span className="flex-1">
+      <Bubble icon={icon} tone={tone} />
+      <span className="min-w-0 flex-1">
         <span className="block font-medium">{label}</span>
         <span className="text-xs text-muted">{note}</span>
       </span>
@@ -221,11 +318,11 @@ function Row({ href, icon, label, note, onClick }: { href?: string; icon: IconNa
   return (
     <li>
       {href ? (
-        <Link href={href} className="flex min-h-16 items-center gap-3 px-5 py-3 hover:bg-cream">
+        <Link href={href} className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-cream">
           {body}
         </Link>
       ) : (
-        <button type="button" onClick={onClick} className="flex min-h-16 w-full items-center gap-3 px-5 py-3 text-left hover:bg-cream">
+        <button type="button" onClick={onClick} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left hover:bg-cream">
           {body}
         </button>
       )}
