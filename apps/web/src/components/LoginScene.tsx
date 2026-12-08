@@ -30,7 +30,7 @@ export function phaseNow(): ScenePhase {
 }
 
 /** Где солнце (луна) в конце подъёма */
-// на телефоне видна только середина сцены (≈ x 520–920) — светила держим там
+// на телефоне видна только середина сцены (≈ x 520–920) — светила держим там; на широком экране — см. top
 const SUN_Y: Record<ScenePhase, number> = { dawn: 430, day: 150, sunset: 415, night: 120 };
 const SUN_X: Record<ScenePhase, number> = { dawn: 760, day: 850, sunset: 760, night: 610 };
 
@@ -51,8 +51,20 @@ export function LoginScene({ phase }: { phase: ScenePhase }) {
   const id = useId().replace(/:/g, '');
   const go = useGo();
   const root = useRef<HTMLDivElement>(null);
+  // Сцена заполняет экран (xMidYMid slice): на широком экране срезается немного неба и озера —
+  // считаем видимый верх и не даём солнцу (луне) уйти за край
+  const [top, setTop] = useState(0);
+  useEffect(() => {
+    const calc = () => {
+      const k = Math.max(innerWidth / 1440, innerHeight / 900);
+      setTop(Math.max(0, (900 - innerHeight / k) / 2));
+    };
+    calc();
+    window.addEventListener('resize', calc);
+    return () => window.removeEventListener('resize', calc);
+  }, []);
   const sx = SUN_X[phase];
-  const sy = SUN_Y[phase];
+  const sy = Math.round(Math.min(440, Math.max(SUN_Y[phase], top + 120)));
   const night = phase === 'night';
 
   // Объём: слои сдвигаются от мыши (компьютер) или наклона (телефон, где браузер даёт без запроса)
@@ -85,7 +97,7 @@ export function LoginScene({ phase }: { phase: ScenePhase }) {
 
   return (
     <div ref={root} className={`ls ls-${phase} ${go}`} aria-hidden="true">
-      <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full">
+      <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
         <defs>
           <linearGradient id={`${id}sky`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" className="ls-sky1" />
