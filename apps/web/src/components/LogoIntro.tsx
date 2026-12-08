@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from 'react';
 import { BRAND } from '@/lib/brand';
+import { whenAppReady } from '@/lib/store';
 import './logo-intro.css';
 
 /**
@@ -21,8 +22,10 @@ function pageReady() {
       const go = () => requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
       const fonts = (document as Document & { fonts?: { ready: Promise<unknown> } }).fonts?.ready ?? Promise.resolve();
       const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise<void>((r) => window.addEventListener('load', () => r(), { once: true }));
-      // не ждём дольше 2,5 с — медленный фон не должен держать логотип
-      Promise.race([Promise.all([fonts, loaded]), new Promise((r) => setTimeout(r, 2500))]).then(go);
+      // и данные приложения: после их загрузки дерево страницы один раз перемонтируется (AppProvider),
+      // начни анимацию раньше — она сыграла бы дважды.
+      // Не ждём дольше 2,5 с — медленная сеть не должна держать логотип
+      Promise.race([Promise.all([fonts, loaded, whenAppReady()]), new Promise((r) => setTimeout(r, 2500))]).then(go);
     });
   }
   return readyPromise;

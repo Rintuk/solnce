@@ -43,6 +43,17 @@ const NO_FAVORITES: string[] = [];
 
 const Ctx = createContext<AppStore | null>(null);
 
+/**
+ * Данные из браузера и базы загружены — после этого AppProvider один раз перемонтирует всё дерево
+ * (key ниже). Анимации, которые должны сыграть один раз (логотип на входе), ждут этого момента,
+ * иначе перемонтирование запускает их второй раз.
+ */
+let markAppReady: () => void = () => undefined;
+const appReadyPromise: Promise<void> | null = typeof window === 'undefined' ? null : new Promise<void>((r) => (markAppReady = r));
+export function whenAppReady(): Promise<void> {
+  return appReadyPromise ?? Promise.resolve();
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(initial);
   const [ready, setReady] = useState(false);
@@ -205,6 +216,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateLocalBooking = (id: string, status: Booking['status']) =>
     setState((s) => ({ ...s, bookings: s.bookings.map((b) => (b.id === id ? { ...b, status } : b)) }));
   const allReady = ready && (!db || dbReady);
+  useEffect(() => {
+    if (allReady) markAppReady();
+  }, [allReady]);
 
   const value = useMemo<AppStore>(
     () => ({
