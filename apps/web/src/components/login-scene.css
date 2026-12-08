@@ -1,0 +1,89 @@
+/* Фон входа «Восход над Иссык-Кулем» — палитры по времени суток и движение слоёв */
+.ls {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  --px: 0;
+  --py: 0;
+  animation: ls-in 0.5s ease both;
+}
+@keyframes ls-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* палитры */
+.ls-dawn {
+  --sky1: #b9a6d6; --sky2: #f7c6a3; --sky3: #ffe3c4;
+  --far1: #9d93bd; --far2: #c5b4c9; --snow: #fff4ec;
+  --near: #4f6f80; --lake1: #f3c9aa; --lake2: #5d8ea0;
+  --sun: #ff7a52; --glow: #ffd2a8; --wave: rgba(255, 255, 255, 0.75); --path: #ffe1c7; --shore: rgba(255, 238, 220, 0.9);
+}
+.ls-day {
+  --sky1: #5fc3df; --sky2: #bfe8f0; --sky3: #e9f7f6;
+  --far1: #8fb3c4; --far2: #b8d3da; --snow: #ffffff;
+  --near: #2f7f86; --lake1: #7fd6d0; --lake2: #12867f;
+  --sun: #fff3c2; --glow: #fffbe6; --wave: rgba(255, 255, 255, 0.8); --path: #ffffff; --shore: rgba(255, 255, 255, 0.85);
+}
+.ls-sunset {
+  --sky1: #6f5a9c; --sky2: #f2936a; --sky3: #ffc98a;
+  --far1: #7d6a95; --far2: #b87e8c; --snow: #ffd9c4;
+  --near: #3d4663; --lake1: #f4a77a; --lake2: #3b4c6e;
+  --sun: #ff6a3d; --glow: #ffb36b; --wave: rgba(255, 225, 200, 0.75); --path: #ffc58f; --shore: rgba(255, 210, 170, 0.9);
+}
+.ls-night {
+  --sky1: #0c1b36; --sky2: #23395f; --sky3: #3a5279;
+  --far1: #2b3b5e; --far2: #3a4b6e; --snow: #c9d6ee;
+  --near: #142640; --lake1: #2b4468; --lake2: #0a1a30;
+  --sun: #f4f1df; --glow: #c9d8ff; --wave: rgba(200, 220, 255, 0.45); --path: #e7ecff; --shore: rgba(200, 215, 255, 0.5);
+}
+
+.ls-sky1 { stop-color: var(--sky1); }
+.ls-sky2 { stop-color: var(--sky2); }
+.ls-sky3 { stop-color: var(--sky3); }
+.ls-far1 { stop-color: var(--far1); }
+.ls-far2 { stop-color: var(--far2); }
+.ls-lake1 { stop-color: var(--lake1); }
+.ls-lake2 { stop-color: var(--lake2); }
+.ls-glow { stop-color: var(--glow); }
+.ls-snow { fill: var(--snow); }
+.ls-near { fill: var(--near); }
+.ls-sun { fill: var(--sun); }
+.ls-shore { stroke: var(--shore); stroke-width: 2; }
+.ls-path rect { fill: var(--path); opacity: 0.55; animation: ls-glint 2.8s ease-in-out infinite alternate; }
+.ls-wave { fill: none; stroke: var(--wave); stroke-width: 3; stroke-linecap: round; }
+.ls-stars circle { fill: #fff; animation: ls-twinkle 3.2s ease-in-out infinite alternate; }
+
+@keyframes ls-glint { from { opacity: 0.2; } to { opacity: 0.75; } }
+@keyframes ls-twinkle { from { opacity: 0.25; } to { opacity: 1; } }
+
+/* волны плывут */
+.ls-w0 { animation: ls-drift 14s linear infinite; }
+.ls-w1 { animation: ls-drift 11s linear infinite reverse; opacity: 0.8; }
+.ls-w2 { animation: ls-drift 9s linear infinite; opacity: 0.65; }
+@keyframes ls-drift { from { transform: translateX(0); } to { transform: translateX(240px); } }
+
+/* подъём солнца — вместе с логотипом (li-go ставит LogoIntro, когда страница готова) */
+.ls-rise { animation: ls-rise 2.4s 0.1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes ls-rise { from { transform: translateY(190px); } to { transform: none; } }
+.ls.li-wait .ls-rise { animation-play-state: paused; }
+
+/* объём: чем ближе слой, тем сильнее сдвиг */
+.ls-l1, .ls-l2, .ls-l3, .ls-l4, .ls-l5 { transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.ls-l1 { transform: translate(calc(var(--px) * -4px), calc(var(--py) * -3px)); }
+.ls-l2 { transform: translate(calc(var(--px) * -10px), calc(var(--py) * -4px)); }
+.ls-l3 { transform: translate(calc(var(--px) * -20px), calc(var(--py) * -6px)); }
+.ls-l4 { transform: translate(calc(var(--px) * -26px), calc(var(--py) * -8px)); }
+.ls-l5 { transform: translate(calc(var(--px) * -36px), calc(var(--py) * -10px)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ls, .ls-rise, .ls-wave, .ls-path rect, .ls-stars circle { animation: none !important; }
+}
+
+/* ночью логотип и подпись светлые, знак — со свечением */
+.auth-night .li-word { color: #fff; }
+.auth-night .li-tag { color: rgba(255, 255, 255, 0.85); }
+.auth-night .logo-intro { filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.55)); }
+.auth-night h1 { color: #fff; }
+.auth-night h1 + p { color: rgba(255, 255, 255, 0.85); }
+
+/* подпись под логотипом читается поверх гор и солнца */
+.auth-scene:not(.auth-night) .li-tag { color: #0a2f35; text-shadow: 0 0 2px rgba(255, 248, 240, 0.95), 0 0 12px rgba(255, 248, 240, 0.85); }
+.auth-night .li-tag { text-shadow: 0 0 10px rgba(10, 27, 54, 0.9); }

@@ -27,7 +27,7 @@ function pageReady() {
   }
   return readyPromise;
 }
-function useGo() {
+export function useGo() {
   const [go, setGo] = useState(false);
   useEffect(() => {
     let alive = true;
