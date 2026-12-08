@@ -83,7 +83,7 @@ export function AuthCard({
           )}
 
           <div
-            className={`${title || error ? 'mt-4 short:mt-3' : ''} rounded-sheet border border-white/50 bg-white/60 p-5 shadow-soft backdrop-blur-md short:p-4`}
+            className={`${title || error ? 'mt-4 short:mt-3' : ''} auth-glass rounded-sheet p-5 short:p-4`}
           >
             {children}
           </div>
