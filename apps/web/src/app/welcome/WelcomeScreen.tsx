@@ -8,13 +8,14 @@ import { KapiStage } from '@/components/kapi/KapiStage';
 import { useAuth } from '@/lib/auth';
 import { PasswordField, passwordReady } from '@/components/PasswordField';
 import { safeNext } from '@/lib/supabase/config';
+import { PHONE_RE } from '@/lib/contact';
 import { AGE_RANGES, GENDERS, type AgeRange, type Gender } from '@/lib/audience';
 
 /**
  * Знакомство с Капи после регистрации (на странице входа Капи нет):
- * Капи представляется и спрашивает имя → гость или хозяин → возраст и пол (по желанию) → готово.
+ * Капи представляется и спрашивает имя → телефон (по желанию) → гость или хозяин → возраст и пол (по желанию) → готово.
  */
-type Step = 'name' | 'role' | 'about' | 'password' | 'done';
+type Step = 'name' | 'phone' | 'role' | 'about' | 'password' | 'done';
 type Role = 'guest' | 'host';
 
 export function WelcomeScreen() {
@@ -25,6 +26,7 @@ export function WelcomeScreen() {
   const [step, setStep] = useState<Step>('name');
   const [name, setName] = useState('');
   const [role, setRoleChoice] = useState<Role | null>(null);
+  const [phone, setPhone] = useState('');
   const [age, setAge] = useState<AgeRange | null>(null);
   const [gender, setGender] = useState<Gender | null>(null);
   const [saving, setSaving] = useState(false);
@@ -40,7 +42,7 @@ export function WelcomeScreen() {
     if (offer === null && profile) setOffer(profile.auth_provider === 'email' && !hasPassword);
   }, [offer, profile, hasPassword]);
   const offerPassword = offer === true;
-  const ORDER: Step[] = offerPassword ? ['name', 'role', 'about', 'password', 'done'] : ['name', 'role', 'about', 'done'];
+  const ORDER: Step[] = offerPassword ? ['name', 'phone', 'role', 'about', 'password', 'done'] : ['name', 'phone', 'role', 'about', 'done'];
 
   // Не вошли — на вход; регистрация уже пройдена — дальше (кроме момента, когда сами только что её завершили)
   useEffect(() => {
@@ -55,6 +57,13 @@ export function WelcomeScreen() {
     if (fromProvider) setName((n) => n || fromProvider);
   }, [profile?.full_name, user]);
 
+  // Телефон из профиля (если уже был) подставляем один раз
+  useEffect(() => {
+    if (profile?.phone) setPhone((v) => v || profile.phone || '');
+  }, [profile?.phone]);
+  const phoneClean = phone.trim();
+  const phoneOk = !phoneClean || PHONE_RE.test(phoneClean);
+
   const trimmed = name.trim().replace(/\s+/g, ' ');
   const firstName = trimmed.split(' ')[0] ?? '';
   const nameValid = trimmed.length >= 2 && trimmed.length <= 60;
@@ -68,7 +77,7 @@ export function WelcomeScreen() {
     setSaving(true);
     setError(null);
     setFinished(true);
-    const { error: e } = await updateProfile({ full_name: trimmed, role, onboarded: true, ...(skip ? {} : { age_range: age, gender }) });
+    const { error: e } = await updateProfile({ full_name: trimmed, role, onboarded: true, phone: phoneOk && phoneClean ? phoneClean : null, ...(skip ? {} : { age_range: age, gender }) });
     setSaving(false);
     if (e) {
       setFinished(false);
@@ -87,6 +96,10 @@ export function WelcomeScreen() {
 
   const scene: Record<Step, { pose: KapiPose; say: ReactNode }> = {
     name: { pose: 'welcome', say: 'Привет, я Капи! Помогу найти или сдать жильё у моря. Как тебя зовут?' },
+    phone: {
+      pose: 'phone',
+      say: `${firstName}, оставишь номер? Когда бронь подтвердят, вы сможете созвониться или списаться в WhatsApp — о заезде договориться быстрее, чем в чате`,
+    },
     role: {
       pose: role === 'host' ? 'host' : role === 'guest' ? 'search' : 'map',
       say: `Приятно познакомиться, ${firstName}! Ты ищешь жильё или сдаёшь своё?`,
@@ -112,7 +125,7 @@ export function WelcomeScreen() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (nameValid) setStep('role');
+            if (nameValid) setStep('phone');
           }}
         >
           <label htmlFor="name" className="block font-semibold">
@@ -131,6 +144,41 @@ export function WelcomeScreen() {
           <p className="mt-2 text-xs text-ink/80">Имя увидят хозяева и гости в чате и в запросах на бронь</p>
           <button type="submit" disabled={!nameValid} className="btn-3d mt-4 h-13 short:h-11 w-full rounded-full bg-coral py-3.5 text-base font-semibold text-white transition hover:bg-coral-dark disabled:opacity-50">
             Дальше
+          </button>
+        </form>
+      )}
+
+      {step === 'phone' && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (phoneOk) setStep('role');
+          }}
+        >
+          <label htmlFor="phone" className="block font-semibold">
+            Телефон <span className="text-sm font-normal text-ink/70">— по желанию</span>
+          </label>
+          <input
+            id="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            autoFocus
+            value={phone}
+            onChange={(e) => setPhone(e.target.value.slice(0, 20))}
+            placeholder="+996 555 123 456"
+            className={`mt-2 h-14 w-full short:h-12 rounded-btn border bg-white px-4 text-base outline-none focus:border-teal ${phoneOk ? 'border-line' : 'border-coral'}`}
+          />
+          {!phoneOk && <p className="mt-1 text-xs text-coral-text">Цифры, пробелы и «+», от 6 до 20 символов</p>}
+          <p className="mt-3 flex gap-2 rounded-btn bg-white/70 p-3 text-xs leading-5 text-ink/80">
+            <Icon name="shield" size={16} className="mt-0.5 shrink-0 text-teal-text" />
+            <span>Номера нет в объявлениях и поиске. Его увидит только тот, с кем у тебя подтверждена бронь. Изменить или убрать — в профиле</span>
+          </p>
+          <button type="submit" disabled={!phoneClean || !phoneOk} className="btn-3d mt-4 h-13 short:h-11 w-full rounded-full bg-coral py-3.5 text-base font-semibold text-white transition hover:bg-coral-dark disabled:opacity-50">
+            Дальше
+          </button>
+          <button type="button" onClick={() => { setPhone(''); setStep('role'); }} className="mt-2 h-11 w-full rounded-full text-sm font-semibold text-ink/70 hover:bg-white/60">
+            Пропустить — пока хватит чата
           </button>
         </form>
       )}

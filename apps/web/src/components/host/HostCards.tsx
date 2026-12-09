@@ -9,6 +9,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { routes } from '@/lib/routes';
 import { GuestRatingBadge, Stars } from '@/components/reviews/Reviews';
 import type { GuestRating } from '@/lib/reviews';
+import { BookingPhone } from '@/components/BookingPhone';
 
 export interface RequestView {
   id: string;
@@ -100,7 +101,10 @@ export function RequestCard({ r, onConfirm, onCancel }: { r: RequestView; onConf
 
       {r.status === 'confirmed' && !asking && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-semibold text-teal-text">✓ Бронь подтверждена</p>
+          <div>
+            <p className="text-sm font-semibold text-teal-text">✓ Бронь подтверждена</p>
+            {r.live && <BookingPhone bookingId={r.id} who="гостя" />}
+          </div>
           <button type="button" onClick={() => setAsking(true)} className="h-9 rounded-btn px-2 text-xs font-semibold text-muted underline underline-offset-2 hover:text-coral-text">
             Отменить бронь
           </button>

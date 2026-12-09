@@ -13,6 +13,7 @@ import { routes } from '@/lib/routes';
 import { canWrite, useReviewTasks } from '@/lib/reviews';
 import { Stars } from '@/components/reviews/Reviews';
 import { AfterPause } from '@/components/AfterPause';
+import { BookingPhone } from '@/components/BookingPhone';
 
 const STATUS: Record<BookingStatus, { label: string; cls: string }> = {
   pending: { label: 'Ждёт подтверждения хозяина', cls: 'bg-sand-soft text-ink' },
@@ -68,7 +69,12 @@ export default function TripsPage() {
                   <p className="text-sm text-muted">≈ {formatPrice(b.total)} · оплата хозяину</p>
                   <p className={`mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS[b.status].cls}`}>{STATUS[b.status].label}</p>
                   {b.status === 'pending' && <p className="mt-1 text-xs text-muted">Договоритесь с хозяином в чате — он подтвердит бронь.</p>}
-                  {b.status === 'confirmed' && <p className="mt-1 text-xs text-muted">Оплата — напрямую хозяину, как договоритесь.</p>}
+                  {b.status === 'confirmed' && (
+                    <>
+                      <p className="mt-1 text-xs text-muted">Оплата — напрямую хозяину, как договоритесь.</p>
+                      <BookingPhone bookingId={b.id} who="хозяина" />
+                    </>
+                  )}
                   {b.status === 'cancelled' && (
                     <p className="mt-1 text-xs text-muted">
                       Не договорились — посмотрите{' '}

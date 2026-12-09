@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { initialsOf, useAuth } from '@/lib/auth';
 import { removeAvatarFiles, uploadAvatar } from '@/lib/avatar';
+import { PHONE_RE } from '@/lib/contact';
 import { AGE_RANGES, GENDERS, type AgeRange, type Gender } from '@/lib/audience';
 
 /* ---------- Фото профиля в кружке ---------- */
@@ -92,7 +93,7 @@ export function ProfileDetails() {
   if (!profile) return null;
 
   const phoneClean = phone.trim();
-  const phoneOk = !phoneClean || /^\+?[0-9 ()-]{6,20}$/.test(phoneClean);
+  const phoneOk = !phoneClean || PHONE_RE.test(phoneClean);
   const changed = phoneClean !== (profile.phone ?? '') || about.trim() !== (profile.about ?? '');
 
   const save = async () => {
@@ -126,7 +127,8 @@ export function ProfileDetails() {
       <div className="mt-4 space-y-4 border-t border-line pt-4">
         <label className="block">
           <span className="text-sm font-semibold">Телефон</span>
-          <span className="ml-2 text-xs text-muted">необязательно, видите только вы</span>
+          <span className="ml-2 text-xs text-muted">необязательно</span>
+          <span className="mt-0.5 block text-xs text-muted">Увидит только тот, с кем у вас подтверждена бронь, — чтобы созвониться о заезде. В объявлениях и поиске номера нет.</span>
           <input
             type="tel"
             inputMode="tel"
