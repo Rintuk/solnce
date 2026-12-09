@@ -14,6 +14,9 @@ import { InstallApp } from './InstallApp';
 import { RadarButton } from './RadarButton';
 
 
+/** Рекламные блоки на главной пока скрыты (решение 9 декабря 2026); раздел в админке работает. Вернуть — true */
+const SHOW_ADS = false;
+
 export function SearchExplorer() {
   const all = getProperties();
   const [filters, setFilters] = useState<SearchFilters>({});
@@ -99,6 +102,7 @@ export function SearchExplorer() {
       </nav>
 
       {/* на телефоне — лента карточек вбок, чтобы реклама не растягивала страницу */}
+      {SHOW_ADS && ads.length > 0 && (
       <section aria-label="Реклама" className="no-scrollbar -mx-4 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 md:mx-0 md:mt-8 md:grid md:grid-cols-[1.4fr_1fr_1fr] md:gap-4 md:overflow-visible md:px-0">
         {ads.map((ad, i) => (
           <div key={ad.id} className={`shrink-0 snap-start md:w-auto ${ads.length > 1 ? 'w-[86%]' : 'w-full'}`}>
@@ -106,6 +110,7 @@ export function SearchExplorer() {
           </div>
         ))}
       </section>
+      )}
 
       <div id="rezultaty" className="sticky top-[65px] z-30 scroll-mt-20 -mx-4 mt-3 flex flex-wrap items-center gap-2 bg-cream/95 px-4 py-2 backdrop-blur md:mx-0 md:mt-8 md:gap-3 md:px-0 md:py-3">
         <p className="mr-auto text-sm font-medium text-muted" aria-live="polite">
