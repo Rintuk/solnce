@@ -95,7 +95,7 @@ export function WelcomeScreen() {
   const isHost = role === 'host';
 
   const scene: Record<Step, { pose: KapiPose; say: ReactNode }> = {
-    name: { pose: 'welcome', say: 'Привет, я Капи! Помогу найти или сдать жильё у моря. Как тебя зовут?' },
+    name: { pose: 'welcome', say: 'Привет, я Капи! Помогу найти жильё для отдыха или сдать своё — у воды, в горах или в городе. Как тебя зовут?' },
     phone: {
       pose: 'phone',
       say: `${firstName}, оставишь номер? Когда бронь подтвердят, вы сможете созвониться или списаться в WhatsApp — о заезде договориться быстрее, чем в чате`,
