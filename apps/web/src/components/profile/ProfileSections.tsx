@@ -307,8 +307,8 @@ export function AudienceSection() {
           ))}
         </div>
       </fieldset>
-      <p className="flex gap-2 rounded-btn bg-sand/60 p-3 text-xs leading-5 text-ink/80">
-        <Icon name="shield" size={16} className="mt-0.5 shrink-0 text-teal-text" />
+      <p className="flex gap-2 rounded-btn border border-teal/30 bg-white p-3 text-sm font-medium leading-5 text-ink">
+        <Icon name="shield" size={18} className="mt-px shrink-0 text-teal-text" />
         <span>Конфиденциально: хозяева, гости и рекламодатели не видят ваш возраст и пол. Партнёры получают только общие цифры, без имён. Повторное нажатие снимает выбор.</span>
       </p>
       {(profile.age_range || profile.gender) && (

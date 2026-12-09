@@ -170,8 +170,8 @@ export function WelcomeScreen() {
             className={`mt-2 h-14 w-full short:h-12 rounded-btn border bg-white px-4 text-base outline-none focus:border-teal ${phoneOk ? 'border-line' : 'border-coral'}`}
           />
           {!phoneOk && <p className="mt-1 text-xs text-coral-text">Цифры, пробелы и «+», от 6 до 20 символов</p>}
-          <p className="mt-3 flex gap-2 rounded-btn bg-white/70 p-3 text-xs leading-5 text-ink/80">
-            <Icon name="shield" size={16} className="mt-0.5 shrink-0 text-teal-text" />
+          <p className="mt-3 flex gap-2 rounded-btn border border-teal/30 bg-white p-3 text-sm font-medium leading-5 text-ink">
+            <Icon name="shield" size={18} className="mt-px shrink-0 text-teal-text" />
             <span>Номера нет в объявлениях и поиске. Его увидит только тот, с кем у тебя подтверждена бронь. Изменить или убрать — в профиле</span>
           </p>
           <button type="submit" disabled={!phoneClean || !phoneOk} className="btn-3d mt-4 h-13 short:h-11 w-full rounded-full bg-coral py-3.5 text-base font-semibold text-white transition hover:bg-coral-dark disabled:opacity-50">
@@ -222,8 +222,8 @@ export function WelcomeScreen() {
               ))}
             </div>
           </fieldset>
-          <p className="flex gap-2 rounded-btn bg-white/70 p-3 text-xs leading-5 text-ink/80">
-            <Icon name="shield" size={16} className="mt-0.5 shrink-0 text-teal-text" />
+          <p className="flex gap-2 rounded-btn border border-teal/30 bg-white p-3 text-sm font-medium leading-5 text-ink">
+            <Icon name="shield" size={18} className="mt-px shrink-0 text-teal-text" />
             <span>Это конфиденциально: хозяева, гости и рекламодатели не видят твой возраст и пол. Партнёрам — только общие цифры, без имён. Изменить или стереть можно в профиле</span>
           </p>
           <button type="button" disabled={saving || (!age && !gender)} onClick={() => void finish()} className="btn-3d h-13 short:h-11 rounded-full bg-coral py-3.5 text-base font-semibold text-white transition hover:bg-coral-dark disabled:opacity-50">
