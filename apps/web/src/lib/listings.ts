@@ -65,6 +65,7 @@ export function sceneLabel(l: { scene: Scene | null; sceneLabel?: string }): str
 export const AMENITY_ORDER: AmenityId[] = [
   'fast_wifi',
   'kitchen',
+  'bbq_area',
   'parking',
   'heating',
   'air_conditioning',

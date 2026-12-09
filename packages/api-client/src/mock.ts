@@ -22,14 +22,14 @@ export const categories: Category[] = [
   { id: 'overwater', label: 'Отели', icon: 'icon_hotel' },
 ];
 
+/** Типы жилья в фильтре — те же, что хозяин выбирает в объявлении (TYPE_OPTIONS), во множественном числе */
 export const propertyTypes = [
-  { id: 'villa', label: 'Виллы' },
-  { id: 'bungalow', label: 'Бунгало' },
-  { id: 'eco', label: 'Эко-дома' },
-  { id: 'apartment', label: 'Апартаменты' },
   { id: 'house', label: 'Коттеджи' },
+  { id: 'apartment', label: 'Квартиры' },
   { id: 'guesthouse', label: 'Гостевые дома' },
+  { id: 'villa', label: 'Виллы' },
   { id: 'yurt', label: 'Юрты' },
+  { id: 'eco', label: 'Эко-дома' },
 ] as const;
 
 /** Правила дома из готового списка (хозяин может добавить свои) */
@@ -96,6 +96,7 @@ export const amenities: Amenity[] = [
   { id: 'sauna', label: 'Баня или сауна' },
   { id: 'washer', label: 'Стиральная машина' },
   { id: 'tv', label: 'Телевизор' },
+  { id: 'bbq_area', label: 'Барбекю-зона' },
 ];
 
 export const experiences: Experience[] = [

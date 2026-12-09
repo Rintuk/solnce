@@ -3,7 +3,7 @@
  * Сейчас работает на моковых данных; при подключении бэкенда (этап 3)
  * реализация функций заменится запросами к API, сигнатуры останутся.
  */
-import type { CategoryId, Guests, Host, HostListing, Property, SearchFilters, Trip } from '@solnce/types';
+import type { AmenityId, CategoryId, Guests, Host, HostListing, Property, SearchFilters, Trip } from '@solnce/types';
 import * as mock from './mock';
 import { addDays, diffDays, fromISODate, startOfToday, toISODate } from './format';
 
@@ -153,6 +153,11 @@ export function conversationIdForProperty(propertyId: string): string {
   return mock.conversations.find((c) => c.propertyId === propertyId)?.id ?? `${NEW_CHAT_PREFIX}${propertyId}`;
 }
 
+/** Удобство есть у жилья. Барбекю-зона — ещё и у тех, кто отметил «Мангал» в занятиях рядом */
+export function hasAmenity(p: Property, a: AmenityId): boolean {
+  return p.amenities.includes(a) || (a === 'bbq_area' && p.experiences.includes('bbq'));
+}
+
 /** Горящее: можно заехать в ближайшие 7 дней — есть свободное окно от минимума ночей (не меньше 2) */
 export function freeSoon(p: Property, days = 7): boolean {
   const blocked = getBlockedDates(p.id);
@@ -190,7 +195,7 @@ export function filterProperties(list: Property[], f: SearchFilters): Property[]
     if (f.priceMin != null && p.pricePerNight < f.priceMin) return false;
     if (f.priceMax != null && p.pricePerNight > f.priceMax) return false;
     if (f.types?.length && !f.types.includes(p.type)) return false;
-    if (f.amenities?.length && !f.amenities.every((a) => p.amenities.includes(a))) return false;
+    if (f.amenities?.length && !f.amenities.every((a) => hasAmenity(p, a))) return false;
     if (f.freeCancellation && !p.freeCancellation) return false;
     if (f.guests && p.guestsMax < f.guests) return false;
     if (f.checkIn && f.checkOut && f.checkOut > f.checkIn && !rangeIsFree(p.id, f.checkIn, f.checkOut)) return false;

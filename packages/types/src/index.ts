@@ -22,7 +22,8 @@ export type AmenityId =
   | 'heating'
   | 'sauna'
   | 'washer'
-  | 'tv';
+  | 'tv'
+  | 'bbq_area';
 
 export type ExperienceId =
   | 'surf_lessons'

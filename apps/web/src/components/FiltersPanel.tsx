@@ -2,14 +2,30 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import type { AmenityId, Property, PropertyType, SearchFilters } from '@solnce/types';
-import { PRICE_BOUNDS, amenities, filterProperties, formatPrice, plural, priceAt, priceHistogram, priceToT, propertyTypes } from '@solnce/api-client';
+import { PRICE_BOUNDS, filterProperties, formatPrice, plural, priceAt, priceHistogram, priceToT, propertyTypes } from '@solnce/api-client';
 
 /** Ползунок цены: 0..SLIDER, цена — по логарифмической шкале priceAt */
 const SLIDER = 1000;
 import { Icon, KitIcon } from './Icon';
 
-const TYPE_ICONS: Record<PropertyType, string> = { villa: 'icon_villa', bungalow: 'icon_bungalow', eco: 'icon_beachfront', apartment: 'icon_search', house: 'icon_villa', guesthouse: 'icon_bungalow', yurt: 'icon_beachfront' };
-const FILTER_AMENITIES: AmenityId[] = ['private_pool', 'beach_first_line', 'fast_wifi', 'air_conditioning', 'surf_rental', 'outdoor_shower', 'airport_transfer'];
+const TYPE_ICONS: Record<PropertyType, string> = {
+  house: 'icon_villa',
+  apartment: 'icon_apartment',
+  guesthouse: 'icon_hotel',
+  villa: 'icon_pool',
+  yurt: 'icon_yurt',
+  eco: 'icon_eco',
+  bungalow: 'icon_bungalow',
+};
+/** Удобства в фильтре — только главные для гостя (решение 9 декабря 2026); подписи короче, чем у хозяина */
+const FILTER_AMENITIES: { id: AmenityId; label: string }[] = [
+  { id: 'parking', label: 'Личная парковка' },
+  { id: 'air_conditioning', label: 'Кондиционер' },
+  { id: 'fast_wifi', label: 'Wi‑Fi' },
+  { id: 'bbq_area', label: 'Барбекю-зона' },
+  { id: 'beach_first_line', label: 'Пляж, 1-я линия' },
+  { id: 'kitchen', label: 'Кухня' },
+];
 
 export function countActive(f: SearchFilters): number {
   let n = 0;
@@ -151,8 +167,7 @@ export function FiltersPanel({
           <fieldset>
             <legend className="text-base font-semibold">Удобства</legend>
             <div className="mt-3 flex flex-wrap gap-2">
-              {FILTER_AMENITIES.map((id) => {
-                const a = amenities.find((x) => x.id === id)!;
+              {FILTER_AMENITIES.map(({ id, label }) => {
                 const on = filters.amenities?.includes(id) ?? false;
                 return (
                   <button
@@ -162,7 +177,7 @@ export function FiltersPanel({
                     onClick={() => onChange({ ...filters, amenities: toggle(filters.amenities, id) })}
                     className={`h-10 rounded-full border px-4 text-sm font-medium transition ${on ? 'border-teal bg-teal-soft text-teal-text' : 'border-line hover:border-muted'}`}
                   >
-                    {a.label}
+                    {label}
                   </button>
                 );
               })}
