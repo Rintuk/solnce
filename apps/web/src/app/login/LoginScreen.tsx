@@ -315,7 +315,7 @@ export function LoginScreen() {
     </label>
       {/* для бизнеса: портал рекламодателей, без входа */}
       <p className="mt-2 text-center">
-        <Link href="/business" className="text-xs font-semibold text-ink underline underline-offset-2 hover:text-coral-text">
+        <Link href="/business" className="text-sm font-semibold text-ink underline underline-offset-2 hover:text-coral-text md:text-xs">
           Реклама на сайте
         </Link>
       </p>
