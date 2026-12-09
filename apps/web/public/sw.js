@@ -1,11 +1,18 @@
 // Uplace как приложение (PWA): быстрая загрузка, экран «Нет связи».
 // По образцу проекта Манзи. Данные (объявления, чаты, брони) всегда берутся из сети, не из кэша.
-const VERSION = 'v8'; // = SW_VERSION в src/lib/pwa.ts — увеличивать при изменении этого файла
+const VERSION = 'v9'; // = SW_VERSION в src/lib/pwa.ts — увеличивать при изменении этого файла
 const STATIC = `solnce-static-${VERSION}`;
 // подпапка сайта (на GitHub Pages — /<репозиторий>/), берём из области действия воркера
 const BASE = new URL(self.registration.scope).pathname; // файлы сборки /_next/static и иконки: под одним именем не меняются
 
-const ANDROID = /Android/i.test(self.navigator.userAgent);
+// Картинка справа в уведомлении — Капи по виду события (значок приложения и так слева).
+// Без картинки Chrome на Android рисует кружок с буквой адреса сайта.
+const PUSH_POSE = {
+  radar_new: 'found', radar_dates: 'found', radar_price: 'discount', demand: 'search', offer: 'discount',
+  message: 'phone', booking_new: 'deal', booking_confirmed: 'success', booking_cancelled: 'empty',
+  trip_reminder: 'beach', moderation: 'verify', review: 'hooray',
+};
+const pushIcon = (tag) => `${BASE}icons/push/${PUSH_POSE[String(tag || '').split(':')[0]] || 'happy'}.png`;
 
 const OFFLINE_HTML = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Нет связи</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#FAF7F2;color:#0A2F35;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
@@ -77,8 +84,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(d.title || 'Uplace', {
       body: d.body || '',
-      // на Android значок приложения уже слева — большая картинка справа его только повторяет
-      icon: ANDROID ? undefined : `${BASE}icons/icon-192.png`,
+      icon: pushIcon(d.tag),
       // значок в строке состояния Android — только белый силуэт на прозрачном фоне, иначе будет белый квадрат
       badge: `${BASE}icons/badge-96.png`,
       tag: d.tag || undefined,

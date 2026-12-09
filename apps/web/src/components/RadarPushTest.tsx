@@ -9,9 +9,9 @@ import { asset } from '@/lib/routes';
  * Если пуши разрешены — показывает три настоящих системных уведомления; иначе — их вид на экране.
  */
 const SAMPLES = [
-  { title: 'Радар: новое жильё — Бостери', body: 'Дом у озера «Лазурный» · 6 500 сом/ночь', url: '/property?id=morskoy-briz', tag: 'radar-test-new' },
-  { title: 'Радар: цена снизилась — Чолпон-Ата', body: 'Коттедж «Сосны»: 9 000 → 7 500 сом/ночь', url: '/property?id=morskoy-briz', tag: 'radar-test-price' },
-  { title: 'Радар: освободились даты — Бостери', body: 'Вилла «Морской бриз» свободно 12.07–18.07', url: '/property?id=morskoy-briz', tag: 'radar-test-dates' },
+  { title: 'Радар: новое жильё — Бостери', body: 'Дом у озера «Лазурный» · 6 500 сом/ночь', url: '/property?id=morskoy-briz', tag: 'radar-test-new', icon: 'found' },
+  { title: 'Радар: цена снизилась — Чолпон-Ата', body: 'Коттедж «Сосны»: 9 000 → 7 500 сом/ночь', url: '/property?id=morskoy-briz', tag: 'radar-test-price', icon: 'discount' },
+  { title: 'Радар: освободились даты — Бостери', body: 'Вилла «Морской бриз» свободно 12.07–18.07', url: '/property?id=morskoy-briz', tag: 'radar-test-dates', icon: 'found' },
 ];
 const EVENT = 'radar-push-test';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -26,7 +26,7 @@ async function systemPushes(): Promise<boolean> {
   if (perm !== 'granted') return false;
   const reg = 'serviceWorker' in navigator ? await Promise.race([navigator.serviceWorker.getRegistration(), wait(2500).then(() => undefined)]) : undefined;
   for (const s of SAMPLES) {
-    const opts: NotificationOptions = { body: `${s.body} (тест)`, ...(/Android/i.test(navigator.userAgent) ? {} : { icon: asset('/icons/icon-192.png') }), badge: asset('/icons/badge-96.png'), tag: s.tag, data: { url: s.url } };
+    const opts: NotificationOptions = { body: `${s.body} (тест)`, icon: asset(`/icons/push/${s.icon}.png`), badge: asset('/icons/badge-96.png'), tag: s.tag, data: { url: s.url } };
     if (reg) await reg.showNotification(s.title, opts);
     else new Notification(s.title, opts);
     await wait(1400);
