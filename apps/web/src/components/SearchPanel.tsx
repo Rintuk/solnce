@@ -59,11 +59,11 @@ export function SearchPanel({ filters, onChange, onSubmit }: { filters: SearchFi
       >
         <label className={PILL}>
           <Medal icon="search" />
-          <span className="sr-only">Куда поедем?</span>
+          <span className="sr-only">Поиск места</span>
           <input
             value={filters.query ?? ''}
             onChange={(e) => onChange({ ...filters, query: e.target.value })}
-            placeholder="Куда поедем? Посёлок, город или пансионат"
+            placeholder="Поиск места"
             className="h-full min-w-0 flex-1 bg-transparent text-base font-medium sm:text-[17px] text-ink outline-none placeholder:font-normal placeholder:text-muted"
           />
         </label>
