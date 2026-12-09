@@ -2,7 +2,10 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import type { AmenityId, Property, PropertyType, SearchFilters } from '@solnce/types';
-import { PRICE_BOUNDS, amenities, filterProperties, formatPrice, plural, priceHistogram, propertyTypes } from '@solnce/api-client';
+import { PRICE_BOUNDS, amenities, filterProperties, formatPrice, plural, priceAt, priceHistogram, priceToT, propertyTypes } from '@solnce/api-client';
+
+/** Ползунок цены: 0..SLIDER, цена — по логарифмической шкале priceAt */
+const SLIDER = 1000;
 import { Icon, KitIcon } from './Icon';
 
 const TYPE_ICONS: Record<PropertyType, string> = { villa: 'icon_villa', bungalow: 'icon_bungalow', eco: 'icon_beachfront', apartment: 'icon_search', house: 'icon_villa', guesthouse: 'icon_bungalow', yurt: 'icon_beachfront' };
@@ -53,7 +56,12 @@ export function FiltersPanel({
   if (!open) return null;
 
   const toggle = <T,>(list: T[] | undefined, v: T): T[] => (list?.includes(v) ? list.filter((x) => x !== v) : [...(list ?? []), v]);
-  const binWidth = (PRICE_BOUNDS.max - PRICE_BOUNDS.min) / hist.length;
+  const minPos = Math.round(priceToT(min) * SLIDER);
+  const maxPos = Math.round(priceToT(max) * SLIDER);
+  const noMin = filters.priceMin == null;
+  const noMax = filters.priceMax == null;
+  // в самом конце шкалы — «100 000 и дороже»: верхней границы нет
+  const priceLabel = `${formatPrice(min)} — ${formatPrice(max)}${noMax ? ' и дороже' : ''}`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 md:items-stretch md:justify-end" onClick={onClose}>
@@ -75,12 +83,11 @@ export function FiltersPanel({
           <fieldset>
             <legend className="text-base font-semibold">Цена за ночь</legend>
             <p className="mt-1 text-sm text-muted">
-              {formatPrice(min)} — {formatPrice(max)}
+              {priceLabel}
             </p>
             <div className="mt-4 flex h-16 items-end gap-1" aria-hidden="true">
               {hist.map((c, i) => {
-                const from = PRICE_BOUNDS.min + i * binWidth;
-                const inRange = from + binWidth > min && from < max;
+                const inRange = ((i + 1) / hist.length) * SLIDER > minPos && (i / hist.length) * SLIDER < maxPos;
                 return <div key={i} className={`flex-1 rounded-t ${inRange ? 'bg-teal' : 'bg-line'}`} style={{ height: `${Math.max(8, (c / histMax) * 100)}%` }} />;
               })}
             </div>
@@ -89,14 +96,15 @@ export function FiltersPanel({
                 Минимум
                 <input
                   type="range"
-                  min={PRICE_BOUNDS.min}
-                  max={PRICE_BOUNDS.max}
-                  step={PRICE_BOUNDS.step}
-                  value={min}
+                  min={0}
+                  max={SLIDER}
+                  step={1}
+                  value={minPos}
+                  aria-valuetext={noMin ? 'без минимума' : formatPrice(min)}
                   onChange={(e) => {
-                    const v = Math.min(Number(e.target.value), max - PRICE_BOUNDS.step);
-                    // на краю шкалы — без ограничения, иначе пропали бы дешёвые/дорогие объявления за её пределами
-                    onChange({ ...filters, priceMin: v <= PRICE_BOUNDS.min ? undefined : v });
+                    const pos = Math.min(Number(e.target.value), maxPos - 10);
+                    // на краю шкалы — без ограничения, иначе пропали бы объявления дешевле 100 сом
+                    onChange({ ...filters, priceMin: pos <= 0 ? undefined : priceAt(pos / SLIDER) });
                   }}
                 />
               </label>
@@ -104,13 +112,15 @@ export function FiltersPanel({
                 Максимум
                 <input
                   type="range"
-                  min={PRICE_BOUNDS.min}
-                  max={PRICE_BOUNDS.max}
-                  step={PRICE_BOUNDS.step}
-                  value={max}
+                  min={0}
+                  max={SLIDER}
+                  step={1}
+                  value={maxPos}
+                  aria-valuetext={noMax ? `${formatPrice(PRICE_BOUNDS.max)} и дороже` : formatPrice(max)}
                   onChange={(e) => {
-                    const v = Math.max(Number(e.target.value), min + PRICE_BOUNDS.step);
-                    onChange({ ...filters, priceMax: v >= PRICE_BOUNDS.max ? undefined : v });
+                    const pos = Math.max(Number(e.target.value), minPos + 10);
+                    // в самом конце — «100 000 и дороже»: верхней границы нет
+                    onChange({ ...filters, priceMax: pos >= SLIDER ? undefined : priceAt(pos / SLIDER) });
                   }}
                 />
               </label>

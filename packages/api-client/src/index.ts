@@ -198,15 +198,35 @@ export function filterProperties(list: Property[], f: SearchFilters): Property[]
   });
 }
 
-export const PRICE_BOUNDS = { min: 5000, max: 35000, step: 500 };
+/** Шкала цены в фильтре: 100 – 100 000 сом. На краях — без ограничения («100 000 и дороже») */
+// step — для ровного ползунка мобильного приложения; на сайте шкала логарифмическая (priceAt)
+export const PRICE_BOUNDS = { min: 100, max: 100000, step: 500 };
 
-/** Гистограмма цен для слайдера фильтра */
-export function priceHistogram(list: Property[], bins = 12): number[] {
+/**
+ * Позиция ползунка 0..1 ↔ цена. Шкала логарифмическая: обычные цены (1–15 тыс.) занимают
+ * середину ползунка, а не сжаты в его начало. Цена округляется до «круглых» шагов.
+ */
+export function priceAt(t: number): number {
   const { min, max } = PRICE_BOUNDS;
-  const size = (max - min) / bins;
+  if (t <= 0) return min;
+  if (t >= 1) return max;
+  const raw = min * Math.pow(max / min, t);
+  const step = raw < 1000 ? 50 : raw < 5000 ? 100 : raw < 20000 ? 500 : 1000;
+  return Math.min(max, Math.max(min, Math.round(raw / step) * step));
+}
+
+export function priceToT(price: number): number {
+  const { min, max } = PRICE_BOUNDS;
+  if (price <= min) return 0;
+  if (price >= max) return 1;
+  return Math.log(price / min) / Math.log(max / min);
+}
+
+/** Гистограмма цен для слайдера фильтра (корзины — по той же шкале, что и ползунок) */
+export function priceHistogram(list: Property[], bins = 20): number[] {
   const counts = Array(bins).fill(0);
   for (const p of list) {
-    const i = Math.min(bins - 1, Math.max(0, Math.floor((p.pricePerNight - min) / size)));
+    const i = Math.min(bins - 1, Math.floor(priceToT(p.pricePerNight) * bins));
     counts[i] += 1;
   }
   return counts;
