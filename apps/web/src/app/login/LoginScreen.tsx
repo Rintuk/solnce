@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AuthCard } from '@/components/AuthCard';
@@ -297,7 +298,8 @@ export function LoginScreen() {
     </div>
   );
   const consent = (
-    <label className="mt-3 block cursor-pointer text-center text-xs font-medium leading-5 text-ink">
+    <>
+      <label className="mt-3 block cursor-pointer text-center text-xs font-medium leading-5 text-ink">
       {/* галочка — в начале строки, весь блок по центру */}
       <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mr-2 inline-block h-5 w-5 cursor-pointer align-middle accent-teal" />
       <span className="align-middle">
@@ -311,6 +313,13 @@ export function LoginScreen() {
         </a>
       </span>
     </label>
+      {/* для бизнеса: портал рекламодателей, без входа */}
+      <p className="mt-2 text-center">
+        <Link href="/business" className="text-xs font-semibold text-teal-text underline underline-offset-2 hover:text-teal">
+          Реклама на сайте
+        </Link>
+      </p>
+    </>
   );
 
   return (
