@@ -100,7 +100,14 @@ function AdminUsers() {
           {shown.map(({ key, u }) => (
             <li key={key} className="rounded-card bg-white p-3 shadow-soft">
               <div className="flex items-center gap-3">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sand font-display text-lg font-bold">{initialsOf(u.full_name, '☺')}</span>
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sand font-display text-lg font-bold">
+                  {u.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={u.avatar_url} alt="" loading="lazy" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+                  ) : (
+                    initialsOf(u.full_name, '☺')
+                  )}
+                </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">
                     {u.full_name || 'Без имени'}
