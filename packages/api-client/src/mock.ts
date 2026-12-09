@@ -14,11 +14,11 @@ import type {
 
 export const categories: Category[] = [
   { id: 'beachfront', label: 'Первая линия', icon: 'icon_beachfront' },
-  { id: 'villa', label: 'Виллы', icon: 'icon_villa' },
-  { id: 'bungalow', label: 'Бунгало', icon: 'icon_bungalow' },
-  { id: 'overwater', label: 'Дома на воде', icon: 'icon_overwater' },
+  // id прежние (сохранённые радары и ссылки не ломаются), подборка — по типу жилья, см. matchesCategory
+  { id: 'villa', label: 'Коттеджи', icon: 'icon_villa' },
+  { id: 'bungalow', label: 'Квартиры', icon: 'icon_apartment' },
+  { id: 'overwater', label: 'Отели', icon: 'icon_hotel' },
   { id: 'surf', label: 'Серф-лоджи', icon: 'icon_surf' },
-  { id: 'pool', label: 'С бассейном', icon: 'icon_pool' },
 ];
 
 export const propertyTypes = [

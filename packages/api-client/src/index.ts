@@ -3,7 +3,7 @@
  * Сейчас работает на моковых данных; при подключении бэкенда (этап 3)
  * реализация функций заменится запросами к API, сигнатуры останутся.
  */
-import type { Guests, Host, HostListing, Property, SearchFilters, Trip } from '@solnce/types';
+import type { CategoryId, Guests, Host, HostListing, Property, SearchFilters, Trip } from '@solnce/types';
 import * as mock from './mock';
 import { addDays, diffDays, fromISODate, startOfToday, toISODate } from './format';
 
@@ -153,11 +153,25 @@ export function conversationIdForProperty(propertyId: string): string {
   return mock.conversations.find((c) => c.propertyId === propertyId)?.id ?? `${NEW_CHAT_PREFIX}${propertyId}`;
 }
 
+/** Кружки под поиском: Коттеджи, Квартиры, Отели — по типу жилья; остальные — по признакам объявления */
+export function matchesCategory(p: Property, c: CategoryId): boolean {
+  switch (c) {
+    case 'villa':
+      return p.type === 'house' || p.type === 'villa';
+    case 'bungalow':
+      return p.type === 'apartment';
+    case 'overwater':
+      return p.area === 'resort' || p.type === 'guesthouse';
+    default:
+      return p.categories.includes(c);
+  }
+}
+
 export function filterProperties(list: Property[], f: SearchFilters): Property[] {
   const q = f.query?.trim().toLowerCase();
   return list.filter((p) => {
     if (q && !`${p.title} ${p.city} ${p.country} ${p.resort ?? ''} ${p.area === 'private' ? 'частный сектор' : p.area === 'resort' ? 'пансионат' : ''}`.toLowerCase().includes(q)) return false;
-    if (f.category && !p.categories.includes(f.category)) return false;
+    if (f.category && !matchesCategory(p, f.category)) return false;
     if (f.priceMin != null && p.pricePerNight < f.priceMin) return false;
     if (f.priceMax != null && p.pricePerNight > f.priceMax) return false;
     if (f.types?.length && !f.types.includes(p.type)) return false;
