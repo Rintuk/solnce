@@ -1,10 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { AdBlock } from '@/components/AdBlock';
 import { Icon } from '@/components/Icon';
 import { MAX_ADS, adIsLive, safeAdHref, useAds, type AdSlot } from '@/lib/ads';
+import { AD_LEAD_KINDS, useAdLeads } from '@/lib/adLeads';
 import { PHOTO_LIMITS, compressImage, deletePhoto, savePhoto } from '@/lib/photos';
 
 const inp = 'h-11 w-full rounded-btn border border-line bg-white px-3 text-sm outline-none focus:border-teal';
@@ -32,6 +34,9 @@ export default function AdminAdsPage() {
 
   return (
     <AdminShell title="Реклама" subtitle={ready ? `Показывается: ${live} из ${ads.length} мест` : undefined}>
+      <Leads />
+
+      <h2 className="mt-8 font-display text-xl font-bold">Места на главной</h2>
       <p className="mt-2 max-w-2xl text-sm text-muted">
         Блоки на главной под поиском. Пустое место гости видят как «Место для рекламы». Реклама показывается, пока заполнены заголовок и ссылка, она не на паузе и срок не истёк.
       </p>
@@ -193,5 +198,58 @@ function AdForm({ ad, onChange, onDone, onRemove, canRemove }: { ad: AdSlot; onC
         )}
       </div>
     </div>
+  );
+}
+
+/** Заявки рекламодателей со страницы /business */
+function Leads() {
+  const { leads, ready, setStatus } = useAdLeads();
+  const [showDone, setShowDone] = useState(false);
+  const fresh = leads.filter((l) => l.status === 'new');
+  const list = showDone ? leads : fresh;
+  return (
+    <section className="mt-4 rounded-card bg-white p-4 shadow-soft md:p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="font-display text-xl font-bold">Заявки рекламодателей</h2>
+        {fresh.length > 0 && <span className="rounded-full bg-coral px-2 py-0.5 text-xs font-semibold text-white">{fresh.length} новых</span>}
+        <Link href="/business" className="ml-auto text-sm font-semibold text-teal-text underline underline-offset-2">
+          Страница для рекламодателей
+        </Link>
+      </div>
+      {!ready ? (
+        <div className="mt-3 h-16 animate-pulse rounded-btn bg-cream" aria-label="Загружаем" />
+      ) : list.length === 0 ? (
+        <p className="mt-3 text-sm text-muted">{showDone ? 'Заявок пока нет.' : 'Новых заявок нет.'}</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-line">
+          {list.map((l) => (
+            <li key={l.id} className={`flex flex-wrap items-start gap-3 py-3 ${l.status === 'done' ? 'opacity-60' : ''}`}>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">
+                  {l.business} <span className="font-normal text-muted">· {l.name}</span>
+                </p>
+                <p className="text-sm">
+                  <span className="font-medium">{l.contact}</span>
+                  <span className="text-muted"> · {AD_LEAD_KINDS.find((k) => k.id === l.kind)?.label ?? l.kind} · {new Date(l.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}</span>
+                </p>
+                {l.message && <p className="mt-1 whitespace-pre-line text-sm text-ink/80">{l.message}</p>}
+              </div>
+              <button
+                type="button"
+                onClick={() => void setStatus(l.id, l.status === 'new' ? 'done' : 'new')}
+                className="h-9 rounded-full border border-line px-3 text-sm font-semibold hover:border-muted"
+              >
+                {l.status === 'new' ? 'Обработана' : 'Вернуть в новые'}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {leads.length > fresh.length && (
+        <button type="button" onClick={() => setShowDone((v) => !v)} className="mt-2 text-sm font-semibold underline underline-offset-4">
+          {showDone ? 'Только новые' : `Показать обработанные (${leads.length - fresh.length})`}
+        </button>
+      )}
+    </section>
   );
 }
