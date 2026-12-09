@@ -65,6 +65,12 @@ export function ListingEditor({ initial }: { initial: HostListing }) {
     setL((x) => ({ ...x, ...patch }));
   };
   const go = (s: StepId) => router.replace(routes.edit(l.id, s), { scroll: true });
+  // «Сохранить черновик»: сохраняем сразу (не ждём автосохранения) и возвращаемся к списку объектов
+  const saveDraft = () => {
+    dirty.current = false;
+    saveListing(normalize(l));
+    router.push('/host/objects');
+  };
   const issues = stepIssues(l, stepId);
   const allIssues = publishIssues(l);
 
@@ -146,7 +152,7 @@ export function ListingEditor({ initial }: { initial: HostListing }) {
             <HostCalendar blocked={l.blockedDates} onChange={(blockedDates) => update({ blockedDates })} />
           </Card>
         )}
-        {stepId === 'publish' && <PublishStep l={l} update={update} issues={allIssues} go={go} />}
+        {stepId === 'publish' && <PublishStep l={l} update={update} issues={allIssues} go={go} onSaveDraft={saveDraft} />}
       </div>
 
       {issues.length > 0 && stepId !== 'publish' && (
@@ -896,7 +902,7 @@ function SeasonsCard({ l, update }: StepProps) {
 }
 
 /* ---------- 8. Публикация ---------- */
-function PublishStep({ l, update, issues, go }: StepProps & { issues: { step: StepId; text: string }[]; go: (s: StepId) => void }) {
+function PublishStep({ l, update, issues, go, onSaveDraft }: StepProps & { issues: { step: StepId; text: string }[]; go: (s: StepId) => void; onSaveDraft: () => void }) {
   const ready = issues.length === 0;
   return (
     <div className="space-y-6">
@@ -943,6 +949,15 @@ function PublishStep({ l, update, issues, go }: StepProps & { issues: { step: St
           </div>
         ) : (
           <>
+            {l.status === 'draft' && (
+              <button
+                type="button"
+                onClick={onSaveDraft}
+                className="btn-3d-light mb-3 h-12 w-full rounded-btn border border-line bg-white text-base font-semibold hover:border-muted"
+              >
+                Сохранить черновик
+              </button>
+            )}
             <button
               type="button"
               disabled={!ready}
