@@ -43,8 +43,7 @@ export function PushCard({ compact = false }: { compact?: boolean }) {
   }
   return (
     <Box tone="sand" title="Включите уведомления" text="Радар сообщит о подходящем жилье сразу — пока его не забронировали другие. И не пропустите ответ хозяина.">
-      <button type="button" disabled={busy} onClick={() => void enable()} className="btn-3d mt-3 flex h-11 items-center gap-2 rounded-full bg-coral px-5 text-sm font-semibold text-white disabled:opacity-50">
-        <Icon name="bell" size={18} />
+      <button type="button" disabled={busy} onClick={() => void enable()} className="btn-3d mt-3 flex h-11 items-center rounded-full bg-coral px-5 text-sm font-semibold text-white disabled:opacity-50">
         {busy ? 'Включаем…' : 'Включить уведомления'}
       </button>
       {error && <p className="mt-2 text-sm font-medium text-coral-text">{error}</p>}
