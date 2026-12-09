@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseBrowser } from './supabase/client';
 import { supabaseConfigured } from './supabase/config';
+import type { AgeRange, Gender } from './audience';
 
 /** Профиль из таблицы public.profiles (см. supabase/migrations/001_profiles.sql) */
 export interface Profile {
@@ -28,6 +29,9 @@ export interface Profile {
   about?: string | null;
   /** Тестирует бонусные баллы — ставит администратор (миграция 023) */
   bonus_tester?: boolean;
+  /** По желанию, для подходящей рекламы (миграция 027) — видят только сам человек и администратор */
+  age_range?: AgeRange | null;
+  gender?: Gender | null;
 }
 
 interface AuthState {
@@ -38,7 +42,7 @@ interface AuthState {
   profile: Profile | null;
   signedIn: boolean;
   /** Сохранить изменения профиля (имя, роль, валюта, регистрация завершена) */
-  updateProfile: (patch: Partial<Pick<Profile, 'full_name' | 'role' | 'currency' | 'onboarded' | 'travel_style' | 'notify_demand' | 'avatar_url' | 'phone' | 'about'>>) => Promise<{ error?: string }>;
+  updateProfile: (patch: Partial<Pick<Profile, 'full_name' | 'role' | 'currency' | 'onboarded' | 'travel_style' | 'notify_demand' | 'avatar_url' | 'phone' | 'about' | 'age_range' | 'gender'>>) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   /** Выйти на всех устройствах */
   signOutEverywhere: () => Promise<void>;

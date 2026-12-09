@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { initialsOf, useAuth } from '@/lib/auth';
 import { removeAvatarFiles, uploadAvatar } from '@/lib/avatar';
+import { AGE_RANGES, GENDERS, type AgeRange, type Gender } from '@/lib/audience';
 
 /* ---------- Фото профиля в кружке ---------- */
 export function AvatarPicker() {
@@ -259,5 +260,61 @@ export function DeleteAccount() {
         </div>
       )}
     </section>
+  );
+}
+
+/* ---------- Возраст и пол — по желанию, для подходящей рекламы ---------- */
+export function AudienceSection() {
+  const { profile, updateProfile } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  if (!profile) return null;
+
+  const save = async (patch: { age_range?: AgeRange | null; gender?: Gender | null }) => {
+    if (busy) return;
+    setBusy(true);
+    setMsg(null);
+    const r = await updateProfile(patch);
+    setBusy(false);
+    setMsg(r.error ? { ok: false, text: r.error } : { ok: true, text: 'Сохранено' });
+  };
+
+  const chip = (active: boolean) =>
+    `h-10 rounded-full border-2 px-3 text-sm font-semibold transition disabled:opacity-60 ${active ? 'border-teal bg-teal/10 text-teal-text' : 'border-line bg-white text-ink hover:border-ink/30'}`;
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-ink/80">Необязательно. Поможет показывать акции кафе и развлечений, которые подойдут именно вам.</p>
+      <fieldset>
+        <legend className="text-sm font-semibold">Возраст</legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {AGE_RANGES.map((a) => (
+            <button key={a.id} type="button" aria-pressed={profile.age_range === a.id} disabled={busy} onClick={() => void save({ age_range: profile.age_range === a.id ? null : a.id })} className={chip(profile.age_range === a.id)}>
+              {a.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="text-sm font-semibold">Пол</legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {GENDERS.map((g) => (
+            <button key={g.id} type="button" aria-pressed={profile.gender === g.id} disabled={busy} onClick={() => void save({ gender: profile.gender === g.id ? null : g.id })} className={chip(profile.gender === g.id)}>
+              {g.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <p className="flex gap-2 rounded-btn bg-sand/60 p-3 text-xs leading-5 text-ink/80">
+        <Icon name="shield" size={16} className="mt-0.5 shrink-0 text-teal-text" />
+        <span>Конфиденциально: хозяева, гости и рекламодатели не видят ваш возраст и пол. Партнёры получают только общие цифры, без имён. Повторное нажатие снимает выбор.</span>
+      </p>
+      {(profile.age_range || profile.gender) && (
+        <button type="button" disabled={busy} onClick={() => void save({ age_range: null, gender: null })} className="text-sm font-semibold text-coral-text hover:underline disabled:opacity-60">
+          Стереть возраст и пол
+        </button>
+      )}
+      {msg && <p className={`text-sm font-medium ${msg.ok ? 'text-teal-text' : 'text-coral-text'}`} role="status">{msg.ok ? '✓ ' : ''}{msg.text}</p>}
+    </div>
   );
 }

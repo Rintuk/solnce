@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { AdBlock } from '@/components/AdBlock';
 import { Icon } from '@/components/Icon';
 import { MAX_ADS, adIsLive, safeAdHref, useAds, type AdSlot } from '@/lib/ads';
 import { AD_LEAD_KINDS, useAdLeads } from '@/lib/adLeads';
+import { AGE_RANGES, GENDERS, fetchAudienceStats, type AudienceRow } from '@/lib/audience';
 import { PHOTO_LIMITS, compressImage, deletePhoto, savePhoto } from '@/lib/photos';
 
 const inp = 'h-11 w-full rounded-btn border border-line bg-white px-3 text-sm outline-none focus:border-teal';
@@ -35,6 +36,7 @@ export default function AdminAdsPage() {
   return (
     <AdminShell title="Реклама" subtitle={ready ? `Показывается: ${live} из ${ads.length} мест` : undefined}>
       <Leads />
+      <Audience />
 
       <h2 className="mt-8 font-display text-xl font-bold">Места на главной</h2>
       <p className="mt-2 max-w-2xl text-sm text-muted">
@@ -249,6 +251,67 @@ function Leads() {
         <button type="button" onClick={() => setShowDone((v) => !v)} className="mt-2 text-sm font-semibold underline underline-offset-4">
           {showDone ? 'Только новые' : `Показать обработанные (${leads.length - fresh.length})`}
         </button>
+      )}
+    </section>
+  );
+}
+
+/** Аудитория: кто указал возраст и пол — только общие цифры, без людей (для разговора с рекламодателями) */
+function Audience() {
+  const [rows, setRows] = useState<AudienceRow[] | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    void fetchAudienceStats().then((r) => alive && setRows(r));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (rows === null) return null; // демо-режим без базы
+  const total = rows?.filter((r) => r.dim === 'role').reduce((n, r) => n + r.people, 0) ?? 0;
+  const count = (dim: AudienceRow['dim'], value: string) => rows?.find((r) => r.dim === dim && r.value === value)?.people ?? 0;
+  const groups = [
+    { title: 'Возраст', dim: 'age' as const, items: AGE_RANGES },
+    { title: 'Пол', dim: 'gender' as const, items: GENDERS },
+    { title: 'Роль', dim: 'role' as const, items: [{ id: 'guest', label: 'Гости' }, { id: 'host', label: 'Хозяева' }] },
+  ];
+  return (
+    <section className="mt-4 rounded-card bg-white p-4 shadow-soft md:p-5">
+      <h2 className="font-display text-xl font-bold">Аудитория</h2>
+      <p className="mt-1 text-sm text-muted">
+        Участников: {total}. Возраст и пол — по желанию, поэтому указали не все. Рекламодателям показываем только такие общие цифры, без имён.
+      </p>
+      {rows === undefined ? (
+        <div className="mt-3 h-24 animate-pulse rounded-btn bg-cream" aria-label="Загружаем" />
+      ) : (
+        <div className="mt-4 grid gap-6 md:grid-cols-3">
+          {groups.map((g) => {
+            const known = g.items.reduce((n, it) => n + count(g.dim, it.id), 0);
+            return (
+              <div key={g.dim}>
+                <h3 className="text-sm font-semibold">
+                  {g.title} <span className="font-normal text-muted">· указали {known} из {total}</span>
+                </h3>
+                <ul className="mt-2 space-y-1.5">
+                  {g.items.map((it) => {
+                    const n = count(g.dim, it.id);
+                    const pct = known ? Math.round((n / known) * 100) : 0;
+                    return (
+                      <li key={it.id} className="grid grid-cols-[4.5rem_1fr_4.5rem] items-center gap-2 text-sm" title={`${it.label}: ${n} чел. (${pct}% из указавших)`}>
+                        <span>{it.label}</span>
+                        <span className="h-2.5 overflow-hidden rounded-full bg-cream">
+                          <span className="block h-full rounded-full bg-teal" style={{ width: `${pct}%` }} />
+                        </span>
+                        <span className="text-right tabular-nums text-muted">
+                          {n} · {pct}%
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
       )}
     </section>
   );

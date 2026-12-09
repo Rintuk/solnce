@@ -8,12 +8,13 @@ import { KapiStage } from '@/components/kapi/KapiStage';
 import { useAuth } from '@/lib/auth';
 import { PasswordField, passwordReady } from '@/components/PasswordField';
 import { safeNext } from '@/lib/supabase/config';
+import { AGE_RANGES, GENDERS, type AgeRange, type Gender } from '@/lib/audience';
 
 /**
  * Знакомство с Капи после регистрации (на странице входа Капи нет):
- * Капи представляется и спрашивает имя → гость или хозяин → готово.
+ * Капи представляется и спрашивает имя → гость или хозяин → возраст и пол (по желанию) → готово.
  */
-type Step = 'name' | 'role' | 'password' | 'done';
+type Step = 'name' | 'role' | 'about' | 'password' | 'done';
 type Role = 'guest' | 'host';
 
 export function WelcomeScreen() {
@@ -24,6 +25,8 @@ export function WelcomeScreen() {
   const [step, setStep] = useState<Step>('name');
   const [name, setName] = useState('');
   const [role, setRoleChoice] = useState<Role | null>(null);
+  const [age, setAge] = useState<AgeRange | null>(null);
+  const [gender, setGender] = useState<Gender | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
@@ -37,7 +40,7 @@ export function WelcomeScreen() {
     if (offer === null && profile) setOffer(profile.auth_provider === 'email' && !hasPassword);
   }, [offer, profile, hasPassword]);
   const offerPassword = offer === true;
-  const ORDER: Step[] = offerPassword ? ['name', 'role', 'password', 'done'] : ['name', 'role', 'done'];
+  const ORDER: Step[] = offerPassword ? ['name', 'role', 'about', 'password', 'done'] : ['name', 'role', 'about', 'done'];
 
   // Не вошли — на вход; регистрация уже пройдена — дальше (кроме момента, когда сами только что её завершили)
   useEffect(() => {
@@ -59,12 +62,13 @@ export function WelcomeScreen() {
   // после сохранения профиля (шаги «пароль» и «готово») назад не ведём
   const back = idx > 0 && step !== 'done' && step !== 'password' ? () => setStep(ORDER[idx - 1]) : undefined;
 
-  const finish = async () => {
+  /** skip — «Пропустить»: возраст и пол не сохраняем, даже если что-то успели выбрать */
+  const finish = async (skip = false) => {
     if (saving || !role) return;
     setSaving(true);
     setError(null);
     setFinished(true);
-    const { error: e } = await updateProfile({ full_name: trimmed, role, onboarded: true });
+    const { error: e } = await updateProfile({ full_name: trimmed, role, onboarded: true, ...(skip ? {} : { age_range: age, gender }) });
     setSaving(false);
     if (e) {
       setFinished(false);
@@ -86,6 +90,10 @@ export function WelcomeScreen() {
     role: {
       pose: role === 'host' ? 'host' : role === 'guest' ? 'search' : 'map',
       say: `Приятно познакомиться, ${firstName}! Ты ищешь жильё или сдаёшь своё?`,
+    },
+    about: {
+      pose: 'discount',
+      say: saving ? 'Сохраняю…' : 'И чуть-чуть о тебе — только если хочешь. Так я буду показывать акции кафе и развлечений, которые подойдут именно тебе',
     },
     password: {
       pose: 'verify',
@@ -137,10 +145,45 @@ export function WelcomeScreen() {
           ).map((r) => (
             <Choice key={r.id} active={role === r.id} pose={r.pose} title={r.title} note={r.note} onClick={() => setRoleChoice(r.id)} />
           ))}
-          <button type="button" disabled={!role || saving} onClick={() => void finish()} className="btn-3d mt-1 h-13 short:h-11 rounded-full bg-coral py-3.5 text-base font-semibold text-white transition hover:bg-coral-dark disabled:opacity-50">
-            {saving ? 'Сохраняем…' : 'Готово'}
+          <button type="button" disabled={!role} onClick={() => setStep('about')} className="btn-3d mt-1 h-13 short:h-11 rounded-full bg-coral py-3.5 text-base font-semibold text-white transition hover:bg-coral-dark disabled:opacity-50">
+            Дальше
           </button>
           <p className="text-center text-xs text-ink/80 short:hidden">От выбора зависит, что будет в приложении: поиск жилья или панель хозяина</p>
+        </div>
+      )}
+
+      {step === 'about' && (
+        <div className="flex flex-col gap-3 short:gap-2">
+          <fieldset>
+            <legend className="font-semibold">Возраст</legend>
+            <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Возраст">
+              {AGE_RANGES.map((a) => (
+                <Chip key={a.id} active={age === a.id} onClick={() => setAge(age === a.id ? null : a.id)}>
+                  {a.label}
+                </Chip>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="font-semibold">Пол</legend>
+            <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Пол">
+              {GENDERS.map((g) => (
+                <Chip key={g.id} active={gender === g.id} onClick={() => setGender(gender === g.id ? null : g.id)}>
+                  {g.label}
+                </Chip>
+              ))}
+            </div>
+          </fieldset>
+          <p className="flex gap-2 rounded-btn bg-white/70 p-3 text-xs leading-5 text-ink/80">
+            <Icon name="shield" size={16} className="mt-0.5 shrink-0 text-teal-text" />
+            <span>Это конфиденциально: хозяева, гости и рекламодатели не видят твой возраст и пол. Партнёрам — только общие цифры, без имён. Изменить или стереть можно в профиле</span>
+          </p>
+          <button type="button" disabled={saving || (!age && !gender)} onClick={() => void finish()} className="btn-3d h-13 short:h-11 rounded-full bg-coral py-3.5 text-base font-semibold text-white transition hover:bg-coral-dark disabled:opacity-50">
+            {saving ? 'Сохраняем…' : 'Готово'}
+          </button>
+          <button type="button" disabled={saving} onClick={() => void finish(true)} className="h-11 rounded-full text-sm font-semibold text-ink/70 hover:bg-white/60">
+            Пропустить — расскажу потом
+          </button>
         </div>
       )}
 
@@ -205,6 +248,20 @@ function Choice({ active, pose, title, note, onClick }: { active: boolean; pose:
         <span className="text-sm text-ink/70 short:text-xs [@media(max-height:600px)]:hidden">{note}</span>
       </span>
       <span className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${active ? 'border-teal bg-teal text-white' : 'border-line'}`}>{active && <Icon name="check" size={14} />}</span>
+    </button>
+  );
+}
+
+function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      onClick={onClick}
+      className={`h-11 rounded-full border-2 bg-white text-sm font-semibold transition short:h-10 ${active ? 'border-teal text-teal-text shadow-soft' : 'border-transparent text-ink hover:border-ink/20'}`}
+    >
+      {children}
     </button>
   );
 }
