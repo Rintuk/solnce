@@ -236,12 +236,11 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
           </header>
 
           <section aria-label="Характеристики" className="-mt-4">
-            <ul className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
+            <ul className="grid grid-cols-4 gap-1.5 sm:gap-2.5">
               {(
                 [
                   { icon: 'users', value: p.guestsMax, label: plural(p.guestsMax, ['гость', 'гостя', 'гостей']) },
                   { icon: 'door', value: p.bedrooms, label: plural(p.bedrooms, ['спальня', 'спальни', 'спален']) },
-                  { icon: 'bed', value: p.beds, label: plural(p.beds, ['кровать', 'кровати', 'кроватей']) },
                   { icon: 'bath', value: p.baths, label: plural(p.baths, ['ванная', 'ванные', 'ванных']) },
                   { icon: 'area', value: p.areaM2, label: 'м²' },
                 ] as const

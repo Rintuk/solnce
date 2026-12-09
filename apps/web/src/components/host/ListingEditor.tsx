@@ -616,7 +616,6 @@ function AboutStep({ l, update }: StepProps) {
         <div className="mt-2 divide-y divide-line">
           <Stepper label="Гостей" value={l.guestsMax} min={1} max={30} onChange={(v) => update({ guestsMax: v })} />
           <Stepper label="Спален" value={l.bedrooms} min={0} max={20} onChange={(v) => update({ bedrooms: v })} />
-          <Stepper label="Спальных мест" value={l.beds} min={1} max={40} onChange={(v) => update({ beds: v })} />
           <Stepper label="Санузлов" value={l.baths} min={0} max={10} onChange={(v) => update({ baths: v })} />
         </div>
         <div className="mt-4">

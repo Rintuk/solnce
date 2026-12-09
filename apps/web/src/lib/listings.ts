@@ -179,7 +179,6 @@ export function stepIssues(l: HostListing, step: StepId): string[] {
       if (l.title.trim().length < LIMITS.title[0]) out.push(`Название — от ${LIMITS.title[0]} символов`);
       if (l.description.trim().length < LIMITS.description[0]) out.push(`Описание — от ${LIMITS.description[0]} символов`);
       if (!Number.isFinite(l.guestsMax) || l.guestsMax < 1 || l.guestsMax > 30) out.push('Сколько гостей можно разместить? (1–30)');
-      if (!Number.isFinite(l.beds) || l.beds < 1) out.push('Сколько спальных мест?');
       break;
     case 'price':
       if (!l.pricePerNight || l.pricePerNight < LIMITS.price[0]) out.push(`Укажите цену за ночь — от ${LIMITS.price[0]} сом`);
