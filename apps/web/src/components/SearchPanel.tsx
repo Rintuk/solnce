@@ -8,7 +8,7 @@ import { TactileButton } from './TactileButton';
 import { Watercolor } from './Watercolor';
 
 const PILL =
-  'flex h-[50px] w-full items-center gap-2.5 rounded-full border border-[#DCE6EA] bg-white pl-1.5 pr-4 text-left sm:h-[58px] sm:gap-3 sm:pl-2 sm:pr-5 shadow-[0_6px_16px_rgba(10,47,53,0.08)] transition focus-within:border-teal hover:border-[#C5D6DC]';
+  'flex h-[50px] w-full items-center gap-2.5 rounded-full border border-[#DCE6EA] bg-white dark:border-line pl-1.5 pr-4 text-left sm:h-[58px] sm:gap-3 sm:pl-2 sm:pr-5 shadow-[0_6px_16px_rgba(10,47,53,0.08)] transition focus-within:border-teal hover:border-[#C5D6DC]';
 
 /** Объёмный круглый медальон с иконкой */
 function Medal({ icon }: { icon: IconName }) {
@@ -47,7 +47,7 @@ export function SearchPanel({ filters, onChange, onSubmit }: { filters: SearchFi
 
   return (
     <div className="relative">
-      <Watercolor className="-left-[12%] -top-[22%] h-[144%] w-[124%] lg:hidden" />
+      <Watercolor className="-left-[12%] -top-[22%] h-[144%] w-[124%] lg:hidden dark:opacity-25" />
       <form
         role="search"
         onSubmit={(e) => {

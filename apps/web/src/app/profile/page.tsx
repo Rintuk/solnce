@@ -7,6 +7,7 @@ import { useState, type ReactNode } from 'react';
 import type { Currency } from '@solnce/types';
 import { KGS_PER_USD, formatNumber } from '@solnce/api-client';
 import { Icon, type IconName } from '@/components/Icon';
+import { THEME_OPTIONS, useTheme } from '@/lib/theme';
 import { InstallApp } from '@/components/InstallApp';
 import { useApp } from '@/lib/store';
 import { useAuth } from '@/lib/auth';
@@ -147,7 +148,7 @@ export default function ProfilePage() {
             <span className="block font-medium">Валюта цен</span>
             <span className="text-xs text-muted">Курс ~{formatNumber(KGS_PER_USD)} сом за $1</span>
           </span>
-          <span role="group" aria-label="Валюта" className="flex rounded-full bg-[#EFE9DF] p-1">
+          <span role="group" aria-label="Валюта" className="flex rounded-full bg-[#EFE9DF] p-1 dark:bg-black/30">
             {CURRENCIES.map((c) => (
               <button
                 key={c.id}
@@ -161,6 +162,7 @@ export default function ProfilePage() {
             ))}
           </span>
         </li>
+        <ThemeRow />
         <Row icon="globe" tone="teal" label="Язык" note="Русский" />
       </ul>
 
@@ -263,9 +265,36 @@ type Tone = 'teal' | 'coral' | 'sand' | 'violet';
 const TONE: Record<Tone, string> = {
   teal: 'bg-teal-soft text-teal-text',
   coral: 'bg-coral-soft text-coral-text',
-  sand: 'bg-sand-soft text-[#9A6A12]',
-  violet: 'bg-[#EEEAFB] text-[#5B4BB7]',
+  sand: 'bg-sand-soft text-[#9A6A12] dark:text-[#E9C46A]',
+  violet: 'bg-[#EEEAFB] text-[#5B4BB7] dark:bg-[#26213F] dark:text-[#B4A8F5]',
 };
+
+/** Тема оформления: авто (как на устройстве), светлая, ночная */
+function ThemeRow() {
+  const { choice, setTheme } = useTheme();
+  return (
+    <li className="flex min-h-16 flex-wrap items-center gap-3 px-4 py-3">
+      <Bubble icon="moon" tone="violet" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">Тема</span>
+        <span className="text-xs text-muted">{choice === 'auto' ? 'Как на устройстве' : choice === 'dark' ? 'Бережёт глаза вечером' : 'Всегда светлая'}</span>
+      </span>
+      <span role="group" aria-label="Тема" className="flex w-full rounded-full bg-[#EFE9DF] p-1 sm:w-auto dark:bg-black/30">
+        {THEME_OPTIONS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            aria-pressed={choice === t.id}
+            onClick={() => setTheme(t.id)}
+            className={`h-9 flex-1 rounded-full px-3 text-sm font-semibold transition sm:flex-none ${choice === t.id ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </span>
+    </li>
+  );
+}
 
 function Bubble({ icon, tone }: { icon: IconName; tone: Tone }) {
   return (

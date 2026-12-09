@@ -2,6 +2,8 @@
 
 /* Невысокие экраны (iPhone SE с адресной строкой и т. п.) — компактная раскладка */
 @custom-variant short (@media (max-height: 720px));
+/* Ночная тема: класс .dark на <html> (lib/theme.ts); dark: — точечные правки в разметке */
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* Токены Uplace (packages/design-tokens) в виде темы Tailwind */
 @theme {
@@ -194,3 +196,81 @@ button:not(:is(.btn-3d, .btn-3d-ink, .btn-3d-teal, .btn-3d-danger, .btn-3d-light
 /* тестовые уведомления радара (RadarPushTest) */
 .push-in { animation: push-in 420ms cubic-bezier(.2,1.3,.4,1) both; }
 @keyframes push-in { from { transform: translateY(-24px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ================= Ночная тема =================
+ * Те же токены, другие значения: «белые» карточки становятся тёмно-бирюзовыми, фон — почти чёрным морем,
+ * текст — светлым. Акценты (коралл, бирюза) остаются, но текстовые оттенки светлее — для контраста на тёмном.
+ */
+html.dark {
+  color-scheme: dark;
+  --color-white: #172B2F;        /* карточки, поля, облачко Капи */
+  --color-cream: #0D1B1E;        /* фон страницы */
+  --color-ink: #E6EFED;          /* основной текст */
+  --color-muted: #9DB2B5;
+  --color-line: #2A4246;
+  --color-sand: #4B4430;
+  --color-sand-soft: #2A2719;
+  --color-teal-text: #5FD8C8;
+  --color-teal-soft: #113A35;
+  --color-coral-text: #FF9F86;
+  --color-coral-soft: #3B231C;
+  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+/* белый текст на цветных кнопках остаётся белым (переменная white теперь — цвет карточки) */
+.dark .text-white { color: #fff; }
+.dark :is(.text-white\/90) { color: rgb(255 255 255 / 0.9); }
+.dark :is(.text-white\/80) { color: rgb(255 255 255 / 0.8); }
+.dark :is(.text-white\/70) { color: rgb(255 255 255 / 0.7); }
+.dark :is(.text-white\/75) { color: rgb(255 255 255 / 0.75); }
+.dark :is(.text-white\/85) { color: rgb(255 255 255 / 0.85); }
+.dark :is(.text-white\/95) { color: rgb(255 255 255 / 0.95); }
+@media (min-width: 1024px) {
+  .dark .lg\:text-white { color: #fff; }
+  .dark .lg\:text-white\/90 { color: rgb(255 255 255 / 0.9); }
+}
+/* тёмные плашки и затемнения (ink) не должны становиться светлыми */
+.dark .bg-ink { background-color: #2C4E55; }
+.dark .bg-ink\/15 { background-color: rgb(0 0 0 / 0.25); }
+.dark .bg-ink\/20 { background-color: rgb(0 0 0 / 0.3); }
+.dark .bg-ink\/35 { background-color: rgb(0 0 0 / 0.45); }
+.dark .bg-ink\/40 { background-color: rgb(0 0 0 / 0.5); }
+.dark .bg-ink\/70 { background-color: rgb(0 0 0 / 0.72); }
+.dark .bg-ink\/75 { background-color: rgb(0 0 0 / 0.75); }
+.dark .bg-ink\/80 { background-color: rgb(0 0 0 / 0.8); }
+.dark .from-ink\/60 { --tw-gradient-from: rgb(0 0 0 / 0.6); }
+/* светлая объёмная кнопка */
+.dark .btn-3d-light {
+  background-color: var(--color-white);
+  box-shadow: 0 3px 0 #0A1719, 0 6px 12px rgba(0, 0, 0, 0.3);
+  text-shadow: none;
+}
+.dark .btn-3d-light:active:not(:disabled) { box-shadow: 0 1px 0 #0A1719, 0 2px 6px rgba(0, 0, 0, 0.3); }
+.dark button:not(:is(.btn-3d, .btn-3d-ink, .btn-3d-teal, .btn-3d-danger, .btn-3d-light, .text-white)) { text-shadow: none; }
+.dark .btn-3d-ink { background-image: linear-gradient(180deg, #2f5a62 0%, #1b3e44 100%); box-shadow: 0 4px 0 #0a1f23, 0 8px 16px rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.12); }
+/* картинки-иллюстрации чуть приглушаем, чтобы не слепили ночью */
+.dark img:not([src*=".svg"]) { filter: brightness(0.92); }
+/* поля ввода и автозаполнение */
+.dark input::placeholder, .dark textarea::placeholder { color: #7F9598; }
+.dark input:-webkit-autofill { -webkit-text-fill-color: var(--color-ink); -webkit-box-shadow: 0 0 0 1000px var(--color-white) inset; }
+/* Экраны со своей картинкой-фоном (вход, знакомство с Капи) остаются светлыми и в ночной теме */
+html.dark .stay-light {
+  color-scheme: light;
+  --color-white: #fff;
+  --color-cream: #FAF7F2;
+  --color-ink: #0A2F35;
+  --color-muted: #5C7276;
+  --color-line: #E6DFD3;
+  --color-sand: #E9D8A6;
+  --color-sand-soft: #F6EFD9;
+  --color-teal-text: #00796B;
+  --color-teal-soft: #E3F5F2;
+  --color-coral-text: #C2410C;
+  --color-coral-soft: #FFEDE8;
+  color: var(--color-ink);
+}
+html.dark .stay-light .btn-3d-light {
+  box-shadow: 0 3px 0 #e2d9ca, 0 6px 12px rgba(10, 47, 53, 0.06);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 3px rgba(10, 47, 53, 0.18);
+}
+html.dark .stay-light input::placeholder, html.dark .stay-light textarea::placeholder { color: #8A9A9C; }
+html.dark .stay-light img:not([src*=".svg"]) { filter: none; }

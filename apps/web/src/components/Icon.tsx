@@ -27,6 +27,7 @@ const PATHS = {
   phone: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />,
   navigation: <path d="M3 11l18-8-8 18-2-8z" />,
   book: <><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 19V5" /></>,
+  moon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />,
   sparkle: <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6" />,
   globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></>,
   card: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4" /></>,
@@ -76,6 +77,13 @@ export function Icon({ name, size = 22, filled, ...rest }: { name: IconName; siz
 
 /** Двухцветная иконка из дизайн-кита (public/icons) */
 export function KitIcon({ name, size = 28, className }: { name: string; size?: number; className?: string }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={asset(`/icons/${name}.svg`)} width={size} height={size} alt="" aria-hidden="true" className={className} />;
+  /* eslint-disable @next/next/no-img-element */
+  // ночная тема — копия со светлым контуром (public/icons/*.dark.svg, контур #0A2F35 → #E6EFED)
+  return (
+    <>
+      <img src={asset(`/icons/${name}.svg`)} width={size} height={size} alt="" aria-hidden="true" className={`dark:hidden ${className ?? ''}`} />
+      <img src={asset(`/icons/${name}.dark.svg`)} width={size} height={size} alt="" aria-hidden="true" className={`hidden dark:inline ${className ?? ''}`} />
+    </>
+  );
+  /* eslint-enable @next/next/no-img-element */
 }

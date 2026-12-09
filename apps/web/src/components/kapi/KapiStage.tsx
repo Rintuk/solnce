@@ -39,7 +39,7 @@ export function KapiStage({
 }) {
   return (
     // -mb-32: здесь нет нижнего меню, убираем отступ под него из общего макета
-    <div className="relative -mb-32 min-h-[100dvh] overflow-hidden md:mb-0">
+    <div className="stay-light relative -mb-32 min-h-[100dvh] overflow-hidden md:mb-0">
       <Image src={asset('/login-bg.jpg')} alt="" fill priority sizes="100vw" className="object-cover object-[50%_55%]" />
       <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(250,247,242,0.94)_0%,rgba(250,247,242,0.8)_40%,rgba(250,247,242,0.35)_70%,rgba(10,47,53,0.2)_100%)]" />
 

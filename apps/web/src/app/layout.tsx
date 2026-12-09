@@ -11,6 +11,7 @@ import { SiteFooter } from '@/components/SiteFooter';
 import './globals.css';
 import { BRAND } from '@/lib/brand';
 import { asset } from '@/lib/routes';
+import { THEME_BOOT, ThemeWatcher } from '@/lib/theme';
 
 const inter = Inter({ subsets: ['latin', 'cyrillic'], variable: '--font-inter', display: 'swap' });
 /** Шрифт названия Uplace (геометрический, как в логотипе) */
@@ -35,11 +36,16 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ru" className={`${inter.variable} ${lora.variable} ${outfit.variable}`}>
+    <html lang="ru" className={`${inter.variable} ${lora.variable} ${outfit.variable}`} suppressHydrationWarning>
+      <head>
+        {/* ночная тема — до отрисовки, без мигания */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
       <body className="min-h-screen antialiased">
         <AuthProvider>
           <AppProvider>
             <PwaSetup />
+            <ThemeWatcher />
             <Header />
             <main className="pb-24 md:pb-0">{children}</main>
             <SiteFooter />
