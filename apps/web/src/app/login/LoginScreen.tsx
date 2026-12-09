@@ -297,9 +297,10 @@ export function LoginScreen() {
     </div>
   );
   const consent = (
-    <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-xs font-medium text-ink">
-      <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-px h-5 w-5 shrink-0 cursor-pointer accent-teal" />
-      <span>
+    <label className="mt-3 block cursor-pointer text-center text-xs font-medium leading-5 text-ink">
+      {/* галочка — в начале строки, весь блок по центру */}
+      <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mr-2 inline-block h-5 w-5 cursor-pointer align-middle accent-teal" />
+      <span className="align-middle">
         Я принимаю{' '}
         <a href={`${BASE_PATH}/terms/`} target="_blank" rel="noopener" className="underline underline-offset-2">
           условия сервиса
