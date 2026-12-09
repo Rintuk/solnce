@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CategoryId, SearchFilters } from '@solnce/types';
 import { categories, filterProperties, getProperties, plural } from '@solnce/api-client';
@@ -13,6 +14,7 @@ import { SearchPanel } from './SearchPanel';
 import { InstallApp } from './InstallApp';
 import { RadarButton } from './RadarButton';
 import { AfterPause } from '@/components/AfterPause';
+import { asset } from '@/lib/routes';
 
 
 /** Рекламные блоки на главной пока скрыты (решение 9 декабря 2026); раздел в админке работает. Вернуть — true */
@@ -61,9 +63,22 @@ export function SearchExplorer() {
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 md:px-8">
-      <section id="poisk" className="-mx-4 scroll-mt-24 overflow-x-clip px-4 pb-3 pt-4 md:mx-0 md:overflow-visible md:px-0 md:pb-6 md:pt-14">
-        <h1 className="sr-only">Поиск жилья у моря</h1>
-        <div className="max-w-[760px]">
+      <section
+        id="poisk"
+        className="relative -mx-4 scroll-mt-24 overflow-x-clip px-4 pb-3 pt-4 md:mx-0 md:overflow-visible md:px-0 md:pb-6 md:pt-14 lg:mt-6 lg:flex lg:min-h-[460px] lg:flex-col lg:justify-end lg:overflow-visible lg:rounded-[32px] lg:px-12 lg:pb-12 lg:pt-16"
+      >
+        {/* на компьютере — баннер: Иссык-Куль на закате, заголовок и поиск одной строкой */}
+        <div aria-hidden="true" className="absolute inset-0 hidden overflow-hidden rounded-[32px] lg:block">
+          <Image src={asset('/login-bg.jpg')} alt="" fill priority sizes="(min-width: 1024px) 1440px, 1px" className="object-cover object-[50%_60%]" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(10,47,53,0.05)_0%,rgba(10,47,53,0.15)_45%,rgba(10,47,53,0.55)_100%)]" />
+        </div>
+        <h1 className="sr-only lg:not-sr-only lg:relative lg:max-w-[720px] lg:font-display lg:text-[52px] lg:font-bold lg:leading-[1.08] lg:text-white lg:[text-shadow:0_2px_18px_rgba(10,47,53,0.45)]">
+          Отдых на Иссык-Куле — напрямую у хозяев
+        </h1>
+        <p className="hidden lg:relative lg:mt-3 lg:mb-8 lg:block lg:text-lg lg:font-medium lg:text-white/90 lg:[text-shadow:0_1px_10px_rgba(10,47,53,0.5)]">
+          Без комиссии · запрос на бронь бесплатно · договариваетесь с хозяином в чате
+        </p>
+        <div className="relative max-w-[760px] lg:max-w-none">
           <SearchPanel
             filters={filters}
             onChange={setFilters}
@@ -72,11 +87,11 @@ export function SearchExplorer() {
         </div>
       </section>
 
-      <div className="mt-1 max-w-[760px] empty:hidden md:mt-2">
+      <div className="mt-1 max-w-[760px] empty:hidden md:mt-2 lg:hidden">
         <InstallApp />
       </div>
 
-      <nav aria-label="Категории" className="no-scrollbar -mx-4 mt-2 flex gap-1 overflow-x-auto px-4 pb-1 pt-2 md:mx-0 md:mt-6 md:gap-6 md:px-0 md:pb-2">
+      <nav aria-label="Категории" className="no-scrollbar -mx-4 mt-2 flex gap-1 overflow-x-auto px-4 pb-1 pt-2 md:mx-0 md:mt-6 md:gap-6 md:px-0 md:pb-2 lg:mt-10 lg:justify-center lg:gap-12">
         {categories.map((c) => {
           const on = filters.category === c.id;
           return (

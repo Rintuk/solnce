@@ -47,7 +47,7 @@ export function SearchPanel({ filters, onChange, onSubmit }: { filters: SearchFi
 
   return (
     <div className="relative">
-      <Watercolor className="-left-[12%] -top-[22%] h-[144%] w-[124%]" />
+      <Watercolor className="-left-[12%] -top-[22%] h-[144%] w-[124%] lg:hidden" />
       <form
         role="search"
         onSubmit={(e) => {
@@ -55,9 +55,9 @@ export function SearchPanel({ filters, onChange, onSubmit }: { filters: SearchFi
           setDatesOpen(false);
           onSubmit();
         }}
-        className="relative flex flex-col gap-2 rounded-[24px] border border-white/90 bg-white/55 p-2.5 shadow-[0_10px_30px_rgba(10,47,53,0.08)] backdrop-blur-[2px] sm:gap-3 sm:p-5"
+        className="relative flex flex-col gap-2 rounded-[24px] border border-white/90 bg-white/55 p-2.5 shadow-[0_10px_30px_rgba(10,47,53,0.08)] backdrop-blur-[2px] sm:gap-3 sm:p-5 lg:flex-row lg:items-center lg:gap-3 lg:rounded-full lg:bg-white/85 lg:p-2.5 lg:shadow-[0_20px_50px_rgba(10,47,53,0.25)] lg:backdrop-blur-md"
       >
-        <label className={PILL}>
+        <label className={`${PILL} lg:flex-[1.25]`}>
           <Medal icon="search" />
           <span className="sr-only">Поиск места</span>
           <input
@@ -68,7 +68,7 @@ export function SearchPanel({ filters, onChange, onSubmit }: { filters: SearchFi
           />
         </label>
 
-        <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
+        <div className="grid gap-2 sm:grid-cols-2 sm:gap-3 lg:flex-[1.75]">
           <div ref={datesRef} className="relative">
             <button type="button" aria-expanded={datesOpen} aria-haspopup="dialog" onClick={() => setDatesOpen((v) => !v)} className={PILL}>
               <Medal icon="calendar" />
@@ -157,7 +157,7 @@ function DateField({ label, value, min, onChange }: { label: string; value: stri
 
 function SubmitButton({ children }: { children: ReactNode }) {
   return (
-    <TactileButton type="submit" className="mx-auto mt-0.5 h-[50px]! max-w-[260px] sm:mt-1 sm:h-[60px]! sm:max-w-[280px]">
+    <TactileButton type="submit" className="mx-auto mt-0.5 h-[50px]! max-w-[260px] sm:mt-1 sm:h-[60px]! sm:max-w-[280px] lg:mx-0 lg:mt-0 lg:h-[58px]! lg:w-[170px]! lg:shrink-0">
       {children}
     </TactileButton>
   );

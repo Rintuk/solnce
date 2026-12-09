@@ -7,6 +7,7 @@ import { AppProvider } from '@/lib/store';
 import { AuthProvider } from '@/lib/auth';
 import { PwaSetup } from '@/lib/pwa';
 import { BottomNav, Header } from '@/components/Header';
+import { SiteFooter } from '@/components/SiteFooter';
 import './globals.css';
 import { BRAND } from '@/lib/brand';
 import { asset } from '@/lib/routes';
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <PwaSetup />
             <Header />
             <main className="pb-24 md:pb-0">{children}</main>
+            <SiteFooter />
             <BottomNav />
             <GiftTest />
             <BonusNotifier />

@@ -161,7 +161,7 @@ export default function ProfilePage() {
         <Row icon="globe" tone="teal" label="Язык" note="Русский" />
       </ul>
 
-      <div className="mt-4">
+      <div className="mt-4 lg:hidden">
         <InstallApp inSettings />
       </div>
 

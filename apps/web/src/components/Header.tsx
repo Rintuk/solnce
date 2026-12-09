@@ -23,7 +23,7 @@ export function Header() {
         <Link href={isHost ? '/host' : isAdmin ? '/admin' : '/'} aria-label={`${BRAND.name} — на главную`} className="shrink-0">
           <Logo />
         </Link>
-        {!isHost && !isAdmin && (
+        {!isHost && !isAdmin && pathname !== '/' && (
         <Link
           href="/#poisk"
           className="ml-2 hidden min-w-0 flex-1 items-center gap-3 rounded-full border border-line bg-white px-4 py-2 shadow-soft transition hover:border-teal lg:flex lg:max-w-md"
