@@ -36,6 +36,7 @@ function AdminUsers() {
   const [q, setQ] = useState('');
   const { users, me, patch } = useUsers();
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<{ src: string; name: string } | null>(null);
   // бонусы (тестовый режим): балансы тестеров и окно начисления
   const [balances, setBalances] = useState<Record<string, number>>({});
   const [adjust, setAdjust] = useState<string | null>(null);
@@ -100,14 +101,21 @@ function AdminUsers() {
           {shown.map(({ key, u }) => (
             <li key={key} className="rounded-card bg-white p-3 shadow-soft">
               <div className="flex items-center gap-3">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sand font-display text-lg font-bold">
-                  {u.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
+                {u.avatar_url ? (
+                  <button
+                    type="button"
+                    onClick={() => setPhoto({ src: u.avatar_url!, name: u.full_name || 'Без имени' })}
+                    className="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-sand focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal"
+                    aria-label={`Открыть фото: ${u.full_name || 'Без имени'}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={u.avatar_url} alt="" loading="lazy" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-                  ) : (
-                    initialsOf(u.full_name, '☺')
-                  )}
-                </span>
+                  </button>
+                ) : (
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sand font-display text-lg font-bold">
+                    {initialsOf(u.full_name, '☺')}
+                  </span>
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">
                     {u.full_name || 'Без имени'}
@@ -180,6 +188,7 @@ function AdminUsers() {
         </ul>
       )}
       <p className="mt-6 text-xs text-muted">Демо-режим: здесь те, кто входил в этом браузере. После подключения Supabase — все зарегистрированные.</p>
+      {photo && <PhotoView src={photo.src} name={photo.name} onClose={() => setPhoto(null)} />}
     </AdminShell>
   );
 }
@@ -246,6 +255,38 @@ function BonusRow({ tester, balance, open, onToggle, onOpen, onDone, userId }: {
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Крупная версия аватара: у Google в адресе стоит размер (=s96-c) — просим побольше */
+function fullSize(src: string) {
+  return /googleusercontent\.com/.test(src) ? src.replace(/=s\d+(-c)?$/, '=s1024') : src;
+}
+
+/** Фото участника на весь экран; закрыть — клик, крестик или Esc */
+function PhotoView({ src, name, onClose }: { src: string; name: string; onClose: () => void }) {
+  const [big, setBig] = useState(fullSize(src));
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`Фото: ${name}`} className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-ink/80 p-4" onClick={onClose}>
+      <button type="button" onClick={onClose} aria-label="Закрыть" className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-2xl text-white hover:bg-white/25">
+        ×
+      </button>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={big}
+        alt={name}
+        referrerPolicy="no-referrer"
+        onError={() => big !== src && setBig(src)}
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[80vh] max-w-full rounded-card object-contain shadow-soft"
+      />
+      <p className="text-sm font-semibold text-white">{name}</p>
     </div>
   );
 }
