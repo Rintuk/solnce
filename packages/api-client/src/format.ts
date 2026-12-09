@@ -130,9 +130,10 @@ export function placeDistance(p: { beachDistanceM: number; landmark?: string; la
   return formatDistance(p.beachDistanceM);
 }
 
+/** Гости одним числом: взрослых и детей не делим (решение 9 декабря 2026); старые брони с детьми — в сумме */
 export function guestsLabel(adults: number, children = 0, pets = 0): string {
-  const parts = [`${adults} ${plural(adults, ['взрослый', 'взрослых', 'взрослых'])}`];
-  if (children) parts.push(`${children} ${plural(children, ['ребёнок', 'ребёнка', 'детей'])}`);
+  const n = adults + children;
+  const parts = [`${n} ${plural(n, ['гость', 'гостя', 'гостей'])}`];
   if (pets) parts.push(`${pets} ${plural(pets, ['питомец', 'питомца', 'питомцев'])}`);
   return parts.join(', ');
 }

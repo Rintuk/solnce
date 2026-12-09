@@ -435,8 +435,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
               </div>
             )}
             <div className="mt-3 rounded-btn border border-line px-4 py-1">
-              <Stepper label="Взрослые" value={guests.adults} min={1} max={Math.max(1, p.guestsMax - guests.children)} onChange={(v) => setGuests((g) => ({ ...g, adults: v }))} />
-              <Stepper label="Дети" hint="до 12 лет" value={guests.children} max={Math.max(0, p.guestsMax - guests.adults)} onChange={(v) => setGuests((g) => ({ ...g, children: v }))} />
+              <Stepper label="Гостей" value={guests.adults} min={1} max={Math.max(1, p.guestsMax)} onChange={(v) => setGuests((g) => ({ ...g, adults: v }))} />
             </div>
 
             {q && (

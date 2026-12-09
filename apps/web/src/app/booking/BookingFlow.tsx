@@ -80,8 +80,9 @@ function BookingForm({
   );
   // гостей из адреса не больше, чем вмещает объект
   const [guests, setGuests] = useState<Guests>(() => {
-    const adults = Math.max(1, Math.min(initial.guests.adults, p.guestsMax));
-    return { adults, children: Math.max(0, Math.min(initial.guests.children, p.guestsMax - adults)), pets: Math.max(0, Math.min(initial.guests.pets, 2)) };
+    // гости одним числом: дети из старых ссылок — в общее число
+    const adults = Math.max(1, Math.min(initial.guests.adults + initial.guests.children, p.guestsMax));
+    return { adults, children: 0, pets: Math.max(0, Math.min(initial.guests.pets, 2)) };
   });
   const [flex, setFlex] = useState(0);
   const [message, setMessage] = useState('');
@@ -241,8 +242,7 @@ function BookingForm({
           <section className="rounded-card bg-white p-5 shadow-soft">
             <h2 className="font-display text-xl font-bold">Гости</h2>
             <div className="mt-2 divide-y divide-line">
-              <Stepper label="Взрослые" hint="от 13 лет" value={guests.adults} min={1} max={p.guestsMax - guests.children} onChange={(v) => setGuests((g) => ({ ...g, adults: v }))} />
-              <Stepper label="Дети" hint="2–12 лет" value={guests.children} max={p.guestsMax - guests.adults} onChange={(v) => setGuests((g) => ({ ...g, children: v }))} />
+              <Stepper label="Гостей" value={guests.adults} min={1} max={p.guestsMax} onChange={(v) => setGuests((g) => ({ ...g, adults: v }))} />
               <Stepper label="Питомцы" hint="по согласованию с хозяином" value={guests.pets} max={2} onChange={(v) => setGuests((g) => ({ ...g, pets: v }))} />
             </div>
           </section>
@@ -257,7 +257,7 @@ function BookingForm({
               rows={3}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Например: едем с ребёнком, приедем вечером на машине"
+              placeholder="Например: приедем вечером на машине"
               className="mt-3 w-full resize-none rounded-btn border border-line p-3 outline-none focus:border-teal"
             />
           </section>
