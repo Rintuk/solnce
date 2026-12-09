@@ -13,12 +13,13 @@ import type {
 } from '@solnce/types';
 
 export const categories: Category[] = [
+  // «Горящие» — свободно в ближайшие 7 дней; позже — платное «Горящее окно» наверху подборки
+  { id: 'hot', label: 'Горящие', icon: 'icon_hot' },
   { id: 'beachfront', label: 'Первая линия', icon: 'icon_beachfront' },
   // id прежние (сохранённые радары и ссылки не ломаются), подборка — по типу жилья, см. matchesCategory
   { id: 'villa', label: 'Коттеджи', icon: 'icon_villa' },
   { id: 'bungalow', label: 'Квартиры', icon: 'icon_apartment' },
   { id: 'overwater', label: 'Отели', icon: 'icon_hotel' },
-  { id: 'surf', label: 'Серф-лоджи', icon: 'icon_surf' },
 ];
 
 export const propertyTypes = [

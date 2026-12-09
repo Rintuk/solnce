@@ -153,9 +153,24 @@ export function conversationIdForProperty(propertyId: string): string {
   return mock.conversations.find((c) => c.propertyId === propertyId)?.id ?? `${NEW_CHAT_PREFIX}${propertyId}`;
 }
 
+/** Горящее: можно заехать в ближайшие 7 дней — есть свободное окно от минимума ночей (не меньше 2) */
+export function freeSoon(p: Property, days = 7): boolean {
+  const blocked = getBlockedDates(p.id);
+  const need = Math.max(2, p.minNights ?? 1);
+  const today = startOfToday();
+  let run = 0;
+  for (let i = 0; i < days - 1 + need; i++) {
+    run = blocked.has(toISODate(addDays(today, i))) ? 0 : run + 1;
+    if (run >= need) return true;
+  }
+  return false;
+}
+
 /** Кружки под поиском: Коттеджи, Квартиры, Отели — по типу жилья; остальные — по признакам объявления */
 export function matchesCategory(p: Property, c: CategoryId): boolean {
   switch (c) {
+    case 'hot':
+      return freeSoon(p);
     case 'villa':
       return p.type === 'house' || p.type === 'villa';
     case 'bungalow':

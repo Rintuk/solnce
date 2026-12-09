@@ -4,7 +4,7 @@
 export type Role = 'guest' | 'host';
 
 /** Категории ленты на главной */
-export type CategoryId = 'beachfront' | 'villa' | 'bungalow' | 'overwater' | 'surf' | 'pool';
+export type CategoryId = 'hot' | 'beachfront' | 'villa' | 'bungalow' | 'overwater' | 'surf' | 'pool';
 
 /** Тип жилья для фильтров */
 export type PropertyType = 'villa' | 'bungalow' | 'eco' | 'apartment' | 'house' | 'guesthouse' | 'yurt';
