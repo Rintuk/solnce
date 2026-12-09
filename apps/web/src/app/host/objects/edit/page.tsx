@@ -7,6 +7,7 @@ import { HostShell } from '@/components/host/HostShell';
 import { ListingEditor } from '@/components/host/ListingEditor';
 import { Kapi } from '@/components/kapi/Kapi';
 import { useEditableListing } from '@/lib/useOwnListings';
+import { AfterPause } from '@/components/AfterPause';
 
 /** Редактор объявления по шагам: /host/objects/edit?id=…&step=place|photos|about|… */
 export default function EditListingPage() {
@@ -25,7 +26,9 @@ function EditListing() {
       {listing === undefined ? (
         <p className="py-20 text-center text-muted">Загружаем…</p>
       ) : listing === null ? (
-        <NotFound />
+        <AfterPause>
+          <NotFound />
+        </AfterPause>
       ) : (
         <Suspense>
           {/* key: при смене объявления редактор начинает с чистого состояния */}

@@ -11,6 +11,7 @@ import { useAuth } from '@/lib/auth';
 import { useApp } from '@/lib/store';
 import { isOwn } from '@/lib/listings';
 import { routes } from '@/lib/routes';
+import { AfterPause } from '@/components/AfterPause';
 
 /** Все отзывы объявления: /property/reviews?id=… */
 export default function AllReviewsPage() {
@@ -32,12 +33,14 @@ function AllReviews() {
   if (!ready) return <div className="mx-auto mt-10 h-40 max-w-[900px] animate-pulse rounded-card bg-white/60" aria-label="Загружаем" />;
   if (!p)
     return (
-      <div className="mx-auto max-w-[900px] px-4 py-16 text-center">
-        <p className="font-display text-2xl font-bold">Объявление не найдено</p>
-        <Link href="/" className="mt-4 inline-block font-semibold text-teal-text underline underline-offset-2">
-          К поиску
-        </Link>
-      </div>
+      <AfterPause>
+        <div className="mx-auto max-w-[900px] px-4 py-16 text-center">
+          <p className="font-display text-2xl font-bold">Объявление не найдено</p>
+          <Link href="/" className="mt-4 inline-block font-semibold text-teal-text underline underline-offset-2">
+            К поиску
+          </Link>
+        </div>
+      </AfterPause>
     );
 
   return (

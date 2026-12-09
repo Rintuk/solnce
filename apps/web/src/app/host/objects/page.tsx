@@ -11,6 +11,7 @@ import { Kapi } from '@/components/kapi/Kapi';
 import { STATUS_LABEL, newDraft, publishIssues } from '@/lib/listings';
 import { useOwnListings } from '@/lib/useOwnListings';
 import { routes } from '@/lib/routes';
+import { AfterPause } from '@/components/AfterPause';
 
 /** Мои объекты: объявления хозяина, добавление и переход к редактированию */
 export default function HostObjectsPage() {
@@ -36,11 +37,13 @@ export default function HostObjectsPage() {
       </button>
 
       {ready && ownerId && items.length === 0 && (
-        <div className="mt-8 flex flex-col items-center text-center">
-          <Kapi pose="happy" height={140} />
-          <p className="mt-3 font-semibold">Пока нет объявлений</p>
-          <p className="text-sm text-muted">Добавьте первое — Капи поможет по шагам, это займёт минут 10.</p>
-        </div>
+        <AfterPause ms={700}>
+          <div className="mt-8 flex flex-col items-center text-center">
+            <Kapi pose="happy" height={140} />
+            <p className="mt-3 font-semibold">Пока нет объявлений</p>
+            <p className="text-sm text-muted">Добавьте первое — Капи поможет по шагам, это займёт минут 10.</p>
+          </div>
+        </AfterPause>
       )}
 
       <ul className="mt-6 grid gap-4 md:grid-cols-2">

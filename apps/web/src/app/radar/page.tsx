@@ -12,6 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { radarDetails, radarExpired, useRadars, type Radar } from '@/lib/radars';
 import { offerOpen, useMyOffers } from '@/lib/offers';
 import { routes } from '@/lib/routes';
+import { AfterPause } from '@/components/AfterPause';
 
 /** Ссылка на поиск с условиями радара */
 function searchHref(r: Radar): string {
@@ -46,14 +47,16 @@ export default function RadarPage() {
       </div>
 
       {items.length === 0 ? (
-        <div className="mt-6 flex flex-col items-center rounded-card bg-white p-8 text-center shadow-soft">
-          <Kapi pose="search" height={140} className="h-[140px] w-auto" />
-          <p className="mt-4 font-display text-2xl font-bold">Радар пока не включён</p>
-          <p className="mt-2 max-w-sm text-muted">Задай в поиске место, даты и гостей и нажми «Включить радар» под результатами.</p>
-          <Link href="/#poisk" className="btn-3d mt-6 flex h-12 items-center rounded-btn bg-coral px-6 font-semibold text-white">
-            К поиску
-          </Link>
-        </div>
+        <AfterPause ms={700}>
+          <div className="mt-6 flex flex-col items-center rounded-card bg-white p-8 text-center shadow-soft">
+            <Kapi pose="search" height={140} className="h-[140px] w-auto" />
+            <p className="mt-4 font-display text-2xl font-bold">Радар пока не включён</p>
+            <p className="mt-2 max-w-sm text-muted">Задай в поиске место, даты и гостей и нажми «Включить радар» под результатами.</p>
+            <Link href="/#poisk" className="btn-3d mt-6 flex h-12 items-center rounded-btn bg-coral px-6 font-semibold text-white">
+              К поиску
+            </Link>
+          </div>
+        </AfterPause>
       ) : (
         <ul className="mt-5 space-y-3">
           {items.map((r) => {

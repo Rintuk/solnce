@@ -10,6 +10,7 @@ import { ReviewCard, ReviewForm, ScoreBars, Stars, deadlineLabel } from '@/compo
 import { useAuth } from '@/lib/auth';
 import { canWrite, formatRating, reviewOpen, scoreAverages, stayLabel, useMyReviews, useReviewTasks, type ReviewTask } from '@/lib/reviews';
 import { routes } from '@/lib/routes';
+import { AfterPause } from '@/components/AfterPause';
 
 /** Отзывы: ждут моего отзыва, отзывы обо мне (с ответом), написанные мной */
 export default function ReviewsPage() {
@@ -229,11 +230,13 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function Empty({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
   return (
-    <div className="mt-6 flex flex-col items-center rounded-card bg-white p-8 text-center shadow-soft">
-      <Kapi pose="happy" height={140} className="h-[140px] w-auto" />
-      <p className="mt-4 font-display text-2xl font-bold">{title}</p>
-      <p className="mt-2 max-w-sm text-muted">{text}</p>
-      {children}
-    </div>
+    <AfterPause ms={700}>
+      <div className="mt-6 flex flex-col items-center rounded-card bg-white p-8 text-center shadow-soft">
+        <Kapi pose="happy" height={140} className="h-[140px] w-auto" />
+        <p className="mt-4 font-display text-2xl font-bold">{title}</p>
+        <p className="mt-2 max-w-sm text-muted">{text}</p>
+        {children}
+      </div>
+    </AfterPause>
   );
 }

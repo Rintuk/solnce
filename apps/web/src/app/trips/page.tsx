@@ -12,6 +12,7 @@ import { chatId } from '@/lib/chats';
 import { routes } from '@/lib/routes';
 import { canWrite, useReviewTasks } from '@/lib/reviews';
 import { Stars } from '@/components/reviews/Reviews';
+import { AfterPause } from '@/components/AfterPause';
 
 const STATUS: Record<BookingStatus, { label: string; cls: string }> = {
   pending: { label: 'Ждёт подтверждения хозяина', cls: 'bg-sand-soft text-ink' },
@@ -109,11 +110,13 @@ export default function TripsPage() {
 
 function Empty({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
   return (
-    <div className="mt-6 flex flex-col items-center rounded-card bg-white p-8 text-center shadow-soft">
-      <Kapi pose="happy" height={140} className="h-[140px] w-auto" />
-      <p className="mt-4 font-display text-2xl font-bold">{title}</p>
-      <p className="mt-2 max-w-sm text-muted">{text}</p>
-      {children}
-    </div>
+    <AfterPause ms={700}>
+      <div className="mt-6 flex flex-col items-center rounded-card bg-white p-8 text-center shadow-soft">
+        <Kapi pose="happy" height={140} className="h-[140px] w-auto" />
+        <p className="mt-4 font-display text-2xl font-bold">{title}</p>
+        <p className="mt-2 max-w-sm text-muted">{text}</p>
+        {children}
+      </div>
+    </AfterPause>
   );
 }

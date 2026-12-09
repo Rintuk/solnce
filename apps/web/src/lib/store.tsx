@@ -68,13 +68,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [dbReady, setDbReady] = useState(false);
   const [dbFav, setDbFav] = useState<string[]>([]);
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  /** Объявления, правки которых ещё не дошли до базы (запись идёт с паузой) */
+  const pending = useRef(new Set<string>());
 
   // загрузка из базы: при входе/выходе и смене роли
   const role = profile?.role;
   const reload = useCallback(async () => {
     if (!db) return;
     const [ls, bs, fs] = await Promise.all([fetchListings(owner, role), owner ? fetchBookings() : Promise.resolve([] as Booking[]), owner ? fetchFavorites() : Promise.resolve([] as string[])]);
-    setListings(ls);
+    // правки, ещё не записанные в базу, не теряем: иначе только что созданный черновик
+    // на мгновение пропадал и мелькал экран «Объявление не найдено»
+    setListings((prev) => {
+      const keep = prev.filter((x) => pending.current.has(x.id));
+      return [...keep, ...ls.filter((x) => !pending.current.has(x.id))];
+    });
     setState((s) => ({ ...s, bookings: [...s.bookings.filter((b) => isTestBooking(b) && b.guestId === owner), ...bs] }));
     setDbFav(fs);
     setDbReady(true);
@@ -194,7 +201,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (db) {
         // редактор сохраняет на каждое изменение — в базу пишем с паузой
         clearTimeout(timers.current[l.id]);
-        timers.current[l.id] = setTimeout(() => void saveListingDb(l), l.status === 'draft' ? 900 : 300);
+        pending.current.add(l.id);
+        const t = setTimeout(() => {
+          // «записано» — только если после этой записи не было новых правок
+          void saveListingDb(l).finally(() => timers.current[l.id] === t && pending.current.delete(l.id));
+        }, l.status === 'draft' ? 900 : 300);
+        timers.current[l.id] = t;
       }
     },
     [db],
@@ -206,6 +218,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // отложенное сохранение этого объявления отменяем — иначе оно вернуло бы удалённое
         clearTimeout(timers.current[id]);
         delete timers.current[id];
+        pending.current.delete(id);
         if (db && l) void deleteListingDb(l).then((err) => err && void reload());
         return list.filter((x) => x.id !== id);
       });

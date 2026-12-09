@@ -32,6 +32,7 @@ import { routes } from '@/lib/routes';
 import { chatId } from '@/lib/chats';
 import { TEST_SHOWCASE_BOOKING, isShowcase } from '@/lib/db';
 import { useOfferFor } from '@/lib/offers';
+import { AfterPause } from '@/components/AfterPause';
 
 const FLEX = [0, 1, 3, 7];
 
@@ -49,14 +50,16 @@ export function BookingFlow({ id, initial }: { id: string; initial: Initial }) {
   if (!p || (local && local.status !== 'published')) {
     if (!ready) return <p className="py-24 text-center text-muted">Загружаем…</p>;
     return (
-      <div className="mx-auto flex max-w-md flex-col items-center px-5 py-16 text-center">
-        <Kapi pose="empty" height={140} />
-        <h1 className="mt-4 font-display text-2xl font-bold">Объявление недоступно</h1>
-        <p className="mt-2 text-muted">Хозяин удалил его или убрал из поиска.</p>
-        <Link href="/" className="btn-3d mt-6 flex h-12 items-center rounded-btn bg-coral px-6 font-semibold text-white">
-          К поиску жилья
-        </Link>
-      </div>
+      <AfterPause>
+        <div className="mx-auto flex max-w-md flex-col items-center px-5 py-16 text-center">
+          <Kapi pose="empty" height={140} />
+          <h1 className="mt-4 font-display text-2xl font-bold">Объявление недоступно</h1>
+          <p className="mt-2 text-muted">Хозяин удалил его или убрал из поиска.</p>
+          <Link href="/" className="btn-3d mt-6 flex h-12 items-center rounded-btn bg-coral px-6 font-semibold text-white">
+            К поиску жилья
+          </Link>
+        </div>
+      </AfterPause>
     );
   }
   return <BookingForm id={id} initial={initial} />;

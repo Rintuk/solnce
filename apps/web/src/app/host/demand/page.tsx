@@ -9,6 +9,7 @@ import { Icon } from '@/components/Icon';
 import { Kapi } from '@/components/kapi/Kapi';
 import { routes } from '@/lib/routes';
 import { OFFER_DURATIONS, timeLeft, useDemand, type DemandRow } from '@/lib/offers';
+import { AfterPause } from '@/components/AfterPause';
 
 /**
  * «Спрос рядом»: гости в вашем посёлке или пансионате включили радар, но ваш объект им немного не подходит —
@@ -28,13 +29,15 @@ export default function HostDemandPage() {
       {!ready ? (
         <div className="mt-6 h-32 animate-pulse rounded-card bg-white/60" aria-label="Загружаем" />
       ) : items.length === 0 ? (
-        <div className="mt-6 flex flex-col items-center rounded-card bg-white p-8 text-center shadow-soft">
-          <Kapi pose="search" height={130} className="h-[130px] w-auto" />
-          <p className="mt-4 font-display text-2xl font-bold">Пока никого</p>
-          <p className="mt-2 max-w-md text-muted">
-            Когда гость включит радар в вашем посёлке, а ваша цена окажется чуть выше его бюджета или даты заняты, запрос появится здесь.
-          </p>
-        </div>
+        <AfterPause ms={700}>
+          <div className="mt-6 flex flex-col items-center rounded-card bg-white p-8 text-center shadow-soft">
+            <Kapi pose="search" height={130} className="h-[130px] w-auto" />
+            <p className="mt-4 font-display text-2xl font-bold">Пока никого</p>
+            <p className="mt-2 max-w-md text-muted">
+              Когда гость включит радар в вашем посёлке, а ваша цена окажется чуть выше его бюджета или даты заняты, запрос появится здесь.
+            </p>
+          </div>
+        </AfterPause>
       ) : (
         <ul className="mt-5 space-y-3">
           {items.map((r) => (

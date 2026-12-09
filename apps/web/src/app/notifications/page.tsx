@@ -8,6 +8,7 @@ import { Kapi } from '@/components/kapi/Kapi';
 import { PushCard } from '@/components/PushCard';
 import { useAuth } from '@/lib/auth';
 import { useNotifications, type AppNotification, type NotificationKind } from '@/lib/notifications';
+import { AfterPause } from '@/components/AfterPause';
 
 const KIND: Record<NotificationKind, { icon: IconName; tone: string }> = {
   radar_new: { icon: 'radar', tone: 'bg-teal-soft text-teal-text' },
@@ -70,21 +71,23 @@ export default function NotificationsPage() {
       </div>
 
       {items.length === 0 ? (
-        <div className="mt-6 flex flex-col items-center rounded-card bg-white p-8 text-center shadow-soft">
-          <Kapi pose="happy" height={130} className="h-[130px] w-auto" />
-          <p className="mt-4 font-display text-2xl font-bold">Пока тихо</p>
-          <p className="mt-2 max-w-sm text-muted">
-            {isGuest
-              ? 'Здесь появятся ответы хозяев, сообщения и находки радара. Включи радар на нужный поиск — я сообщу, когда появится подходящее жильё.'
-              : 'Здесь появятся запросы на бронь, сообщения гостей и новости по объявлениям.'}
-          </p>
-          {isGuest && (
-            <Link href="/radar" className="btn-3d mt-6 flex h-12 items-center gap-2 rounded-btn bg-coral px-6 font-semibold text-white">
-              <Icon name="radar" size={20} />
-              Радар
-            </Link>
-          )}
-        </div>
+        <AfterPause ms={700}>
+          <div className="mt-6 flex flex-col items-center rounded-card bg-white p-8 text-center shadow-soft">
+            <Kapi pose="happy" height={130} className="h-[130px] w-auto" />
+            <p className="mt-4 font-display text-2xl font-bold">Пока тихо</p>
+            <p className="mt-2 max-w-sm text-muted">
+              {isGuest
+                ? 'Здесь появятся ответы хозяев, сообщения и находки радара. Включи радар на нужный поиск — я сообщу, когда появится подходящее жильё.'
+                : 'Здесь появятся запросы на бронь, сообщения гостей и новости по объявлениям.'}
+            </p>
+            {isGuest && (
+              <Link href="/radar" className="btn-3d mt-6 flex h-12 items-center gap-2 rounded-btn bg-coral px-6 font-semibold text-white">
+                <Icon name="radar" size={20} />
+                Радар
+              </Link>
+            )}
+          </div>
+        </AfterPause>
       ) : (
         <ul className="mt-5 divide-y divide-line overflow-hidden rounded-card bg-white shadow-soft">
           {items.map((n) => {

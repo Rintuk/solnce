@@ -47,6 +47,7 @@ import { BRAND } from '@/lib/brand';
 import { Stars } from '@/components/reviews/Reviews';
 import { ListingReviews } from '@/components/reviews/ListingReviews';
 import { formatRating } from '@/lib/reviews';
+import { AfterPause } from '@/components/AfterPause';
 
 const AMENITY_ICON: Partial<Record<AmenityId, string>> = {
   private_pool: 'icon_pool',
@@ -87,6 +88,7 @@ export function PropertyView({ id, search, offerId }: { id: string; search?: Sea
 
 function Gone({ title, text }: { title: string; text: string }) {
   return (
+    <AfterPause>
     <div className="mx-auto flex max-w-md flex-col items-center px-5 py-16 text-center">
       <Kapi pose="empty" height={140} />
       <h1 className="mt-4 font-display text-2xl font-bold">{title}</h1>
@@ -95,6 +97,7 @@ function Gone({ title, text }: { title: string; text: string }) {
         К поиску жилья
       </Link>
     </div>
+    </AfterPause>
   );
 }
 

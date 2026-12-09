@@ -15,6 +15,7 @@ import { useEditableListing, useOwnListings } from '@/lib/useOwnListings';
 import { routes } from '@/lib/routes';
 import { useViews } from '@/lib/views';
 import { useApp } from '@/lib/store';
+import { AfterPause } from '@/components/AfterPause';
 
 /** Краткое содержимое раздела для списка */
 function summary(l: HostListing, step: StepId): string {
@@ -75,13 +76,15 @@ function ManageListing() {
   if (listing === null)
     return (
       <HostShell bare>
-        <div className="mx-auto flex max-w-md flex-col items-center px-5 py-14 text-center">
-          <Kapi pose="empty" height={140} />
-          <h1 className="mt-4 font-display text-2xl font-bold">Объявление не найдено</h1>
-          <Link href="/host/objects" className="btn-3d mt-6 flex h-12 items-center rounded-btn bg-coral px-6 font-semibold text-white">
-            Мои объекты
-          </Link>
-        </div>
+        <AfterPause>
+          <div className="mx-auto flex max-w-md flex-col items-center px-5 py-14 text-center">
+            <Kapi pose="empty" height={140} />
+            <h1 className="mt-4 font-display text-2xl font-bold">Объявление не найдено</h1>
+            <Link href="/host/objects" className="btn-3d mt-6 flex h-12 items-center rounded-btn bg-coral px-6 font-semibold text-white">
+              Мои объекты
+            </Link>
+          </div>
+        </AfterPause>
       </HostShell>
     );
 

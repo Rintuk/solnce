@@ -7,6 +7,7 @@ import { KitIcon } from '@/components/Icon';
 import { useApp } from '@/lib/store';
 import { useAuth } from '@/lib/auth';
 import { Kapi } from '@/components/kapi/Kapi';
+import { AfterPause } from '@/components/AfterPause';
 
 export default function FavoritesPage() {
   const { favorites } = useApp();
@@ -31,14 +32,16 @@ export default function FavoritesPage() {
     <div className="mx-auto max-w-[1440px] px-4 py-6 md:px-8">
       <h1 className="font-display text-3xl font-bold md:text-4xl">Избранное</h1>
       {items.length === 0 ? (
-        <div className="mt-10 flex flex-col items-center rounded-card bg-white p-10 text-center shadow-soft">
-          <KitIcon name="icon_heart" size={56} />
-          <p className="mt-4 font-display text-2xl font-bold">Пока пусто</p>
-          <p className="mt-2 max-w-sm text-muted">Нажимайте на сердечко в карточках — понравившиеся места появятся здесь.</p>
-          <Link href="/" className="btn-3d mt-6 flex h-12 items-center rounded-btn bg-coral px-6 font-semibold text-white">
-            Найти жильё
-          </Link>
-        </div>
+        <AfterPause ms={700}>
+          <div className="mt-10 flex flex-col items-center rounded-card bg-white p-10 text-center shadow-soft">
+            <KitIcon name="icon_heart" size={56} />
+            <p className="mt-4 font-display text-2xl font-bold">Пока пусто</p>
+            <p className="mt-2 max-w-sm text-muted">Нажимайте на сердечко в карточках — понравившиеся места появятся здесь.</p>
+            <Link href="/" className="btn-3d mt-6 flex h-12 items-center rounded-btn bg-coral px-6 font-semibold text-white">
+              Найти жильё
+            </Link>
+          </div>
+        </AfterPause>
       ) : (
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((p) => (

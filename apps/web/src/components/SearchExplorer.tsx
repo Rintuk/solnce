@@ -12,6 +12,7 @@ import { useAds } from '@/lib/ads';
 import { SearchPanel } from './SearchPanel';
 import { InstallApp } from './InstallApp';
 import { RadarButton } from './RadarButton';
+import { AfterPause } from '@/components/AfterPause';
 
 
 /** Рекламные блоки на главной пока скрыты (решение 9 декабря 2026); раздел в админке работает. Вернуть — true */
@@ -152,14 +153,16 @@ export function SearchExplorer() {
       )}
 
       {items.length === 0 ? (
-        <div className="my-16 rounded-card bg-white p-10 text-center shadow-soft">
-          <p className="font-display text-2xl font-bold">Ничего не нашлось</p>
-          <p className="mt-2 text-muted">Попробуйте убрать часть фильтров или выбрать другую категорию.</p>
-          <button type="button" onClick={() => setFilters({})} className="btn-3d mt-5 h-11 rounded-btn bg-coral px-6 font-semibold text-white">
-            Сбросить фильтры
-          </button>
-          <RadarButton filters={filters} empty />
-        </div>
+        <AfterPause ms={600}>
+          <div className="my-16 rounded-card bg-white p-10 text-center shadow-soft">
+            <p className="font-display text-2xl font-bold">Ничего не нашлось</p>
+            <p className="mt-2 text-muted">Попробуйте убрать часть фильтров или выбрать другую категорию.</p>
+            <button type="button" onClick={() => setFilters({})} className="btn-3d mt-5 h-11 rounded-btn bg-coral px-6 font-semibold text-white">
+              Сбросить фильтры
+            </button>
+            <RadarButton filters={filters} empty />
+          </div>
+        </AfterPause>
       ) : view === 'list' ? (
         <div className="grid gap-3 pb-10 pt-1 sm:grid-cols-2 sm:gap-5 md:pb-16 md:pt-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((p) => (

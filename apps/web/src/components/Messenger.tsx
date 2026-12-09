@@ -11,6 +11,7 @@ import { useAuth } from '@/lib/auth';
 import { useApp } from '@/lib/store';
 import { propertyOwner } from '@/lib/listings';
 import { parseChatId, timeLabel, unreadFor, useChats, type Chat } from '@/lib/chats';
+import { AfterPause } from '@/components/AfterPause';
 
 /** Имя хозяина объявления */
 function hostNameOf(propertyId: string): string {
@@ -107,7 +108,9 @@ export function Messenger({ activeId, fromPropertyId = null }: { activeId: strin
             onSeen={() => markSeen(activeId!, activeSide)}
           />
         ) : activeId ? (
-          <div className="flex items-center justify-center p-10 text-center text-muted">Диалог не найден или недоступен</div>
+          <AfterPause>
+            <div className="flex items-center justify-center p-10 text-center text-muted">Диалог не найден или недоступен</div>
+          </AfterPause>
         ) : (
           <div className="hidden items-center justify-center p-10 text-center text-muted md:flex">Выберите диалог слева</div>
         )}
