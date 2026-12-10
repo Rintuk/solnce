@@ -105,6 +105,7 @@ export default function ProfilePage() {
           {role === 'guest' && <Tile href="/radar" icon="radar" tone="teal" label="Радар" note="Подходящее жильё" />}
           {role === 'guest' && <Tile href="/favorites" icon="heart" tone="coral" label="Избранное" note={`${favorites.length} в списке`} />}
           {role !== 'admin' && <Tile href="/reviews" icon="star" tone="sand" label="Отзывы" note={role === 'host' ? 'Гости и ответы' : 'Мои поездки'} />}
+          {role !== 'admin' && <Tile href="/coupons" icon="gift" tone="coral" label="Мои купоны" note="Скидки партнёров" />}
           <Tile href="/notifications" icon="bell" tone="violet" label="Уведомления" note="Брони и сообщения" />
         </nav>
       )}

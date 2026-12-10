@@ -14,6 +14,7 @@ import { canWrite, useReviewTasks } from '@/lib/reviews';
 import { Stars } from '@/components/reviews/Reviews';
 import { AfterPause } from '@/components/AfterPause';
 import { BookingPhone } from '@/components/BookingPhone';
+import { PromoCards } from '@/components/coupons/PromoCards';
 
 const STATUS: Record<BookingStatus, { label: string; cls: string }> = {
   pending: { label: 'Ждёт подтверждения хозяина', cls: 'bg-sand-soft text-ink' },
@@ -110,6 +111,17 @@ export default function TripsPage() {
           })}
         </ul>
       )}
+      {(() => {
+        // скидки партнёров рядом с ближайшей подтверждённой поездкой
+        const today = new Date().toISOString().slice(0, 10);
+        const next = [...mine].reverse().find((b) => b.status === 'confirmed' && b.checkOut >= today);
+        const city = next ? getProperty(next.propertyId)?.city : undefined;
+        return city ? (
+          <div className="mt-8">
+            <PromoCards city={city} title={`Скидки рядом: ${city}`} />
+          </div>
+        ) : null;
+      })()}
     </div>
   );
 }

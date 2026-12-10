@@ -29,6 +29,7 @@ import { BrandMap } from '@/components/BrandMap';
 import { Calendar, type Range } from '@/components/Calendar';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { ReportListing } from '@/components/ReportListing';
+import { PromoCards } from '@/components/coupons/PromoCards';
 import { Icon, KitIcon } from '@/components/Icon';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
 import { Rating } from '@/components/PropertyCard';
@@ -388,6 +389,8 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
           </section>
 
           <ListingReviews p={p} mine={mine} limit={1} />
+
+          {!mine && <PromoCards city={p.city} />}
 
         </div>
 

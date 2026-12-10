@@ -274,3 +274,9 @@ html.dark .stay-light .btn-3d-light {
 }
 html.dark .stay-light input::placeholder, html.dark .stay-light textarea::placeholder { color: #8A9A9C; }
 html.dark .stay-light img:not([src*=".svg"]) { filter: none; }
+
+/* Купон: «живая» полоска и качающийся Капи — видно, что это не скриншот */
+@keyframes coupon-run { from { background-position: 0 0; } to { background-position: 56px 0; } }
+@keyframes coupon-sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg) translateY(-3px); } }
+.coupon-live { background-image: repeating-linear-gradient(115deg, #00A896 0 14px, #2EC4B6 14px 28px); animation: coupon-run 1.2s linear infinite; }
+.coupon-kapi { display: inline-block; transform-origin: 50% 90%; animation: coupon-sway 1.6s ease-in-out infinite; }

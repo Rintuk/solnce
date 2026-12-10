@@ -35,6 +35,11 @@ export default function AdminAdsPage() {
 
   return (
     <AdminShell title="Реклама" subtitle={ready ? `Показывается: ${live} из ${ads.length} мест` : undefined}>
+      <Link href="/admin/coupons" className="mt-5 flex items-center gap-3 rounded-card bg-teal-soft p-4 font-semibold text-teal-text">
+        <Icon name="gift" />
+        <span className="flex-1">Купоны партнёров: акции, точки и ПИНы, погашения</span>
+        <Icon name="chevron" size={18} />
+      </Link>
       <Leads />
       <Audience />
 

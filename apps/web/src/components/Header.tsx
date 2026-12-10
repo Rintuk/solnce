@@ -316,7 +316,7 @@ export function BottomNav() {
   const role = useRole();
   const tabs = role === 'host' ? HOST_TABS : role === 'admin' ? ADMIN_TABS : GUEST_TABS;
   // на экранах со своей нижней панелью (бронь, объект, редактор объявления) меню не показываем
-  if (pathname === '/login' || pathname === '/welcome' || pathname.startsWith('/booking') || pathname.startsWith('/property') || pathname.startsWith('/host/objects/edit')) return null;
+  if (pathname === '/login' || pathname === '/welcome' || pathname.startsWith('/booking') || pathname === '/c' || pathname === '/promo' || pathname.startsWith('/property') || pathname.startsWith('/host/objects/edit')) return null;
   return (
     <nav
       aria-label="Навигация"
