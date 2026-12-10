@@ -25,23 +25,34 @@ export default function HostObjectsPage() {
     saveListing(d);
     router.push(routes.edit(d.id, 'place'));
   };
+  const empty = Boolean(ready && ownerId && items.length === 0);
 
   return (
     <HostShell title={ready && ownerId ? `Мои объекты (${items.length})` : 'Мои объекты'}>
-      <button
-        type="button"
-        onClick={add}
-        className="btn-3d mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-btn bg-coral font-semibold text-white hover:bg-coral-dark md:w-auto md:px-8"
-      >
-        <Icon name="plus" size={18} /> Добавить объект
-      </button>
+      {/* объектов нет — кнопка под Капи, есть — сверху над списком */}
+      {!empty && (
+        <button
+          type="button"
+          onClick={add}
+          className="btn-3d mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-btn bg-coral font-semibold text-white hover:bg-coral-dark md:w-auto md:px-8"
+        >
+          <Icon name="plus" size={18} /> Добавить объект
+        </button>
+      )}
 
-      {ready && ownerId && items.length === 0 && (
+      {empty && (
         <AfterPause ms={700}>
           <div className="mt-8 flex flex-col items-center text-center">
             <Kapi pose="happy" height={140} />
             <p className="mt-3 font-semibold">Пока нет объявлений</p>
             <p className="text-sm text-muted">Добавьте первое — Капи поможет по шагам, это займёт минут 10.</p>
+            <button
+              type="button"
+              onClick={add}
+              className="btn-3d mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-btn bg-coral font-semibold text-white hover:bg-coral-dark sm:w-auto sm:px-8"
+            >
+              <Icon name="plus" size={18} /> Добавить объект
+            </button>
           </div>
         </AfterPause>
       )}
