@@ -38,16 +38,16 @@ export function AdTypePage(c: AdTypeContent) {
         <Icon name="back" size={16} /> Реклама на Uplace
       </Link>
 
-      <section className="mt-3 grid items-center gap-8 overflow-hidden rounded-card bg-[linear-gradient(135deg,#0B8F80_0%,#13B3A0_55%,#7FD8C9_100%)] px-6 py-8 text-white shadow-soft md:grid-cols-[1.15fr_1fr] md:px-12 md:py-12">
+      <section className="mt-3 grid items-center gap-8 overflow-hidden rounded-card bg-[linear-gradient(135deg,#F4E6CC_0%,#F8EEDC_55%,#FCF6EA_100%)] dark:bg-[linear-gradient(135deg,#0A2F35_0%,#134850_55%,#1F6268_100%)] px-6 py-8 text-[#0A2F35] shadow-soft dark:text-[#fff] md:grid-cols-[1.15fr_1fr] md:px-12 md:py-12">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-white/80">{c.eyebrow}</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-coral-text dark:text-[rgb(255_255_255/0.8)]">{c.eyebrow}</p>
           <h1 className="mt-2 font-display text-3xl font-bold leading-tight md:text-[44px]">{c.title}</h1>
-          <p className="mt-3 max-w-xl text-base text-white/90 md:text-lg">{c.lead}</p>
+          <p className="mt-3 max-w-xl text-base text-[#0A2F35]/80 dark:text-[rgb(255_255_255/0.9)] md:text-lg">{c.lead}</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href={lead} className="btn-3d flex h-12 items-center rounded-btn bg-coral px-6 font-semibold text-white hover:bg-coral-dark">
               Оставить заявку
             </Link>
-            <a href="#kak" className="flex h-12 items-center rounded-btn bg-white/20 px-6 font-semibold text-white transition hover:bg-white/30">
+            <a href="#kak" className="flex h-12 items-center rounded-btn bg-[#0A2F35]/[0.08] px-6 font-semibold text-[#0A2F35] transition hover:bg-[#0A2F35]/[0.14] dark:bg-[rgb(255_255_255/0.15)] dark:text-[#fff] dark:hover:bg-[rgb(255_255_255/0.25)]">
               Как это работает
             </a>
           </div>
