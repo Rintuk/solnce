@@ -32,12 +32,17 @@ export interface MapPin {
   lng: number;
   label: string;
   ariaLabel: string;
+  /** Платное выделение («Хозяин Профи»): коралловая обводка и точка перед ценой, размер как у обычной метки */
+  top?: boolean;
 }
 
 const PIN_BASE =
-  'rounded-full border px-3 py-1.5 text-sm font-bold shadow-md transition-transform whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-teal';
+  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12.5px] font-bold leading-tight shadow-md transition-transform whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-teal';
 const PIN_ON = 'scale-110 border-ink bg-ink text-white';
 const PIN_OFF = 'border-line bg-white text-ink hover:scale-105';
+/** Метка с платным выделением: та же форма, коралловая обводка и тёмно-коралловый текст */
+const PIN_TOP_OFF = 'border-2 border-coral bg-white text-coral-text hover:scale-105';
+const TOP_DOT = '<span aria-hidden="true" style="width:7px;height:7px;border-radius:9999px;background:#FF6B4A;flex:none"></span>';
 
 export function BrandMap({
   pins = [],
@@ -145,7 +150,11 @@ export function BrandMap({
       const el = document.createElement('button');
       el.type = 'button';
       el.dataset.pin = p.id;
-      el.textContent = p.label;
+      if (p.top) {
+        el.innerHTML = TOP_DOT;
+        el.append(p.label);
+        el.dataset.top = '1';
+      } else el.textContent = p.label;
       el.setAttribute('aria-label', p.ariaLabel);
       el.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -173,9 +182,10 @@ export function BrandMap({
   useEffect(() => {
     markers.current.forEach(({ el, marker }, id) => {
       const on = id === selected;
-      el.className = `${PIN_BASE} ${on ? PIN_ON : PIN_OFF}`;
+      const top = el.dataset.top === '1';
+      el.className = `${PIN_BASE} ${on ? PIN_ON : top ? PIN_TOP_OFF : PIN_OFF}`;
       el.setAttribute('aria-pressed', String(on));
-      marker.getElement().style.zIndex = on ? '2' : '1';
+      marker.getElement().style.zIndex = on ? '3' : top ? '2' : '1';
     });
   }, [selected, pins, status]);
 
