@@ -1,17 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Icon, type IconName } from '@/components/Icon';
 import { Kapi } from '@/components/kapi/Kapi';
 import { AD_LEAD_KINDS, sendAdLead, type AdLeadKind } from '@/lib/adLeads';
 import { useAuth } from '@/lib/auth';
 
 /** Места для рекламы — что увидит рекламодатель (цены и запуск — после оформления ИП) */
-const PLACES: { kind: AdLeadKind; icon: IconName; title: string; text: string }[] = [
+const PLACES: { kind: AdLeadKind; icon: IconName; title: string; text: string; more?: string }[] = [
   { kind: 'banner', icon: 'megaphone', title: 'Баннер на главной', text: 'Большая карточка под поиском — её видит каждый, кто ищет жильё на Иссык-Куле.' },
   { kind: 'hot', icon: 'sparkle', title: 'Спонсор подборки', text: 'Ваш логотип в кружке подборки на главной: «Горящие», «Первая линия» и другие — на месяц сезона.' },
-  { kind: 'coupon', icon: 'gift', title: 'Купоны для гостей', text: 'Скидка в кафе, прокате или на экскурсии. Гость показывает QR-код — вы видите, что реклама сработала.' },
+  { kind: 'coupon', icon: 'gift', title: 'Купоны для гостей', text: 'Скидка в кафе, прокате или на экскурсии. Гость показывает QR-код — вы видите, что реклама сработала.', more: '/business/coupons' },
   { kind: 'resort', icon: 'home', title: 'Пансионатам и отелям', text: 'Кабинет для многих номеров и коттеджей, единый календарь и продвижение в поиске.' },
 ];
 
@@ -36,17 +36,35 @@ export default function BusinessPage() {
 
       <h2 className="mt-10 font-display text-2xl font-bold md:text-3xl">Где можно разместиться</h2>
       <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-        {PLACES.map((p) => (
-          <li key={p.kind} id={p.kind === 'resort' ? 'pansionaty' : undefined} className="flex gap-4 rounded-card bg-white p-5 shadow-soft">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-soft text-teal-text">
-              <Icon name={p.icon} size={22} />
-            </span>
-            <span>
-              <span className="block font-semibold">{p.title}</span>
-              <span className="mt-1 block text-sm text-muted">{p.text}</span>
-            </span>
-          </li>
-        ))}
+        {PLACES.map((p) => {
+          const body = (
+            <>
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-soft text-teal-text">
+                <Icon name={p.icon} size={22} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{p.title}</span>
+                <span className="mt-1 block text-sm text-muted">{p.text}</span>
+                {p.more && (
+                  <span className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-teal-text">
+                    Как это работает <Icon name="chevron" size={16} />
+                  </span>
+                )}
+              </span>
+            </>
+          );
+          return (
+            <li key={p.kind} id={p.kind === 'resort' ? 'pansionaty' : undefined}>
+              {p.more ? (
+                <Link href={p.more} className="flex h-full gap-4 rounded-card bg-white p-5 shadow-soft ring-teal transition hover:-translate-y-0.5 hover:ring-2">
+                  {body}
+                </Link>
+              ) : (
+                <div className="flex h-full gap-4 rounded-card bg-white p-5 shadow-soft">{body}</div>
+              )}
+            </li>
+          );
+        })}
       </ul>
 
       <section id="zayavka" className="mt-10 grid scroll-mt-24 gap-6 md:grid-cols-[1fr_1.2fr] md:gap-10">
@@ -76,6 +94,11 @@ function LeadForm() {
   const [business, setBusiness] = useState('');
   const [contact, setContact] = useState(profile?.phone ?? '');
   const [kind, setKind] = useState<AdLeadKind>('banner');
+  // со страницы «Купоны для гостей» приходят с ?kind=coupon — сразу выбираем этот вид
+  useEffect(() => {
+    const k = new URLSearchParams(window.location.search).get('kind');
+    if (k && AD_LEAD_KINDS.some((x) => x.id === k)) setKind(k as AdLeadKind);
+  }, []);
   const [message, setMessage] = useState('');
   // ловушка для ботов: людям поле не видно
   const [trap, setTrap] = useState('');
