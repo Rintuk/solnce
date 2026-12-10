@@ -14,6 +14,7 @@ import { plural } from '@solnce/api-client';
 export function Header() {
   const pathname = cleanPath(usePathname());
   const role = useRole();
+  const { signedIn } = useAuth();
   if (pathname === '/login' || pathname === '/welcome') return null;
   const isHost = role === 'host';
   const isAdmin = role === 'admin';
@@ -50,14 +51,15 @@ export function Header() {
               <HeaderLink href="/host/stats" icon="chart" label="Статистика" />
               <HeaderLink href="/host/demand" icon="radar" label="Спрос рядом" />
             </>
-          ) : (
+          ) : signedIn ? (
             <>
               <HeaderLink href="/favorites" icon="heart" label="Избранное" />
               <HeaderLink href="/trips" icon="suitcase" label="Поездки" />
             </>
-          )}
-          {!isAdmin && <HeaderLink href="/messages" icon="chat" label="Сообщения" />}
-          {!isHost && !isAdmin && <RadarLink />}
+          ) : null}
+          {/* не вошёл — в меню только «Войти»: избранное, поездки, чат и радар живут в аккаунте */}
+          {signedIn && !isAdmin && <HeaderLink href="/messages" icon="chat" label="Сообщения" />}
+          {signedIn && !isHost && !isAdmin && <RadarLink />}
           <RadarIndicator />
           <Bell />
           <Avatar className="ml-1" />
@@ -301,6 +303,12 @@ const HOST_TABS: Tab[] = [
   { href: '/profile', icon: 'user', label: 'Профиль' },
 ];
 
+/** Меню гостя, который не вошёл: поиск и вход */
+const GUEST_OUT_TABS: Tab[] = [
+  { href: '/', icon: 'search', label: 'Поиск' },
+  { href: '/login', icon: 'user', label: 'Войти' },
+];
+
 /** Меню администратора */
 const ADMIN_TABS: Tab[] = [
   { href: '/admin', icon: 'panel', label: 'Обзор' },
@@ -314,7 +322,8 @@ const ADMIN_TABS: Tab[] = [
 export function BottomNav() {
   const pathname = cleanPath(usePathname());
   const role = useRole();
-  const tabs = role === 'host' ? HOST_TABS : role === 'admin' ? ADMIN_TABS : GUEST_TABS;
+  const { signedIn, loading } = useAuth();
+  const tabs = role === 'host' ? HOST_TABS : role === 'admin' ? ADMIN_TABS : signedIn || loading ? GUEST_TABS : GUEST_OUT_TABS;
   // на экранах со своей нижней панелью (бронь, объект, редактор объявления) меню не показываем
   if (pathname === '/login' || pathname === '/welcome' || pathname.startsWith('/booking') || pathname === '/c' || pathname === '/promo' || pathname.startsWith('/property') || pathname.startsWith('/host/objects/edit')) return null;
   return (
@@ -322,7 +331,7 @@ export function BottomNav() {
       aria-label="Навигация"
       className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(8px,calc(env(safe-area-inset-bottom)-8px))] md:hidden"
     >
-      <div className={`grid ${tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-5'} rounded-[26px] bg-white px-1 pb-1.5 pt-2 shadow-[0_8px_24px_rgba(10,47,53,0.14)]`}>
+      <div className={`grid ${tabs.length === 2 ? 'grid-cols-2' : tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-5'} rounded-[26px] bg-white px-1 pb-1.5 pt-2 shadow-[0_8px_24px_rgba(10,47,53,0.14)]`}>
         {tabs.map((t) => {
           const active = isActive(pathname, t.href);
           return (
