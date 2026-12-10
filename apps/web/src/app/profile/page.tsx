@@ -48,10 +48,10 @@ export default function ProfilePage() {
       {loading ? (
         <div className="h-40 animate-pulse rounded-card bg-white/60" aria-label="Загружаем профиль" />
       ) : signedIn ? (
-        <section className="relative overflow-hidden rounded-card bg-gradient-to-br from-teal via-turquoise to-[#7FD8C9] p-5 text-white shadow-soft md:p-6">
+        <section className="relative overflow-hidden rounded-card bg-gradient-to-br from-[#0A2F35] via-[#134850] to-[#1F6268] p-5 text-white shadow-soft md:p-6">
           {/* солнце и волна на фоне */}
-          <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-14 h-48 w-48 rounded-full bg-white/15 ring-[18px] ring-white/10" />
-          <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-[130%] rounded-[50%] bg-white/10" />
+          <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-14 h-48 w-48 rounded-full bg-white/[0.07] ring-[18px] ring-white/[0.05]" />
+          <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-[130%] rounded-[50%] bg-white/[0.06]" />
           <div className="relative flex items-center gap-4">
             <AvatarPicker />
             <div className="min-w-0 flex-1">
