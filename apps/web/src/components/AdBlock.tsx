@@ -38,7 +38,7 @@ export function AdBlock({ ad, large = false, preview = false }: { ad: AdSlot; la
       <Kapi pose="happy" height={96} className="h-16 w-auto shrink-0 md:h-24" />
       <span>
         <span className="block font-display text-lg font-bold md:text-xl">Место для рекламы</span>
-        <span className="mt-0.5 block text-[13px] leading-snug text-muted md:mt-1 md:text-sm">Пансионат, кафе, прокат или экскурсии — здесь вас увидят отдыхающие.</span>
+        <span className="mt-0.5 block text-[13px] leading-snug text-muted md:mt-1 md:text-sm">Пансионат, кафе, прокат или экскурсии — здесь вас увидят гости.</span>
       </span>
     </div>
   );

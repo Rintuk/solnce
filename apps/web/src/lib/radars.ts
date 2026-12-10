@@ -49,7 +49,7 @@ export const hasCriteria = (f: SearchFilters) => Object.keys(cleanFilters(f)).le
 
 /** Короткое название радара: место и даты */
 export function radarTitle(f: SearchFilters): string {
-  const parts = [f.query?.trim() || 'Иссык-Куль'];
+  const parts = [f.query?.trim() || 'Везде'];
   if (f.checkIn && f.checkOut) parts.push(formatRange(f.checkIn, f.checkOut));
   return parts.join(' · ');
 }

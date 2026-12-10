@@ -399,7 +399,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
           <aside aria-label="Пример объявления" className="lg:sticky lg:top-24 lg:self-start">
             <div className="rounded-card bg-sand-soft p-5 shadow-soft">
               <p className="font-display text-xl font-bold">Это пример объявления</p>
-              <p className="mt-2 text-sm text-ink/80">Так выглядят объявления на «{BRAND.name}». Бронировать и писать хозяину можно в настоящих объявлениях — их размещают хозяева Иссык-Куля.</p>
+              <p className="mt-2 text-sm text-ink/80">Так выглядят объявления на «{BRAND.name}». Бронировать и писать хозяину можно в настоящих объявлениях — их размещают сами хозяева.</p>
               <Link href="/" className="btn-3d mt-4 flex h-12 items-center justify-center rounded-btn bg-coral font-semibold text-white">
                 Смотреть жильё
               </Link>

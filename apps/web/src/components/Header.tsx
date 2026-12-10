@@ -50,7 +50,7 @@ export function Header() {
           <Icon name="search" size={20} className="text-teal-text" />
           <span className="flex min-w-0 flex-col leading-tight">
             <span className="text-sm font-semibold">Поиск места</span>
-            <span className="truncate text-xs text-muted">Пляж, даты, гости</span>
+            <span className="truncate text-xs text-muted">Город, даты, гости</span>
           </span>
         </Link>
         )}

@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/auth';
 
 /** Места для рекламы — что увидит рекламодатель (цены и запуск — после оформления ИП) */
 const PLACES: { kind: AdLeadKind; icon: IconName; title: string; text: string; more?: string }[] = [
-  { kind: 'banner', icon: 'megaphone', title: 'Баннер на главной', text: 'Большая карточка под поиском — её видит каждый, кто ищет жильё на Иссык-Куле.', more: '/business/banner' },
+  { kind: 'banner', icon: 'megaphone', title: 'Баннер на главной', text: 'Большая карточка под поиском — её видит каждый, кто ищет жильё.', more: '/business/banner' },
   { kind: 'hot', icon: 'sparkle', title: 'Спонсор подборки', text: 'Ваш логотип в кружке подборки на главной: «Горящие», «Первая линия» и другие — на месяц сезона.', more: '/business/sponsor' },
   { kind: 'coupon', icon: 'gift', title: 'Купоны для гостей', text: 'Скидка в кафе, прокате или на экскурсии. Гость показывает QR-код — вы видите, что реклама сработала.', more: '/business/coupons' },
   { kind: 'resort', icon: 'home', title: 'Пансионатам и отелям', text: 'Кабинет для многих номеров и коттеджей, единый календарь и продвижение в поиске.', more: '/business/resorts' },
@@ -25,7 +25,7 @@ export default function BusinessPage() {
           <p className="text-sm font-semibold uppercase tracking-[0.14em] text-white/80">Рекламодателям</p>
           <h1 className="mt-2 font-display text-3xl font-bold leading-tight md:text-[44px]">Реклама на Uplace</h1>
           <p className="mt-3 max-w-xl text-base text-white/90 md:text-lg">
-            Расскажите о своём кафе, прокате, экскурсиях или пансионате тем, кто прямо сейчас собирается на Иссык-Куль.
+            Расскажите о своём кафе, прокате, экскурсиях или пансионате тем, кто прямо сейчас ищет жильё рядом с вами.
           </p>
           <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-1.5 text-sm font-semibold">
             <Icon name="calendar" size={16} /> Запуск скоро — оставьте заявку, и мы свяжемся первыми
