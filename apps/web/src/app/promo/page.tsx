@@ -75,7 +75,7 @@ function PromoView({ id }: { id: string }) {
       </div>
 
       <div className="relative mt-3 flex h-48 items-center overflow-hidden rounded-card bg-teal-soft px-5">
-        <p className="relative z-10 font-display text-4xl font-bold leading-tight text-coral-text md:text-5xl">{promo.offer}</p>
+        <p className="relative z-10 max-w-[62%] font-display text-3xl font-bold leading-tight text-coral-text md:text-4xl">{promo.offer}</p>
         <Kapi pose="discount" height={170} className="absolute -bottom-2 right-1" priority />
       </div>
 
