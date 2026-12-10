@@ -9,10 +9,10 @@ import { useAuth } from '@/lib/auth';
 
 /** Места для рекламы — что увидит рекламодатель (цены и запуск — после оформления ИП) */
 const PLACES: { kind: AdLeadKind; icon: IconName; title: string; text: string; more?: string }[] = [
-  { kind: 'banner', icon: 'megaphone', title: 'Баннер на главной', text: 'Большая карточка под поиском — её видит каждый, кто ищет жильё на Иссык-Куле.' },
-  { kind: 'hot', icon: 'sparkle', title: 'Спонсор подборки', text: 'Ваш логотип в кружке подборки на главной: «Горящие», «Первая линия» и другие — на месяц сезона.' },
+  { kind: 'banner', icon: 'megaphone', title: 'Баннер на главной', text: 'Большая карточка под поиском — её видит каждый, кто ищет жильё на Иссык-Куле.', more: '/business/banner' },
+  { kind: 'hot', icon: 'sparkle', title: 'Спонсор подборки', text: 'Ваш логотип в кружке подборки на главной: «Горящие», «Первая линия» и другие — на месяц сезона.', more: '/business/sponsor' },
   { kind: 'coupon', icon: 'gift', title: 'Купоны для гостей', text: 'Скидка в кафе, прокате или на экскурсии. Гость показывает QR-код — вы видите, что реклама сработала.', more: '/business/coupons' },
-  { kind: 'resort', icon: 'home', title: 'Пансионатам и отелям', text: 'Кабинет для многих номеров и коттеджей, единый календарь и продвижение в поиске.' },
+  { kind: 'resort', icon: 'home', title: 'Пансионатам и отелям', text: 'Кабинет для многих номеров и коттеджей, единый календарь и продвижение в поиске.', more: '/business/resorts' },
 ];
 
 const inp = 'h-12 w-full rounded-btn border border-line bg-white px-4 text-[15px] outline-none transition focus:border-teal';

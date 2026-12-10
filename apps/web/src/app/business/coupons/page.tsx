@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Icon, type IconName } from '@/components/Icon';
 import { Kapi, type KapiPose } from '@/components/kapi/Kapi';
 import { QrCode } from '@/components/coupons/QrCode';
+import { OtherTypes } from '@/components/business/AdTypePage';
 
 /** «Купоны для гостей» — подробно для рекламодателя: как работает акция, погашение, защита, статистика, цена */
 
@@ -197,6 +198,8 @@ export default function CouponsForBusiness() {
           Оставить заявку
         </Link>
       </section>
+
+      <OtherTypes current="coupon" />
     </div>
   );
 }
