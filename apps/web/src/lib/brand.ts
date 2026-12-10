@@ -14,6 +14,8 @@ export const BRAND = {
   taglineLines: ['сервис аренды жилья', 'для отдыха, жизни и бизнеса'],
   /** Описание для поисковиков и магазина приложений */
   description: 'Жильё для отдыха, жизни и бизнеса: посуточно и надолго, у воды, в горах и в городе. Напрямую у хозяев, без комиссии.',
+  /** Боевой адрес сайта (единственный). solnce.pages.dev — только для разработки */
+  siteUrl: 'https://uplace.kg',
   /** Instagram: ник и ссылка */
   instagram: 'uplace.kg',
   instagramUrl: 'https://www.instagram.com/uplace.kg/',

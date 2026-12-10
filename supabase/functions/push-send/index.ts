@@ -4,7 +4,7 @@
 // Повторный вызов с тем же id ничего не шлёт — поэтому секрет для вызова не нужен (Verify JWT выкл).
 //
 // Секреты (Supabase → Edge Functions → Secrets): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY,
-// VAPID_SUBJECT (адрес сайта https://solnce.pages.dev или mailto:почта-поддержки). SUPABASE_URL и ключ сервиса Supabase подставляет сам.
+// VAPID_SUBJECT (адрес сайта https://uplace.kg или mailto:почта-поддержки). SUPABASE_URL и ключ сервиса Supabase подставляет сам.
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
 import webpush from 'npm:web-push@3.6.7';
 
@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'POST only' });
   const pub = Deno.env.get('VAPID_PUBLIC_KEY');
   const priv = Deno.env.get('VAPID_PRIVATE_KEY');
-  const subject = Deno.env.get('VAPID_SUBJECT') ?? 'https://solnce.pages.dev';
+  const subject = Deno.env.get('VAPID_SUBJECT') ?? 'https://uplace.kg';
   const url = Deno.env.get('SUPABASE_URL');
   const key = serviceKey();
   if (!pub || !priv || !url || !key) return json(500, { error: 'Нет ключей VAPID или ключа сервиса' });

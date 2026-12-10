@@ -19,6 +19,17 @@ const outfit = Outfit({ subsets: ['latin'], weight: ['700'], variable: '--font-o
 const lora = Lora({ subsets: ['latin', 'cyrillic'], weight: ['600', '700'], variable: '--font-lora', display: 'swap' });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(BRAND.siteUrl),
+  alternates: { canonical: './' },
+  openGraph: {
+    type: 'website',
+    locale: 'ru_RU',
+    siteName: BRAND.name,
+    title: `${BRAND.name} — ${BRAND.tagline}`,
+    description: BRAND.description,
+    images: [{ url: '/og.jpg', width: 1200, height: 630, alt: `${BRAND.name} — ${BRAND.tagline}` }],
+  },
+  twitter: { card: 'summary_large_image' },
   title: { default: `${BRAND.name} — аренда жилья`, template: `%s · ${BRAND.name}` },
   description: BRAND.description,
   icons: { icon: [{ url: asset('/favicon.svg'), type: 'image/svg+xml' }, { url: asset('/icons/favicon-64.png'), sizes: '64x64' }], apple: asset('/icons/apple-touch-icon.png') },

@@ -6,6 +6,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { Kapi, type KapiPose } from '@/components/kapi/Kapi';
 import { QrCode } from '@/components/coupons/QrCode';
 import { OtherTypes } from '@/components/business/AdTypePage';
+import { BRAND } from '@/lib/brand';
 
 /** «Купоны для гостей» — подробно для рекламодателя: как работает акция, погашение, защита, статистика, цена */
 
@@ -221,7 +222,7 @@ function CouponMock() {
       </div>
       <div className="flex justify-center pb-1">
         <div className="rounded-xl border border-[#E6DFD3] p-1.5">
-          <QrCode value="https://solnce.pages.dev/business/coupons" size={168} label="Пример QR-кода купона" />
+          <QrCode value={`${BRAND.siteUrl}/business/coupons`} size={168} label="Пример QR-кода купона" />
         </div>
       </div>
       <p className="pb-3 text-center font-mono text-base font-bold tracking-[2px]">UP-7K3F-92XQ</p>
