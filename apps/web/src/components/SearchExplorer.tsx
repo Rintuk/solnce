@@ -64,18 +64,18 @@ export function SearchExplorer() {
     <div className="mx-auto max-w-[1440px] px-4 md:px-8">
       <section
         id="poisk"
-        className="relative -mx-4 scroll-mt-24 overflow-x-clip px-4 pb-3 pt-4 md:mx-0 md:overflow-visible md:px-0 md:pb-6 md:pt-14 lg:mt-6 lg:flex lg:min-h-[460px] lg:flex-col lg:justify-end lg:overflow-visible lg:rounded-[32px] lg:px-12 lg:pb-12 lg:pt-16"
+        className="relative -mx-4 scroll-mt-24 overflow-x-clip px-4 pb-3 pt-2 md:mx-0 md:overflow-visible md:px-0 md:pb-6 md:pt-4 lg:mt-6 lg:flex lg:min-h-[460px] lg:flex-col lg:justify-end lg:overflow-visible lg:rounded-[32px] lg:px-12 lg:pb-12 lg:pt-16"
       >
-        {/* на компьютере — баннер: сменяющиеся кадры (вода, город, горы), заголовок и поиск одной строкой */}
-        <div aria-hidden="true" className="absolute inset-0 hidden overflow-hidden rounded-[32px] lg:block">
+        {/* баннер: сменяющиеся кадры (вода, город, горы). Телефон — фото сверху, поиск наезжает на него; компьютер — фото под всем блоком */}
+        <div aria-hidden="true" className="absolute inset-x-2 top-2 h-[236px] overflow-hidden rounded-[28px] md:inset-x-0 md:top-4 md:h-[250px] lg:inset-0 lg:h-auto lg:rounded-[32px]">
           <HeroSlides />
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(10,47,53,0.05)_0%,rgba(10,47,53,0.15)_45%,rgba(10,47,53,0.55)_100%)]" />
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(10,47,53,0.38)_0%,rgba(10,47,53,0.12)_45%,rgba(10,47,53,0)_70%)]" />
         </div>
-        <h1 className="sr-only lg:not-sr-only lg:relative lg:max-w-[720px] lg:font-display lg:text-[52px] lg:font-bold lg:leading-[1.08] lg:text-white lg:[text-shadow:0_2px_18px_rgba(10,47,53,0.45)]">
+        <h1 className="relative text-balance px-3 pt-7 font-display text-[30px] font-bold leading-[1.1] text-white [text-shadow:0_2px_16px_rgba(10,47,53,0.5)] md:px-6 md:pt-10 md:text-[40px] lg:max-w-[720px] lg:px-0 lg:pt-0 lg:text-[52px] lg:leading-[1.08]">
           Жильё напрямую у хозяев
         </h1>
-        <p className="hidden lg:relative lg:mt-3 lg:mb-8 lg:block lg:text-lg lg:font-medium lg:text-white/90 lg:[text-shadow:0_1px_10px_rgba(10,47,53,0.5)]">
+        <p className="relative mb-5 mt-1.5 px-3 text-[13px] font-medium leading-snug text-white/90 [text-shadow:0_1px_10px_rgba(10,47,53,0.6)] md:mb-6 md:px-6 md:text-base lg:mb-8 lg:mt-3 lg:px-0 lg:text-lg">
           Посуточно и надолго · без комиссии · договариваетесь с хозяином в чате
         </p>
         <div className="relative max-w-[760px] lg:max-w-none">

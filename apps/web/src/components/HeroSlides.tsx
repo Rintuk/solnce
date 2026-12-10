@@ -1,19 +1,20 @@
 'use client';
 
-import Image from 'next/image';
+/* eslint-disable @next/next/no-img-element -- свой srcset: на телефоне лёгкие копии кадров */
 import { useEffect, useState } from 'react';
 import { asset } from '@/lib/routes';
 
 /**
- * Фон баннера на главной (только компьютер): кадры плавно сменяют друг друга.
+ * Фон баннера на главной: кадры плавно сменяют друг друга.
+ * На телефоне грузятся лёгкие копии (public/hero/m-*.webp, ~900 px), на компьютере — большие.
  * Фото — Pexels (бесплатная лицензия): Бишкек — Arseniy Kotov, горы — Sergey Guk, Иссык-Куль — Nizar F.
- * Добавить кадр — положить файл в public/hero и дописать строку сюда.
+ * Добавить кадр — положить два файла (большой и m-) в public/hero и дописать строку сюда.
  */
 const SLIDES = [
-  { src: '/login-bg.jpg', pos: 'object-[50%_60%]' },
-  { src: '/hero/hero-city.webp', pos: 'object-[50%_45%]' },
-  { src: '/hero/hero-mountains.webp', pos: 'object-[50%_40%]' },
-  { src: '/hero/hero-lake.webp', pos: 'object-[50%_55%]' },
+  { big: '/login-bg.jpg', small: '/hero/m-water.webp', pos: 'object-[50%_60%]' },
+  { big: '/hero/hero-city.webp', small: '/hero/m-city.webp', pos: 'object-[50%_45%]' },
+  { big: '/hero/hero-mountains.webp', small: '/hero/m-mountains.webp', pos: 'object-[50%_40%]' },
+  { big: '/hero/hero-lake.webp', small: '/hero/m-lake.webp', pos: 'object-[50%_55%]' },
 ];
 
 const EVERY_MS = 6500;
@@ -33,15 +34,16 @@ export function HeroSlides() {
   return (
     <>
       {SLIDES.map((s, n) => (
-        <Image
-          key={s.src}
-          src={asset(s.src)}
+        <img
+          key={s.big}
+          src={asset(s.small)}
+          srcSet={`${asset(s.small)} 900w, ${asset(s.big)} 1920w`}
+          sizes="(min-width: 1024px) 1440px, 100vw"
           alt=""
-          fill
-          priority={n === 0}
-          loading={n === 0 ? undefined : 'lazy'}
-          sizes="(min-width: 1024px) 1440px, 1px"
-          className={`object-cover ${s.pos} transition-opacity duration-[1600ms] ease-in-out ${n === i ? 'opacity-100' : 'opacity-0'}`}
+          decoding="async"
+          loading={n === 0 ? 'eager' : 'lazy'}
+          fetchPriority={n === 0 ? 'high' : 'low'}
+          className={`absolute inset-0 h-full w-full object-cover ${s.pos} transition-opacity duration-[1600ms] ease-in-out ${n === i ? 'opacity-100' : 'opacity-0'}`}
         />
       ))}
     </>
