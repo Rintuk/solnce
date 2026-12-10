@@ -18,6 +18,24 @@ export function Header() {
   if (pathname === '/login' || pathname === '/welcome') return null;
   const isHost = role === 'host';
   const isAdmin = role === 'admin';
+  // раздел для рекламодателей — своя простая шапка: логотип и «Оставить заявку», без поиска жилья и меню гостя
+  if (pathname === '/business' || pathname.startsWith('/business/')) {
+    return (
+      <header className="sticky top-0 z-40 border-b border-line bg-cream/90 backdrop-blur">
+        <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-4 py-3 md:px-8">
+          <Link href="/" aria-label={`${BRAND.name} — на главную`} className="shrink-0">
+            <Logo />
+          </Link>
+          <Link href="/business" className="hidden rounded-full bg-teal-soft px-3 py-1 text-sm font-semibold text-teal-text sm:inline">
+            Для бизнеса
+          </Link>
+          <Link href="/business#zayavka" className="btn-3d ml-auto flex h-11 items-center rounded-btn bg-coral px-4 text-sm font-semibold text-white hover:bg-coral-dark md:px-5 md:text-base">
+            Оставить заявку
+          </Link>
+        </div>
+      </header>
+    );
+  }
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-cream/90 backdrop-blur">
       <div className="mx-auto flex max-w-[1440px] items-center gap-4 px-4 py-3 md:px-8">
@@ -325,7 +343,7 @@ export function BottomNav() {
   const { signedIn, loading } = useAuth();
   const tabs = role === 'host' ? HOST_TABS : role === 'admin' ? ADMIN_TABS : signedIn || loading ? GUEST_TABS : GUEST_OUT_TABS;
   // на экранах со своей нижней панелью (бронь, объект, редактор объявления) меню не показываем
-  if (pathname === '/login' || pathname === '/welcome' || pathname.startsWith('/booking') || pathname === '/c' || pathname === '/promo' || pathname.startsWith('/property') || pathname.startsWith('/host/objects/edit')) return null;
+  if (pathname === '/login' || pathname === '/welcome' || pathname === '/business' || pathname.startsWith('/business/') || pathname.startsWith('/booking') || pathname === '/c' || pathname === '/promo' || pathname.startsWith('/property') || pathname.startsWith('/host/objects/edit')) return null;
   return (
     <nav
       aria-label="Навигация"
