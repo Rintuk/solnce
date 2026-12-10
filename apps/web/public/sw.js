@@ -1,6 +1,6 @@
 // Uplace как приложение (PWA): быстрая загрузка, экран «Нет связи».
 // По образцу проекта Манзи. Данные (объявления, чаты, брони) всегда берутся из сети, не из кэша.
-const VERSION = 'v9'; // = SW_VERSION в src/lib/pwa.ts — увеличивать при изменении этого файла
+const VERSION = 'v10'; // = SW_VERSION в src/lib/pwa.ts — увеличивать при изменении этого файла
 const STATIC = `solnce-static-${VERSION}`;
 // подпапка сайта (на GitHub Pages — /<репозиторий>/), берём из области действия воркера
 const BASE = new URL(self.registration.scope).pathname; // файлы сборки /_next/static и иконки: под одним именем не меняются
