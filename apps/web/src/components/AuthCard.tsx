@@ -5,6 +5,7 @@ import { Icon } from '@/components/Icon';
 import { LogoIntroMark, LogoIntroTagline, LogoIntroWord } from '@/components/LogoIntro';
 import { LakeHero } from '@/components/promo/LakeHero';
 import { useDayPhase } from '@/lib/dayPhase';
+import { SEASON_CODE, newYearNow, seasonNow } from '@/lib/season';
 import './auth-bg.css';
 import { BRAND } from '@/lib/brand';
 
@@ -29,12 +30,22 @@ export function AuthCard({
 }) {
   const phase = useDayPhase();
   const night = phase === 'night';
+  // время года — по календарю Бишкека (lib/season.ts); считаем в браузере, как и время суток
+  const season = phase ? seasonNow() : 'summer';
+  const tree = phase ? season === 'winter' && newYearNow() : false;
   return (
     // -mb-32: здесь нет нижнего меню, убираем отступ под него из общего макета
-    <div className={`relative -mb-32 min-h-[100dvh] overflow-hidden bg-cream md:mb-0 ${phase ? 'auth-scene' : ''} ${night ? 'auth-night' : ''}`}>
+    <div className={`relative -mb-32 min-h-[100dvh] overflow-hidden bg-cream md:mb-0 ${phase ? 'auth-scene' : ''} ${night ? 'auth-night' : ''} ${phase ? `auth-${season}` : ''}`}>
       {phase && (
         <div className="auth-lake">
-          <LakeHero key={night ? 'n' : 'd'} night={night} villages={night ? [0.14, 0.33, 0.68, 0.86] : []} reflect={null} />
+          <LakeHero
+            key={`${night ? 'n' : 'd'}-${season}`}
+            night={night}
+            villages={night ? [0.14, 0.33, 0.68, 0.86] : []}
+            reflect={null}
+            season={SEASON_CODE[season]}
+            tree={tree}
+          />
         </div>
       )}
 

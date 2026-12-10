@@ -22,3 +22,22 @@
   border-color: rgba(255, 255, 255, 0.35);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 12px 40px rgba(0, 0, 0, 0.35);
 }
+/* Зима: стекло формы как заиндевевшее — морозная кайма по краю */
+.auth-winter .auth-glass {
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 1px rgba(225, 238, 255, 0.35),
+    inset 0 0 28px rgba(220, 236, 255, 0.55),
+    0 12px 40px rgba(30, 60, 90, 0.18);
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgba(255, 255, 255, 0.35), transparent 55%),
+    radial-gradient(120% 60% at 100% 100%, rgba(235, 244, 255, 0.35), transparent 55%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.46), rgba(238, 246, 255, 0.24));
+}
+.auth-night.auth-winter .auth-glass {
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgba(255, 255, 255, 0.3), transparent 55%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.62), rgba(236, 244, 255, 0.44));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 0 26px rgba(200, 222, 255, 0.45), 0 12px 40px rgba(0, 0, 0, 0.35);
+}

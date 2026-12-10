@@ -2,3 +2,8 @@
 .leto-lake { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; display: block; }
 .leto-lake-fallback { position: absolute; inset: 0; background: linear-gradient(180deg, #fdeee0 0%, #ffb896 58%, #2e8f9a 60%, #0a3f4a 100%); }
 .leto-lake-fallback.night { background: linear-gradient(180deg, #020717 0%, #141b40 58%, #0b1a33 60%, #02060f 100%); }
+/* времена года (вход): спокойная картинка без анимации */
+.leto-lake-fallback.winter { background: linear-gradient(180deg, #c9dcf3 0%, #f3dfe4 52%, #e8eef6 58%, #8fb1c4 60%, #2c5a6e 100%); }
+.leto-lake-fallback.spring { background: linear-gradient(180deg, #d9edf6 0%, #ffe3d6 54%, #7fae74 58%, #3f8f95 60%, #0d4450 100%); }
+.leto-lake-fallback.autumn { background: linear-gradient(180deg, #f7dcb3 0%, #ffad6b 54%, #a8782f 58%, #2a7680 60%, #082f38 100%); }
+.leto-lake-fallback.night.winter, .leto-lake-fallback.night.spring, .leto-lake-fallback.night.autumn { background: linear-gradient(180deg, #020717 0%, #141b40 58%, #0b1a33 60%, #02060f 100%); }
