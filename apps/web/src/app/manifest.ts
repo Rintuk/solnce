@@ -15,7 +15,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: `${BASE_PATH}/`,
     name: `${BRAND.name} — аренда жилья`,
     short_name: BRAND.shortName,
-    description: 'Аренда и поиск жилья у моря и не только: Иссык-Куль, горы и город. Поиск, карта, чат с хозяином, без комиссии.',
+    description: 'Сервис аренды жилья для отдыха, жизни и бизнеса: Иссык-Куль, горы и город. Поиск, карта, чат с хозяином, без комиссии.',
     lang: 'ru',
     start_url: `${BASE_PATH}/?source=app`,
     scope: `${BASE_PATH}/`,
