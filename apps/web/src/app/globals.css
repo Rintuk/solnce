@@ -280,3 +280,7 @@ html.dark .stay-light img:not([src*=".svg"]) { filter: none; }
 @keyframes coupon-sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg) translateY(-3px); } }
 .coupon-live { background-image: repeating-linear-gradient(115deg, #00A896 0 14px, #2EC4B6 14px 28px); animation: coupon-run 1.2s linear infinite; }
 .coupon-kapi { display: inline-block; transform-origin: 50% 90%; animation: coupon-sway 1.6s ease-in-out infinite; }
+
+/* Раздел «Для бизнеса»: тени под плашками глубже, чтобы карточки «стояли» над фоном */
+.biz-page .shadow-soft { --tw-shadow: 0 16px 40px rgba(10, 47, 53, 0.15), 0 3px 8px rgba(10, 47, 53, 0.07); }
+html.dark .biz-page .shadow-soft { --tw-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 3px 8px rgba(0, 0, 0, 0.3); }
