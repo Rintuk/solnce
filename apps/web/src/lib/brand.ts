@@ -14,6 +14,9 @@ export const BRAND = {
   taglineLines: ['аренда и поиск жилья', 'у моря и не только!'],
   /** Описание для поисковиков и магазина приложений */
   description: 'Жильё на Иссык-Куле, в горах и в городе. Посуточная аренда напрямую у хозяев, без комиссии.',
+  /** Instagram: ник и ссылка */
+  instagram: 'uplace.kg',
+  instagramUrl: 'https://www.instagram.com/uplace.kg/',
   /** Виртуальный помощник */
   assistant: 'Капи',
 } as const;

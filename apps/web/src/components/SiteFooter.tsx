@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BRAND } from '@/lib/brand';
 import { cleanPath } from '@/lib/routes';
+import { Icon } from './Icon';
 import { Logo } from './Logo';
 
 /** Подвал сайта — только на компьютере (на телефоне внизу меню вкладок) */
@@ -19,6 +20,15 @@ export function SiteFooter() {
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted">
             Жильё на Иссык-Куле напрямую у хозяев: без комиссии, бронь — бесплатный запрос, оплата хозяину при заселении.
           </p>
+          <a
+            href={BRAND.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-sm font-medium text-ink transition hover:border-teal hover:text-teal"
+          >
+            <Icon name="instagram" size={18} />
+            @{BRAND.instagram}
+          </a>
         </div>
         <FooterCol
           title="Гостям"

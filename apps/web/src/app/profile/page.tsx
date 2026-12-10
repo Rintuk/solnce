@@ -7,6 +7,7 @@ import { useState, type ReactNode } from 'react';
 import type { Currency } from '@solnce/types';
 import { KGS_PER_USD, formatNumber } from '@solnce/api-client';
 import { Icon, type IconName } from '@/components/Icon';
+import { BRAND } from '@/lib/brand';
 import { THEME_OPTIONS, useTheme } from '@/lib/theme';
 import { InstallApp } from '@/components/InstallApp';
 import { useApp } from '@/lib/store';
@@ -174,6 +175,7 @@ export default function ProfilePage() {
       <GroupTitle>Ещё</GroupTitle>
       <ul className="divide-y divide-line overflow-hidden rounded-card bg-white shadow-soft">
         <Row icon="help" tone="teal" label="Помощь и поддержка" note="Чат, телефон, e-mail" />
+        <Row href={BRAND.instagramUrl} icon="instagram" tone="coral" label="Мы в Instagram" note={`@${BRAND.instagram} — новости, акции, Капи`} />
         <Row href="/business" icon="megaphone" tone="coral" label="Рекламодателям" note="Реклама кафе, проката, пансионата" />
         <Row href="/terms" icon="file" tone="violet" label="Условия использования" note="Правила сервиса" />
         <Row href="/privacy" icon="file" tone="violet" label="Политика конфиденциальности" note="Как мы обрабатываем данные" />
@@ -354,7 +356,11 @@ function Row({ href, icon, tone, label, note, onClick }: { href?: string; icon: 
   );
   return (
     <li>
-      {href ? (
+      {href?.startsWith('http') ? (
+        <a href={href} target="_blank" rel="noopener noreferrer" className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-cream">
+          {body}
+        </a>
+      ) : href ? (
         <Link href={href} className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-cream">
           {body}
         </Link>
