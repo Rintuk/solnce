@@ -359,16 +359,16 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
           <section>
             <h2 className="font-display text-2xl font-bold">Чем заняться рядом</h2>
             <p className="mt-1 text-sm text-muted">Платные занятия оплачиваются на месте, по факту — в стоимость проживания не входят.</p>
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            <ul className="mt-4 flex flex-wrap gap-2">
               {propertyExperiences(p)
                 .map((e) => {
                   return (
-                    <li key={e.id} className="flex items-center justify-between gap-3 rounded-card border border-line bg-white p-3">
-                      <span className="flex h-16 w-[72px] shrink-0 items-center justify-center">
-                        <Kapi pose={isKapiPose(e.icon) ? e.icon : experiencePose(e.id)} height={64} className="h-16 w-auto" />
+                    <li key={e.id} className="flex items-center gap-2 rounded-card border border-line bg-white py-1.5 pl-2 pr-4">
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center">
+                        <Kapi pose={isKapiPose(e.icon) ? e.icon : experiencePose(e.id)} height={48} className="h-12 w-auto" />
                       </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-semibold">{e.title}</span>
+                      <span className="min-w-0">
+                        <span className="block font-semibold leading-tight">{e.title}</span>
                         <span className="text-sm text-muted">
                           {e.price > 0 ? 'Платно' : 'Бесплатно для гостей'}
                         </span>
