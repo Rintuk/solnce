@@ -133,6 +133,7 @@ export const hosts: Host[] = [
 export const properties: Property[] = [
   {
     id: 'morskoy-briz',
+    frame: 'lake', // ТЕСТ: платная рамка
     title: 'Вилла «Иссык-Куль бриз»',
     type: 'villa',
     categories: ['beachfront', 'villa', 'pool'],
@@ -161,6 +162,7 @@ export const properties: Property[] = [
   },
   {
     id: 'cabana-ana',
+    frame: 'sea', // ТЕСТ: платная рамка
     title: 'Домик «Тихая бухта»',
     type: 'bungalow',
     categories: ['beachfront', 'bungalow'],
@@ -217,6 +219,7 @@ export const properties: Property[] = [
   },
   {
     id: 'ubud-pool',
+    frame: 'horn', // ТЕСТ: платная рамка
     title: 'Вилла с бассейном у яблоневого сада',
     type: 'villa',
     categories: ['villa', 'pool'],

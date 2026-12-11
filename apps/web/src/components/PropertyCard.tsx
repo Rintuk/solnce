@@ -5,6 +5,7 @@ import { PropertyPhoto } from './PropertyPhoto';
 import { FavoriteButton } from './FavoriteButton';
 import { Icon } from './Icon';
 import { routes } from '@/lib/routes';
+import { FRAMES, frameStyle } from '@/lib/frames';
 
 export function Rating({ value, count }: { value: number; count?: number }) {
   return (
@@ -30,7 +31,24 @@ const GLASS = 'border border-white/35 bg-[rgba(10,47,53,0.38)] backdrop-blur-md'
 
 /** Карточка объекта: фото на всю карточку и стеклянная инфо-панель поверх */
 /** linkQuery — даты и гости из поиска, чтобы объявление открылось с ними */
-export function PropertyCard({ property, compact = false, linkQuery = '' }: { property: Property; compact?: boolean; linkQuery?: string }) {
+export function PropertyCard(props: { property: Property; compact?: boolean; linkQuery?: string }) {
+  const frame = props.property.frame;
+  if (!frame) return <CardBody {...props} />;
+  // Платное выделение: узорная полоса вокруг карточки и подпись «Продвижение» на нижнем краю
+  return (
+    <div className="relative rounded-[30px] p-[7px] shadow-[0_8px_22px_rgba(10,47,53,0.22)] ring-1 ring-black/10" style={frameStyle(frame)}>
+      <CardBody {...props} />
+      <span
+        className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold text-[#fff] ring-2 ring-[rgb(255_255_255/0.85)]"
+        style={{ backgroundColor: FRAMES[frame].bg }}
+      >
+        Продвижение
+      </span>
+    </div>
+  );
+}
+
+function CardBody({ property, compact = false, linkQuery = '' }: { property: Property; compact?: boolean; linkQuery?: string }) {
   const host = getHost(property.hostId);
   return (
     <article className="group relative overflow-hidden rounded-[24px] shadow-soft transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(10,47,53,0.16)]">

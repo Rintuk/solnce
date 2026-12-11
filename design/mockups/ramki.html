@@ -1,0 +1,176 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Uplace — рамки для выделения объявлений</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Lora:wght@600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#00796B}a:hover{color:#0A2F35}
+</style>
+</head><body>
+<div style="width: 1440px; min-height: 1380px; box-sizing: border-box; padding: 56px; background: #F8F4EC; font-family: Inter, system-ui, sans-serif; color: #0A2F35; display: flex; flex-direction: column; gap: 36px">
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-family: Lora, Georgia, serif; font-size: 44px; line-height: 1.1">Рамки для выделения объявлений</h1>
+    <p style="margin: 0; font-size: 17px; color: #4A5E61; max-width: 900px">Одна и та же карточка: слева обычная, дальше пять уровней — от самой простой рамки к самой дорогой. Ниже — то же в ночной теме и как выглядят ценники на карте.</p>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #5C6F72">Светлая тема</h2>
+    <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; padding-top: 40px">
+      <template data-list="light">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div style="{{c.card}}">
+            <span data-if="kapi" style="display:contents">
+              <img src="file:///D:/temp/Arenda%20APP/apps/web/public/kapi/happy.webp" alt="" style="position: absolute; top: -46px; right: -12px; height: 84px; z-index: 2">
+            </span>
+            <div style="position: relative; height: 150px; border-radius: 14px; overflow: hidden">
+              <img src="file:///D:/temp/Arenda%20APP/apps/web/public/hero/hero-lake.webp" alt="Озеро и горы" style="width: 100%; height: 100%; object-fit: cover; display: block">
+              <span data-if="gold" style="display:contents">
+                <span style="position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 999px; background: #FFF8E6; color: #7A5410; font-size: 12px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.15)">★ Профи</span>
+              </span>
+              <span data-if="kapi" style="display:contents">
+                <span style="position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 999px; background: #FF6B4A; color: #fff; font-size: 12px; font-weight: 700">Капи рекомендует</span>
+              </span>
+              <span data-if="ornament" style="display:contents">
+                <svg aria-hidden="true" width="100%" height="18" style="position: absolute; left: 0; bottom: 0; display: block; background: rgba(255,248,232,0.94)">
+                  <defs><pattern id="horn" width="28" height="18" patternUnits="userSpaceOnUse"><path d="M3 16 C3 6 12 3 12 9 C12 13 7.5 13 7.5 10 M25 16 C25 6 16 3 16 9 C16 13 20.5 13 20.5 10 M14 16 V7" fill="none" stroke="#B8862A" stroke-width="1.6" stroke-linecap="round"></path></pattern></defs>
+                  <rect width="100%" height="18" fill="url(#horn)"></rect>
+                </svg>
+              </span>
+            </div>
+            <div style="padding: 10px 4px 6px; display: flex; flex-direction: column; gap: 3px">
+              <span style="font-size: 14px; font-weight: 600; color: {{c.ink}}">Чолпон-Ата · у озера</span>
+              <span style="font-size: 12px; color: {{c.muted}}">2 спальни · ★ 4,9</span>
+              <span style="display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: {{c.ink}}">
+                <span data-if="dot" style="display:contents"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 999px; background: #FF6B4A"></span></span>
+                6 500 с <span style="font-size: 12px; font-weight: 400; color: {{c.muted}}">/ ночь</span>
+              </span>
+              <span data-if="promo" style="display:contents"><span style="font-size: 11px; color: {{c.muted}}">Продвижение</span></span>
+            </div>
+            <span data-if="wave" style="display:contents">
+              <svg aria-hidden="true" width="100%" height="16" viewBox="0 0 200 16" preserveAspectRatio="none" style="position: absolute; left: 0; bottom: 0; display: block">
+                <path d="M0 8 Q12.5 1 25 8 T50 8 T75 8 T100 8 T125 8 T150 8 T175 8 T200 8 V16 H0 Z" fill="#7FD8C9" opacity="0.55"></path>
+                <path d="M0 8 Q12.5 1 25 8 T50 8 T75 8 T100 8 T125 8 T150 8 T175 8 T200 8" fill="none" stroke="#00A896" stroke-width="1.6"></path>
+              </svg>
+            </span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 14px; font-weight: 700">{{c.name}}</span>
+            <span style="font-size: 12px; color: #4A5E61; line-height: 1.4">{{c.note}}</span>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 20px; background: #0E2427; border-radius: 28px; padding: 32px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #A9C3C6">Ночная тема</h2>
+    <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; padding-top: 40px">
+      <template data-list="dark">
+        <div style="{{c.card}}">
+          <span data-if="kapi" style="display:contents">
+            <img src="file:///D:/temp/Arenda%20APP/apps/web/public/kapi/happy.webp" alt="" style="position: absolute; top: -46px; right: -12px; height: 84px; z-index: 2">
+          </span>
+          <div style="position: relative; height: 140px; border-radius: 14px; overflow: hidden">
+            <img src="file:///D:/temp/Arenda%20APP/apps/web/public/hero/hero-lake.webp" alt="Озеро и горы" style="width: 100%; height: 100%; object-fit: cover; display: block; filter: brightness(0.92)">
+            <span data-if="gold" style="display:contents">
+              <span style="position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 999px; background: #3A2E12; color: #F2C866; font-size: 12px; font-weight: 700">★ Профи</span>
+            </span>
+            <span data-if="kapi" style="display:contents">
+              <span style="position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 999px; background: #FF6B4A; color: #fff; font-size: 12px; font-weight: 700">Капи рекомендует</span>
+            </span>
+            <span data-if="ornament" style="display:contents">
+              <svg aria-hidden="true" width="100%" height="18" style="position: absolute; left: 0; bottom: 0; display: block; background: rgba(20,32,34,0.9)">
+                <defs><pattern id="hornd" width="28" height="18" patternUnits="userSpaceOnUse"><path d="M3 16 C3 6 12 3 12 9 C12 13 7.5 13 7.5 10 M25 16 C25 6 16 3 16 9 C16 13 20.5 13 20.5 10 M14 16 V7" fill="none" stroke="#E9C46A" stroke-width="1.6" stroke-linecap="round"></path></pattern></defs>
+                <rect width="100%" height="18" fill="url(#hornd)"></rect>
+              </svg>
+            </span>
+          </div>
+          <div style="padding: 10px 4px 6px; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 14px; font-weight: 600; color: #fff">Чолпон-Ата · у озера</span>
+            <span style="font-size: 12px; color: #A9C3C6">2 спальни · ★ 4,9</span>
+            <span style="display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: #fff">
+              <span data-if="dot" style="display:contents"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 999px; background: #FF8A6E"></span></span>
+              6 500 с <span style="font-size: 12px; font-weight: 400; color: #A9C3C6">/ ночь</span>
+            </span>
+            <span data-if="promo" style="display:contents"><span style="font-size: 11px; color: #A9C3C6">Продвижение</span></span>
+          </div>
+          <span data-if="wave" style="display:contents">
+            <svg aria-hidden="true" width="100%" height="16" viewBox="0 0 200 16" preserveAspectRatio="none" style="position: absolute; left: 0; bottom: 0; display: block">
+              <path d="M0 8 Q12.5 1 25 8 T50 8 T75 8 T100 8 T125 8 T150 8 T175 8 T200 8 V16 H0 Z" fill="#1F6268" opacity="0.8"></path>
+              <path d="M0 8 Q12.5 1 25 8 T50 8 T75 8 T100 8 T125 8 T150 8 T175 8 T200 8" fill="none" stroke="#3FD0BD" stroke-width="1.6"></path>
+            </svg>
+          </span>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #5C6F72">Ценники на карте</h2>
+    <div style="display: flex; align-items: center; gap: 40px; padding: 40px 48px; border-radius: 24px; background: #AADCD6; flex-wrap: wrap">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+        <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid #E5DED2; background: #fff; font-size: 12.5px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.15)">6 500 с</span>
+        <span style="font-size: 12px; color: #0A2F35">Обычный</span>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+        <span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; border: 2px solid #FF6B4A; background: #fff; color: #C2410C; font-size: 12.5px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.15)"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 999px; background: #FF6B4A"></span>6 500 с</span>
+        <span style="font-size: 12px; color: #0A2F35">1 · Выделено</span>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+        <span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; border: 2px solid #D4A63A; background: #FFF8E6; color: #7A5410; font-size: 12.5px; font-weight: 700; box-shadow: 0 0 0 3px rgba(212,166,58,0.25), 0 2px 6px rgba(0,0,0,0.15)">★ 6 500 с</span>
+        <span style="font-size: 12px; color: #0A2F35">2 · Золотая, 3 · Орнамент</span>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+        <span style="position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 30px; border-radius: 999px; border: 2px solid #FF6B4A; background: #fff; color: #C2410C; font-size: 12.5px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.15)"><img src="file:///D:/temp/Arenda%20APP/apps/web/public/kapi/happy.webp" alt="" style="position: absolute; left: -6px; bottom: -2px; height: 34px">6 500 с</span>
+        <span style="font-size: 12px; color: #0A2F35">5 · Капи рекомендует</span>
+      </div>
+      <p style="margin: 0; flex: 1 1 260px; font-size: 13px; line-height: 1.5; color: #0A2F35">На карте все ценники одного размера — как у конкурентов. Выделение только цветом обводки, точкой, звездой или Капи.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+class DCLogic{constructor(){this.props={}}}
+class Component extends DCLogic {
+  renderVals() {
+    const base = 'position: relative; box-sizing: border-box; border-radius: 20px; padding: 8px; overflow: visible; ';
+    const levels = [
+      { id: 0, name: 'Обычное', note: 'Без выделения — для сравнения' },
+      { id: 1, name: '1 · Выделено', note: 'Коралловая обводка и точка у цены. Самая дешёвая, за 7 дней', dot: true },
+      { id: 2, name: '2 · Золотая', note: 'Золотая обводка со свечением и значок «★ Профи». Входит в «Хозяин Профи»', gold: true },
+      { id: 3, name: '3 · Орнамент', note: 'Кыргызский орнамент кошкар мүйүз по краю фото. Эксклюзив Uplace', ornament: true },
+      { id: 4, name: '4 · Сезонная «Лето»', note: 'Волна по низу карточки. Зимой — снежинки, на Нооруз — весенний узор', wave: true },
+      { id: 5, name: '5 · Капи рекомендует', note: 'Капи выглядывает из-за угла. Мало мест: например, 3 на посёлок', kapi: true, dot: true },
+    ];
+    const lightCard = {
+      0: 'background: #fff; border: 1px solid #ECE5D8; box-shadow: 0 2px 10px rgba(10,47,53,0.06);',
+      1: 'background: #fff; border: 2px solid #FF6B4A; box-shadow: 0 2px 10px rgba(10,47,53,0.06);',
+      2: 'background: #FFFCF4; border: 2px solid #D4A63A; box-shadow: 0 0 0 4px rgba(212,166,58,0.18), 0 6px 18px rgba(154,106,18,0.18);',
+      3: 'background: #FFFCF4; border: 2px solid #B8862A; box-shadow: 0 4px 14px rgba(154,106,18,0.14);',
+      4: 'background: #fff; border: 2px solid #00A896; box-shadow: 0 4px 14px rgba(0,168,150,0.16); padding-bottom: 22px; overflow: hidden;',
+      5: 'background: #fff; border: 2px solid #FF6B4A; box-shadow: 0 0 0 4px rgba(255,107,74,0.16), 0 6px 18px rgba(255,107,74,0.2);',
+    };
+    const darkCard = {
+      0: 'background: #173236; border: 1px solid #23464B;',
+      1: 'background: #173236; border: 2px solid #FF8A6E;',
+      2: 'background: #1E2A1F; border: 2px solid #E9C46A; box-shadow: 0 0 0 4px rgba(233,196,106,0.16), 0 6px 18px rgba(0,0,0,0.35);',
+      3: 'background: #1E2A1F; border: 2px solid #E9C46A;',
+      4: 'background: #173236; border: 2px solid #3FD0BD; padding-bottom: 22px; overflow: hidden;',
+      5: 'background: #173236; border: 2px solid #FF8A6E; box-shadow: 0 0 0 4px rgba(255,138,110,0.16);',
+    };
+    const mk = (cards, ink, muted) => levels.map((l) => ({ ...l, promo: l.id > 0, card: base + cards[l.id], ink, muted }));
+    return { light: mk(lightCard, '#0A2F35', '#5C6F72'), dark: mk(darkCard, '#fff', '#A9C3C6') };
+  }
+}
+
+const vals=new Component().renderVals();
+document.querySelectorAll('template[data-list]').forEach(t=>{
+  const list=vals[t.dataset.list];
+  list.forEach(c=>{
+    let h=t.innerHTML.replace(/\{\{c\.(\w+)\}\}/g,(m,k)=>c[k]??'');
+    const d=document.createElement('div');d.innerHTML=h;
+    d.querySelectorAll('[data-if]').forEach(e=>{ if(!c[e.dataset.if]) e.remove(); });
+    t.before(...d.childNodes);
+  });
+  t.remove();
+});
+</script></body></html>

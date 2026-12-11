@@ -28,7 +28,7 @@ export function MapView({
     () =>
       items.map((p) => {
         const loc = approxLocation(p);
-        return { id: p.id, lat: loc.lat, lng: loc.lng, label: formatPricePin(p.pricePerNight), ariaLabel: `${p.title}, ${formatPrice(p.pricePerNight)} за ночь` };
+        return { id: p.id, lat: loc.lat, lng: loc.lng, label: formatPricePin(p.pricePerNight), top: !!p.frame, ariaLabel: `${p.title}, ${formatPrice(p.pricePerNight)} за ночь` };
       }),
     [items],
   );

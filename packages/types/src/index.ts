@@ -80,8 +80,13 @@ export interface Host {
   reviewsCount?: number;
 }
 
+/** Платная рамка с узором вокруг карточки (apps/web/src/lib/frames.ts) */
+export type FrameId = 'sea' | 'lake' | 'mount' | 'horn' | 'edel' | 'sun' | 'snow' | 'ny';
+
 export interface Property {
   id: string;
+  /** Платное выделение: рамка с узором и «Продвижение»; на карте — коралловый ценник */
+  frame?: FrameId;
   title: string;
   type: PropertyType;
   categories: CategoryId[];
