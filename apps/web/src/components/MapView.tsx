@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useMemo } from 'react';
 import type { Property } from '@solnce/types';
-import { approxLocation, placeDistance, formatPrice } from '@solnce/api-client';
+import { approxLocation, placeDistance, formatPrice, formatPricePin } from '@solnce/api-client';
 import { BrandMap, type MapPin } from './BrandMap';
 import { PropertyPhoto } from './PropertyPhoto';
 import { Rating } from './PropertyCard';
@@ -28,7 +28,7 @@ export function MapView({
     () =>
       items.map((p) => {
         const loc = approxLocation(p);
-        return { id: p.id, lat: loc.lat, lng: loc.lng, label: formatPrice(p.pricePerNight), ariaLabel: `${p.title}, ${formatPrice(p.pricePerNight)} за ночь` };
+        return { id: p.id, lat: loc.lat, lng: loc.lng, label: formatPricePin(p.pricePerNight), ariaLabel: `${p.title}, ${formatPrice(p.pricePerNight)} за ночь` };
       }),
     [items],
   );

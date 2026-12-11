@@ -32,6 +32,13 @@ export function formatPrice(kgs: number, currency: Currency = displayCurrency): 
   return (rounded < 0 ? "−" : "") + group(rounded) + " сом";
 }
 
+/** Ценник на карте: «15 000 с» или «$171» — как у конкурентов, коротко */
+export function formatPricePin(kgs: number, currency: Currency = displayCurrency): string {
+  if (currency === "USD") return formatPrice(kgs, "USD");
+  const rounded = Math.round(kgs);
+  return (rounded < 0 ? "−" : "") + group(rounded) + "\u00a0с";
+}
+
 /** Коротко для тесных мест (календарь): «26к» / «4,5к» или «$297» */
 export function formatPriceShort(kgs: number, currency: Currency = displayCurrency): string {
   if (currency === "USD") return "$" + Math.round(kgs / KGS_PER_USD);
