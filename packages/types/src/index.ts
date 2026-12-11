@@ -218,6 +218,10 @@ export interface HostListing extends Property {
   region?: string;
   /** Точный адрес — гость увидит после подтверждения брони */
   address: string;
+  /** Хозяин сам поставил точку на карте: location — точное место, а не центр посёлка */
+  pinned?: boolean;
+  /** Как добраться (для мест без адреса) — гость увидит после подтверждения брони */
+  directions?: string;
   /** Занятые даты YYYY-MM-DD, отмеченные хозяином */
   blockedDates: string[];
   createdAt: string;

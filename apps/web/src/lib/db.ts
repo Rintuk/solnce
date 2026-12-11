@@ -63,6 +63,8 @@ export function rowToListing(r: Row): HostListing {
     landmark: (r.landmark as string) || undefined,
     landmarkM: typeof r.landmark_m === 'number' ? r.landmark_m : undefined,
     address: str(r.address),
+    pinned: r.pinned === true,
+    directions: str(r.directions) || undefined,
     images: arr<string>(r.images),
     title: str(r.title),
     description: str(r.description),
@@ -114,6 +116,8 @@ export function listingToRow(l: HostListing): Row {
     landmark: l.scene && l.scene !== 'beach' ? l.landmark?.trim().slice(0, 40) || null : null,
     landmark_m: l.scene && l.scene !== 'beach' && l.landmark?.trim() && l.landmarkM != null ? l.landmarkM : null,
     address: l.address,
+    pinned: !!l.pinned,
+    directions: l.directions?.trim().slice(0, 500) || null,
     images: l.images ?? [],
     title: l.title,
     description: l.description,
@@ -166,7 +170,12 @@ export async function fetchListings(uid: string | null, role: string | undefined
 export async function saveListingDb(l: HostListing): Promise<string | null> {
   const c = sb();
   if (!c) return null;
-  const { error } = await c.from('listings').upsert(listingToRow(l));
+  let { error } = await c.from('listings').upsert(listingToRow(l));
+  // база ещё без миграции 030 — сохраняем без точки и «Как добраться», чтобы объявление не потерялось
+  if (error && /pinned|directions/.test(error.message)) {
+    const { pinned: _p, directions: _d, ...rest } = listingToRow(l);
+    ({ error } = await c.from('listings').upsert(rest));
+  }
   if (error) {
     console.warn('[db] сохранение объявления:', error.message);
     return error.message;

@@ -11,6 +11,7 @@ import { PropertyPhoto } from '@/components/PropertyPhoto';
 import { Stepper } from '@/components/Stepper';
 import { Kapi, experiencePose, mountainPose, type KapiPose } from '@/components/kapi/Kapi';
 import { HostCalendar } from '@/components/host/HostCalendar';
+import { PinPicker } from '@/components/host/PinPicker';
 import { CustomExperiencesEditor, CustomOptionsEditor, PaidToggle } from '@/components/host/CustomOptions';
 import { useApp } from '@/lib/store';
 import { AMENITY_ORDER, LANDMARKS, LIMITS, SCENE_OPTIONS, STEPS, STEP_TIPS, TYPE_OPTIONS, isKnownSettlement, normalize, publishIssues, stepIssues, type StepId } from '@/lib/listings';
@@ -310,6 +311,24 @@ function PlaceStep({ l, update }: StepProps) {
           </Label>
           <input id="address" value={l.address} onChange={(e) => update({ address: e.target.value })} maxLength={160} placeholder="Улица, дом, ориентир" className={inputCls} />
           <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted">🔒 Гости увидят адрес только после подтверждения брони. До этого — район на карте.</p>
+        </div>
+
+        <PinPicker l={l} update={update} />
+
+        <div className="mt-5">
+          <Label htmlFor="directions" note="необязательно">
+            Как добраться
+          </Label>
+          <textarea
+            id="directions"
+            value={l.directions ?? ''}
+            onChange={(e) => update({ directions: e.target.value })}
+            maxLength={500}
+            rows={3}
+            placeholder="Например: после моста через речку налево, 2 км по грунтовке, синие ворота"
+            className={`${inputCls} h-auto py-3 leading-snug`}
+          />
+          <p className="mt-1.5 text-xs text-muted">Особенно важно, если нет адреса. Гость увидит после подтверждения брони.</p>
         </div>
 
         {l.scene === 'beach' && (

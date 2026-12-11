@@ -14,6 +14,7 @@ import { canWrite, useReviewTasks } from '@/lib/reviews';
 import { Stars } from '@/components/reviews/Reviews';
 import { AfterPause } from '@/components/AfterPause';
 import { BookingPhone } from '@/components/BookingPhone';
+import { BookingPlace } from '@/components/BookingPlace';
 import { PromoCards } from '@/components/coupons/PromoCards';
 
 const STATUS: Record<BookingStatus, { label: string; cls: string }> = {
@@ -74,6 +75,7 @@ export default function TripsPage() {
                     <>
                       <p className="mt-1 text-xs text-muted">Оплата — напрямую хозяину, как договоритесь.</p>
                       <BookingPhone bookingId={b.id} who="хозяина" />
+                      <BookingPlace bookingId={b.id} />
                     </>
                   )}
                   {b.status === 'cancelled' && (

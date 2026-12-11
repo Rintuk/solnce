@@ -11,7 +11,7 @@ let libPromise: Promise<MapLib> | null = null;
 let stylePromise: Promise<StyleSpecification> | null = null;
 
 /** maplibre-gl грузим только в браузере; стиль скачиваем один раз за сессию */
-function load(): Promise<[MapLib, StyleSpecification]> {
+export function loadMap(): Promise<[MapLib, StyleSpecification]> {
   libPromise ??= import('maplibre-gl');
   stylePromise ??= fetch(MAP_STYLE_URL)
     .then((r) => {
@@ -76,7 +76,7 @@ export function BrandMap({
     let cancelled = false;
     let ro: ResizeObserver | null = null;
     const ms = markers.current;
-    load()
+    loadMap()
       .then(([ml, style]) => {
         if (cancelled || !box.current) return;
         lib.current = ml;

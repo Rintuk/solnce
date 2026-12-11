@@ -227,7 +227,8 @@ export function normalize(l: HostListing): HostListing {
     region: s ? s.region : l.region,
     city: s?.name ?? (name || l.city),
     country: 'Кыргызстан',
-    location: s ? { lat: s.lat, lng: s.lng } : r ? { lat: r.lat, lng: r.lng } : l.location,
+    // точка, поставленная хозяином, важнее центра посёлка
+    location: l.pinned ? l.location : s ? { lat: s.lat, lng: s.lng } : r ? { lat: r.lat, lng: r.lng } : l.location,
     categories: deriveCategories(l),
     // занятия, убранные из каталога, не храним
     experiences: l.experiences.filter((id) => catalogExperiences.some((e) => e.id === id)),
