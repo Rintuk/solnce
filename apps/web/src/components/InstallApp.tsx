@@ -13,10 +13,14 @@ const HIDE_KEY = 'solnce_install_hidden';
  * Android / Chrome — одна кнопка. iPhone — в Safari нет кнопки установки, поэтому шаги.
  * Уже открыто как приложение — в профиле отметка, на главной ничего.
  */
+type Env = { standalone: boolean; ios: boolean; hidden: boolean };
+let knownEnv: Env | null = null;
+
 export function InstallApp({ inSettings = false }: { inSettings?: boolean }) {
   const prompt = useInstallPrompt();
   // Режим и платформа известны только в браузере — до этого ничего не показываем (без мигания)
-  const [env, setEnv] = useState<{ standalone: boolean; ios: boolean; hidden: boolean } | null>(null);
+  // при повторном показе (смена валюты перерисовывает страницу) — сразу из памяти, без пропадания блока
+  const [env, setEnv] = useState<Env | null>(() => knownEnv);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
@@ -26,7 +30,8 @@ export function InstallApp({ inSettings = false }: { inSettings?: boolean }) {
     } catch {
       /* хранилище недоступно */
     }
-    setEnv({ standalone: isStandalone(), ios: isIos(), hidden });
+    knownEnv = { standalone: isStandalone(), ios: isIos(), hidden };
+    setEnv(knownEnv);
   }, []);
 
   if (!env) return null;
@@ -44,6 +49,7 @@ export function InstallApp({ inSettings = false }: { inSettings?: boolean }) {
   if (env.hidden && !inSettings) return null;
 
   const hide = () => {
+    if (knownEnv) knownEnv = { ...knownEnv, hidden: true };
     setEnv((e) => (e ? { ...e, hidden: true } : e));
     try {
       localStorage.setItem(HIDE_KEY, '1');

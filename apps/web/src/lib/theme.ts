@@ -39,14 +39,21 @@ function applyTheme(choice: ThemeChoice) {
 }
 
 /** Выбор темы для переключателя в профиле */
+/** Выбор уже прочитан в этом окне — при повторном показе (смена валюты перерисовывает страницу) сразу верный, без прыжка «Авто» → «Светлая» */
+let knownChoice: ThemeChoice | null = null;
+
 export function useTheme() {
-  const [choice, setChoice] = useState<ThemeChoice>('auto');
-  useEffect(() => setChoice(readChoice()), []);
+  const [choice, setChoice] = useState<ThemeChoice>(() => knownChoice ?? 'auto');
+  useEffect(() => {
+    knownChoice = readChoice();
+    setChoice(knownChoice);
+  }, []);
   const set = useCallback((c: ThemeChoice) => {
     try {
       if (c === 'auto') localStorage.removeItem(THEME_KEY);
       else localStorage.setItem(THEME_KEY, c);
     } catch {}
+    knownChoice = c;
     setChoice(c);
     applyTheme(c);
   }, []);
