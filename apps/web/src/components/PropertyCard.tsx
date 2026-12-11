@@ -37,7 +37,8 @@ export function PropertyCard(props: { property: Property; compact?: boolean; lin
   // Платное выделение: узорная полоса вокруг карточки и подпись «Спецпредложение» на нижнем краю (честно: выделил хозяин, а не «лучший» по нашей оценке)
   return (
     <div className="relative rounded-[30px] p-[7px] shadow-[0_8px_22px_rgba(10,47,53,0.22)] ring-1 ring-black/10" style={frameStyle(frame)}>
-      <CardBody {...props} />
+      {/* в рамке места меньше — расстояние не показываем, чтобы не обрезалось («5…») */}
+      <CardBody {...props} noDistance />
       <span
         className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold text-[#fff] ring-2 ring-[rgb(255_255_255/0.85)]"
         style={{ backgroundColor: FRAMES[frame].bg }}
@@ -48,7 +49,7 @@ export function PropertyCard(props: { property: Property; compact?: boolean; lin
   );
 }
 
-function CardBody({ property, compact = false, linkQuery = '' }: { property: Property; compact?: boolean; linkQuery?: string }) {
+function CardBody({ property, compact = false, linkQuery = '', noDistance = false }: { property: Property; compact?: boolean; linkQuery?: string; noDistance?: boolean }) {
   const host = getHost(property.hostId);
   return (
     <article className="group relative overflow-hidden rounded-[24px] shadow-soft transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(10,47,53,0.16)]">
@@ -76,7 +77,7 @@ function CardBody({ property, compact = false, linkQuery = '' }: { property: Pro
             <h3 className="truncate font-display text-[18px] font-semibold leading-snug [text-shadow:0_1px_2px_rgba(10,47,53,0.35)]">{property.title}</h3>
             <div className="flex items-center justify-between gap-2">
               <p className="flex min-w-0 items-center gap-1 text-[13px] text-white/95" title={placeDistance(property)}>
-                {property.landmark && property.landmarkM != null ? (
+                {noDistance ? null : property.landmark && property.landmarkM != null ? (
                   <Icon name="pin" size={15} className="shrink-0" />
                 ) : (
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="shrink-0">
@@ -84,8 +85,8 @@ function CardBody({ property, compact = false, linkQuery = '' }: { property: Pro
                   </svg>
                 )}
                 <span className="sr-only">{placeDistance(property)}</span>
-                <span className="truncate" aria-hidden="true">{shortDistance(property)}</span>
-                <span className="shrink-0">· {property.rating > 0 ? property.rating.toFixed(2).replace('.', ',') : 'новое'}</span>
+                {!noDistance && <span className="truncate" aria-hidden="true">{shortDistance(property)}</span>}
+                <span className="shrink-0">{noDistance ? '' : '· '}{property.rating > 0 ? property.rating.toFixed(2).replace('.', ',') : 'новое'}</span>
                 <Icon name="star" size={13} filled className="shrink-0 text-[#F4BE4B]" />
               </p>
               <span className="shrink-0 whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#FF8466_0%,#F2573A_100%)] px-3 py-1.5 text-[15px] font-bold shadow-[0_6px_14px_rgba(242,87,58,0.35)]">
