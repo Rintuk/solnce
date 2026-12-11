@@ -36,6 +36,8 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* без масштабирования двойным касанием */
+  touch-action: manipulation;
 }
 
 body {

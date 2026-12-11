@@ -43,6 +43,9 @@ export const viewport: Viewport = {
   themeColor: '#FAF7F2',
   width: 'device-width',
   initialScale: 1,
+  // страницу не растягиваем пальцами (решение владельца); карта масштабируется сама
+  maximumScale: 1,
+  userScalable: false,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -51,6 +54,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         {/* ночная тема — до отрисовки, без мигания */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        {/* iPhone в Safari не слушает userScalable — гасим жест масштабирования страницы */}
+        <script dangerouslySetInnerHTML={{ __html: "document.addEventListener('gesturestart',function(e){e.preventDefault()},{passive:false})" }} />
       </head>
       <body className="min-h-screen antialiased">
         <AuthProvider>
