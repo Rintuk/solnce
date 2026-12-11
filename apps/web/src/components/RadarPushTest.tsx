@@ -11,7 +11,7 @@ import { asset } from '@/lib/routes';
 const SAMPLES = [
   { title: 'Радар: новое жильё — Бостери', body: 'Дом у озера «Лазурный» · 6 500 сом/ночь', url: '/property?id=morskoy-briz', tag: 'radar-test-new', icon: 'found' },
   { title: 'Радар: цена снизилась — Чолпон-Ата', body: 'Коттедж «Сосны»: 9 000 → 7 500 сом/ночь', url: '/property?id=morskoy-briz', tag: 'radar-test-price', icon: 'discount' },
-  { title: 'Радар: освободились даты — Бостери', body: 'Вилла «Морской бриз» свободно 12.07–18.07', url: '/property?id=morskoy-briz', tag: 'radar-test-dates', icon: 'found' },
+  { title: 'Радар: освободились даты — Чолпон-Ата', body: 'Вилла «Иссык-Куль бриз» свободно 12.07–18.07', url: '/property?id=morskoy-briz', tag: 'radar-test-dates', icon: 'found' },
 ];
 const EVENT = 'radar-push-test';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
