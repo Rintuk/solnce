@@ -86,8 +86,9 @@ function CardBody({ property, compact = false, linkQuery = '', noDistance = fals
                 )}
                 <span className="sr-only">{placeDistance(property)}</span>
                 {!noDistance && <span className="truncate" aria-hidden="true">{shortDistance(property)}</span>}
-                <span className="shrink-0">{noDistance ? '' : '· '}{property.rating > 0 ? property.rating.toFixed(2).replace('.', ',') : 'новое'}</span>
-                <Icon name="star" size={13} filled className="shrink-0 text-[#F4BE4B]" />
+                <span className="shrink-0">{noDistance ? '' : '· '}</span>
+                <span className="shrink-0 text-[16px] font-semibold">{property.rating > 0 ? property.rating.toFixed(2).replace('.', ',') : 'новое'}</span>
+                <Icon name="star" size={17} filled className="shrink-0 text-[#F4BE4B]" />
               </p>
               <span className="shrink-0 whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#FF8466_0%,#F2573A_100%)] px-3 py-1.5 text-[15px] font-bold shadow-[0_6px_14px_rgba(242,87,58,0.35)]">
                 {formatPrice(property.pricePerNight)} <span className="text-[12px] font-medium text-white/90">/ ночь</span>
