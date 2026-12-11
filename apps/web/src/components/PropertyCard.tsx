@@ -34,7 +34,7 @@ const GLASS = 'border border-white/35 bg-[rgba(10,47,53,0.38)] backdrop-blur-md'
 export function PropertyCard(props: { property: Property; compact?: boolean; linkQuery?: string }) {
   const frame = props.property.frame;
   if (!frame) return <CardBody {...props} />;
-  // Платное выделение: узорная полоса вокруг карточки и подпись «Продвижение» на нижнем краю
+  // Платное выделение: узорная полоса вокруг карточки и подпись «Спецпредложение» на нижнем краю (честно: выделил хозяин, а не «лучший» по нашей оценке)
   return (
     <div className="relative rounded-[30px] p-[7px] shadow-[0_8px_22px_rgba(10,47,53,0.22)] ring-1 ring-black/10" style={frameStyle(frame)}>
       <CardBody {...props} />
@@ -42,7 +42,7 @@ export function PropertyCard(props: { property: Property; compact?: boolean; lin
         className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold text-[#fff] ring-2 ring-[rgb(255_255_255/0.85)]"
         style={{ backgroundColor: FRAMES[frame].bg }}
       >
-        Продвижение
+        Спецпредложение
       </span>
     </div>
   );

@@ -85,7 +85,7 @@ export type FrameId = 'sea' | 'lake' | 'mount' | 'horn' | 'edel' | 'sun' | 'snow
 
 export interface Property {
   id: string;
-  /** Платное выделение: рамка с узором и «Продвижение»; на карте — коралловый ценник */
+  /** Платное выделение: рамка с узором и «Спецпредложение»; на карте — коралловый ценник */
   frame?: FrameId;
   title: string;
   type: PropertyType;
