@@ -5,6 +5,7 @@ import type { Booking, BookingStatus, Currency, HostListing } from '@solnce/type
 import { setDisplayCurrency, setLocalListings } from '@solnce/api-client';
 import { useAuth } from '@/lib/auth';
 import { dbOn, deleteListingDb, isShowcase, isTestBooking, fetchBookings, fetchFavorites, fetchListings, insertBooking, saveListingDb, sb, setFavoriteDb, updateBookingDb } from '@/lib/db';
+import { initFx } from '@/lib/fx';
 
 interface AppState {
   bookings: Booking[];
@@ -48,6 +49,9 @@ const Ctx = createContext<AppStore | null>(null);
  * (key ниже). Анимации, которые должны сыграть один раз (логотип на входе), ждут этого момента,
  * иначе перемонтирование запускает их второй раз.
  */
+// курс доллара — как можно раньше, до первой отрисовки цен
+initFx();
+
 let appReadyFlag = false;
 let resolveAppReady: () => void = () => undefined;
 const appReadyPromise: Promise<void> | null = typeof window === 'undefined' ? null : new Promise<void>((r) => (resolveAppReady = r));
