@@ -8,6 +8,7 @@ import { useDayPhase } from '@/lib/dayPhase';
 import { SEASON_CODE, newYearNow, seasonNow } from '@/lib/season';
 import './auth-bg.css';
 import { BRAND } from '@/lib/brand';
+import { useAppReady } from '@/lib/store';
 
 /**
  * Обычная страница входа и регистрации — без Капи (помощник появляется только после регистрации,
@@ -28,7 +29,10 @@ export function AuthCard({
   onBack?: () => void;
   children: ReactNode;
 }) {
-  const phase = useDayPhase();
+  // живой фон — только после загрузки данных приложения (иначе он пропадает при перемонтировании и появляется снова)
+  const appReady = useAppReady();
+  const dayPhase = useDayPhase();
+  const phase = appReady ? dayPhase : null;
   const night = phase === 'night';
   // время года — по календарю Бишкека (lib/season.ts); считаем в браузере, как и время суток
   const season = phase ? seasonNow() : 'summer';

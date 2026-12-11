@@ -48,10 +48,26 @@ const Ctx = createContext<AppStore | null>(null);
  * (key ниже). Анимации, которые должны сыграть один раз (логотип на входе), ждут этого момента,
  * иначе перемонтирование запускает их второй раз.
  */
-let markAppReady: () => void = () => undefined;
-const appReadyPromise: Promise<void> | null = typeof window === 'undefined' ? null : new Promise<void>((r) => (markAppReady = r));
+let appReadyFlag = false;
+let resolveAppReady: () => void = () => undefined;
+const appReadyPromise: Promise<void> | null = typeof window === 'undefined' ? null : new Promise<void>((r) => (resolveAppReady = r));
+const markAppReady = () => {
+  appReadyFlag = true;
+  resolveAppReady();
+};
 export function whenAppReady(): Promise<void> {
   return appReadyPromise ?? Promise.resolve();
+}
+/**
+ * true — данные загружены и дерево уже перемонтировано. Тяжёлое оформление (живой фон входа)
+ * показываем только после этого: иначе оно появляется, исчезает при перемонтировании и появляется снова — моргание.
+ */
+export function useAppReady(): boolean {
+  const [ok, setOk] = useState(appReadyFlag);
+  useEffect(() => {
+    if (!ok) void whenAppReady().then(() => setOk(true));
+  }, [ok]);
+  return ok;
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
