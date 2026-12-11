@@ -69,7 +69,7 @@ export function AvatarPicker() {
           </button>
         </div>
       )}
-      {error && <p className="absolute left-0 top-[88px] w-60 text-xs font-medium text-coral-text">{error}</p>}
+      {error && <p role="alert" className="absolute left-0 top-[88px] z-20 w-60 rounded-xl border border-line bg-white px-3 py-2 text-xs font-medium text-coral-text shadow-soft">{error}</p>}
     </div>
   );
 }

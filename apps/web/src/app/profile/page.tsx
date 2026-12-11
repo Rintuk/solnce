@@ -48,11 +48,14 @@ export default function ProfilePage() {
       {loading ? (
         <div className="h-40 animate-pulse rounded-card bg-white/60" aria-label="Загружаем профиль" />
       ) : signedIn ? (
-        <section className="relative overflow-hidden rounded-card bg-gradient-to-br from-[#F4E6CC] via-[#F8EEDC] to-[#FCF6EA] p-5 text-[#0A2F35] shadow-soft md:p-6 dark:from-[#0A2F35] dark:via-[#134850] dark:to-[#1F6268] dark:text-[#fff]">
+        <section className="relative rounded-card bg-gradient-to-br from-[#F4E6CC] via-[#F8EEDC] to-[#FCF6EA] p-5 text-[#0A2F35] shadow-soft md:p-6 dark:from-[#0A2F35] dark:via-[#134850] dark:to-[#1F6268] dark:text-[#fff]">
           {/* солнце и волна на фоне */}
-          <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-14 h-48 w-48 rounded-full bg-white/45 ring-[18px] ring-white/30 dark:bg-[rgb(255_255_255/0.07)] dark:ring-[rgb(255_255_255/0.05)]" />
-          <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-[130%] rounded-[50%] bg-white/35 dark:bg-[rgb(255_255_255/0.06)]" />
-          <div className="relative flex items-center gap-4">
+          {/* обрезаем только фон — меню и ошибки фото должны выходить за плашку */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-card">
+            <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-14 h-48 w-48 rounded-full bg-white/45 ring-[18px] ring-white/30 dark:bg-[rgb(255_255_255/0.07)] dark:ring-[rgb(255_255_255/0.05)]" />
+            <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-[130%] rounded-[50%] bg-white/35 dark:bg-[rgb(255_255_255/0.06)]" />
+          </div>
+          <div className="relative z-10 flex items-center gap-4">
             <AvatarPicker />
             <div className="min-w-0 flex-1">
               <h1 className="font-display text-2xl font-bold leading-tight md:text-3xl">Привет{profile?.full_name ? `, ${profile.full_name.split(' ')[0]}` : ''}!</h1>
