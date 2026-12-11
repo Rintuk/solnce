@@ -83,6 +83,19 @@ export default function HostObjectsPage() {
                 </div>
                 <Icon name="chevron" size={18} className="mt-1 shrink-0 text-muted" />
               </Link>
+              {it.status === 'published' && (
+                <div className="border-t border-line p-3">
+                  <Link
+                    href={routes.promote(it.id)}
+                    className="btn-3d flex h-10 w-full items-center justify-center gap-2 rounded-btn bg-coral text-sm font-semibold text-white hover:bg-coral-dark"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 19V5M5 12l7-7 7 7" />
+                    </svg>
+                    Продвинуть
+                  </Link>
+                </div>
+              )}
               {it.status === 'draft' && (
                 <div className="border-t border-line p-3">
                   {confirm === it.id ? (

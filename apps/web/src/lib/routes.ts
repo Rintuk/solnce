@@ -35,6 +35,7 @@ export const routes = {
   /** Управление объектом хозяина */
   object: (id: string) => `/host/objects/manage?id=${q(id)}`,
   /** Редактор объявления, шаг */
+  promote: (id: string) => `/host/objects/promote?id=${q(id)}`,
   edit: (id: string, step?: string) => `/host/objects/edit?id=${q(id)}${step ? `&step=${q(step)}` : ''}`,
 };
 
