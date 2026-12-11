@@ -8,8 +8,10 @@ import { usePush } from '@/lib/push';
  * Включить уведомления на этом устройстве (пуши). Работают в установленном приложении:
  * на Android и компьютере — сразу, на iPhone — только после «На экран „Домой“» (iOS 16.4+).
  */
-export function PushCard({ compact = false }: { compact?: boolean }) {
+export function PushCard({ compact = false, rest = false }: { compact?: boolean; rest?: boolean }) {
   const { state, busy, error, enable, disable } = usePush();
+  // rest — только то, что компактная карточка вверху не показывает (включены / недоступны): для настроек внизу страницы
+  if (rest && !['unsupported', 'demo', 'on'].includes(state)) return null;
   if (state === 'unsupported') {
     return compact ? null : (
       <Box tone="muted" title="Уведомления недоступны" text="Этот браузер не умеет присылать уведомления. Откройте сайт в Chrome, Safari или установите приложение." />

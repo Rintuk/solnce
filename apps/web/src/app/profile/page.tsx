@@ -14,8 +14,6 @@ import { useApp } from '@/lib/store';
 import { useAuth } from '@/lib/auth';
 import { pointsWord, useBonus } from '@/lib/bonus';
 import { PasswordField, passwordReady } from '@/components/PasswordField';
-import { PushCard } from '@/components/PushCard';
-import { DemandNotifyToggle } from '@/components/host/DemandNotifyToggle';
 import { AvatarPicker, DeleteAccount, ProfileDetails, AudienceSection, SecuritySection } from '@/components/profile/ProfileSections';
 
 const CURRENCIES: { id: Currency; label: string }[] = [
@@ -112,13 +110,6 @@ export default function ProfilePage() {
           {role !== 'admin' && <Tile href="/coupons" icon="gift" tone="coral" label="Мои купоны" note="Скидки партнёров" />}
           <Tile href="/notifications" icon="bell" tone="violet" label="Уведомления" note="Брони и сообщения" />
         </nav>
-      )}
-
-      {signedIn && (
-        <div className="mt-4 space-y-3 empty:hidden">
-          <PushCard />
-          <DemandNotifyToggle />
-        </div>
       )}
 
       {signedIn && profile && (

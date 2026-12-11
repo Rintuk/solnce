@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { Icon, type IconName } from '@/components/Icon';
 import { Kapi } from '@/components/kapi/Kapi';
 import { PushCard } from '@/components/PushCard';
+import { DemandNotifyToggle } from '@/components/host/DemandNotifyToggle';
 import { useAuth } from '@/lib/auth';
 import { useNotifications, type AppNotification, type NotificationKind } from '@/lib/notifications';
 import { AfterPause } from '@/components/AfterPause';
@@ -117,6 +118,12 @@ export default function NotificationsPage() {
           })}
         </ul>
       )}
+
+      <section aria-labelledby="notify-settings" className="mt-8 hidden space-y-3 [&:has(>:not(h2))]:block">
+        <h2 id="notify-settings" className="text-xs font-bold uppercase tracking-[0.14em] text-muted">Настройки уведомлений</h2>
+        <PushCard rest />
+        <DemandNotifyToggle />
+      </section>
     </div>
   );
 }
