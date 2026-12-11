@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AmenityId, ExperienceId, HostListing, RuleId, Scene, SeasonalPrice } from '@solnce/types';
-import { amenities, experiences as catalog, formatMeters, formatRange, HOST_LANGUAGES, houseRules, regions, settlements, toISODate } from '@solnce/api-client';
+import { amenities, experiences as catalog, formatMeters, formatPrice, formatRange, HOST_LANGUAGES, houseRules, KGS_PER_USD, regions, settlements, toISODate } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
 import { PropertyCard } from '@/components/PropertyCard';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
@@ -759,6 +759,32 @@ function ActivitiesStep({ l, update }: StepProps) {
   );
 }
 
+/**
+ * Под полем цены: как увидит гость («≈ $51»). Если число похоже на доллары (меньше минимальной цены в сомах) —
+ * подсказка с кнопкой «Это доллары — перевести в сомы» (округляем до 100 сом).
+ */
+function MoneyHint({ id, value, onFix }: { id: string; value: number; onFix: (kgs: number) => void }) {
+  if (!value) return null;
+  if (value < LIMITS.price[0]) {
+    const kgs = Math.min(LIMITS.price[1], Math.round((value * KGS_PER_USD) / 100) * 100);
+    return (
+      <div id={id} role="status" className="mt-2 rounded-btn bg-coral-soft px-3 py-2.5 text-sm text-ink">
+        <p>
+          <b>{value} сом</b> — слишком мало за ночь. Может, вы ввели цену в долларах?
+        </p>
+        <button type="button" onClick={() => onFix(kgs)} className="mt-2 h-9 rounded-full bg-white px-3.5 text-sm font-semibold text-coral-text shadow-sm hover:bg-cream">
+          Да, это ${value} → {formatPrice(kgs, 'KGS')}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <p id={id} className="mt-1.5 text-sm text-muted">
+      Гость увидит: {formatPrice(value, 'KGS')} или ≈ {formatPrice(value, 'USD')}
+    </p>
+  );
+}
+
 /* ---------- 6. Цена и правила ---------- */
 function PriceStep({ l, update }: StepProps) {
   const money = (v: string, max: number) => Math.min(max, Number(v.replace(/\D/g, '')) || 0);
@@ -766,19 +792,27 @@ function PriceStep({ l, update }: StepProps) {
   return (
     <div className="space-y-6">
       <Card>
-        <Label htmlFor="price">Цена за ночь</Label>
+        <p className="mb-4 flex items-start gap-2 rounded-btn bg-sand-soft px-3 py-2.5 text-sm text-ink">
+          <span aria-hidden="true" className="font-bold">с</span>
+          <span>
+            Все цены вводите <b>в сомах</b>. Гостям, которые выбрали доллары, сайт сам пересчитает по курсу (~{Math.round(KGS_PER_USD)} сом за $1).
+          </span>
+        </p>
+        <Label htmlFor="price">Цена за ночь, в сомах</Label>
         <div className="relative">
-          <input id="price" inputMode="numeric" value={p || ''} onChange={(e) => update({ pricePerNight: money(e.target.value, LIMITS.price[1]) })} placeholder="Например, 4500" className={`${inputCls} pr-16 text-xl font-bold`} />
+          <input id="price" inputMode="numeric" value={p || ''} onChange={(e) => update({ pricePerNight: money(e.target.value, LIMITS.price[1]) })} placeholder="Например, 4500" aria-describedby="price-hint" className={`${inputCls} pr-16 text-xl font-bold`} />
           <span className="absolute right-4 top-1/2 mt-1 -translate-y-1/2 text-muted">сом</span>
         </div>
+        <MoneyHint id="price-hint" value={p} onFix={(v) => update({ pricePerNight: v })} />
         <div className="mt-5">
           <Label htmlFor="weekend" note="необязательно">
             Цена в выходные — ночь с пятницы и с субботы
           </Label>
           <div className="relative">
-            <input id="weekend" inputMode="numeric" value={l.weekendPrice || ''} onChange={(e) => update({ weekendPrice: money(e.target.value, LIMITS.price[1]) || undefined })} placeholder={p ? `Как в будни — ${p}` : 'Как в будни'} className={`${inputCls} pr-16`} />
+            <input id="weekend" inputMode="numeric" value={l.weekendPrice || ''} onChange={(e) => update({ weekendPrice: money(e.target.value, LIMITS.price[1]) || undefined })} placeholder={p ? `Как в будни — ${p}` : 'Как в будни'} aria-describedby="weekend-hint" className={`${inputCls} pr-16`} />
             <span className="absolute right-4 top-1/2 mt-1 -translate-y-1/2 text-muted">сом</span>
           </div>
+          <MoneyHint id="weekend-hint" value={l.weekendPrice ?? 0} onFix={(v) => update({ weekendPrice: v })} />
         </div>
         <div className="mt-5">
           <Label htmlFor="cleaning" note="необязательно">
