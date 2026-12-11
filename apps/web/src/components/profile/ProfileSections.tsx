@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { initialsOf, useAuth } from '@/lib/auth';
 import { removeAvatarFiles, uploadAvatar } from '@/lib/avatar';
@@ -16,6 +16,22 @@ export function AvatarPicker() {
   const [menu, setMenu] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const uid = user?.id ?? profile?.id ?? '';
+  const box = useRef<HTMLDivElement>(null);
+
+  // меню фото закрывается нажатием в любом другом месте или клавишей Esc
+  useEffect(() => {
+    if (!menu) return;
+    const outside = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setMenu(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [menu]);
 
   const pick = async (file: File | undefined) => {
     if (!file || !uid) return;
@@ -40,7 +56,7 @@ export function AvatarPicker() {
   };
 
   return (
-    <div className="relative shrink-0">
+    <div ref={box} className="relative shrink-0">
       <button
         type="button"
         onClick={() => (profile?.avatar_url ? setMenu((m) => !m) : input.current?.click())}
@@ -61,7 +77,7 @@ export function AvatarPicker() {
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => void pick(e.target.files?.[0]).then(() => (e.target.value = ''))} />
       {menu && (
         <div className="absolute left-0 top-[88px] z-20 w-48 overflow-hidden rounded-card border border-line bg-white shadow-soft">
-          <button type="button" onClick={() => input.current?.click()} className="block w-full px-4 py-3 text-left text-sm font-semibold hover:bg-cream">
+          <button type="button" onClick={() => { setMenu(false); input.current?.click(); }} className="block w-full px-4 py-3 text-left text-sm font-semibold hover:bg-cream">
             Загрузить новое фото
           </button>
           <button type="button" onClick={() => void remove()} className="block w-full border-t border-line px-4 py-3 text-left text-sm font-semibold text-coral-text hover:bg-coral-soft">
