@@ -503,6 +503,7 @@ function SettlementPicker({ l, update }: StepProps) {
 /* ---------- 2. Фото ---------- */
 function PhotosStep({ l, update }: StepProps) {
   const imgs = l.images ?? [];
+  const full = imgs.length >= LIMITS.photosFree;
   const [busy, setBusy] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -510,9 +511,10 @@ function PhotosStep({ l, update }: StepProps) {
   const add = async (files: FileList | null) => {
     if (!files?.length) return;
     setErr(null);
-    const room = PHOTO_LIMITS.maxFiles - imgs.length;
+    // Профи ещё нет — всем бесплатный лимит; загруженные раньше сверх лимита не трогаем
+    const room = Math.max(0, LIMITS.photosFree - imgs.length);
     const list = [...files].slice(0, room);
-    if (files.length > room) setErr(`Можно не больше ${PHOTO_LIMITS.maxFiles} фото`);
+    if (files.length > room) setErr(`Бесплатно — до ${LIMITS.photosFree} фото. Больше — в «Хозяин Профи» (скоро)`);
     setBusy(list.length);
     const refs: string[] = [];
     for (const f of list) {
@@ -544,6 +546,7 @@ function PhotosStep({ l, update }: StepProps) {
   return (
     <div className="space-y-4">
       <input ref={input} type="file" accept="image/*" multiple className="sr-only" id="photo-input" onChange={(e) => void add(e.target.files)} />
+      {full ? null : (
       <label
         htmlFor="photo-input"
         onDragOver={(e) => e.preventDefault()}
@@ -556,9 +559,11 @@ function PhotosStep({ l, update }: StepProps) {
         <Icon name="plus" size={28} className="text-teal-text" />
         <span className="font-semibold">{busy ? `Загружаем… осталось ${busy}` : 'Добавить фото'}</span>
         <span className="text-xs text-muted">
-          С телефона или компьютера · {imgs.length} из {PHOTO_LIMITS.maxFiles} · фото сжимаются автоматически
+          С телефона или компьютера · {imgs.length} из {LIMITS.photosFree} · фото сжимаются автоматически
         </span>
       </label>
+      )}
+
       {err && (
         <p role="alert" className="rounded-btn bg-coral-soft px-3 py-2 text-sm text-coral-text">
           {err}
@@ -594,6 +599,16 @@ function PhotosStep({ l, update }: StepProps) {
               </div>
             </li>
           ))}
+          {full && (
+            <li className="flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-btn border-2 border-dashed border-line bg-cream/60 p-3 text-center">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="text-muted">
+                <rect x="5" y="11" width="14" height="9" rx="2" />
+                <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+              </svg>
+              <span className="text-sm font-semibold leading-tight">Ещё до {LIMITS.photosMax - LIMITS.photosFree} фото — в «Хозяин Профи»</span>
+              <span className="rounded-full bg-sand-soft px-2 py-0.5 text-xs font-semibold">Скоро</span>
+            </li>
+          )}
         </ul>
       )}
     </div>
