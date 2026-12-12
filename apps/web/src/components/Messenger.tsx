@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatPrice, getHost, getLocalListing, getProperty } from '@solnce/api-client';
 import { Icon } from './Icon';
@@ -172,6 +172,53 @@ function ChatView({
   const messages = chat?.messages ?? [];
   const [draft, setDraft] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Телефон: страница под чатом не прокручивается — шапка с именем и строка ввода стоят на месте,
+  // прокручивается только переписка. Высота — от шапки сайта до нижнего меню (или до клавиатуры).
+  useLayoutEffect(() => {
+    const el = sectionRef.current;
+    if (!el || !window.matchMedia('(max-width: 767px)').matches) return;
+    const html = document.documentElement;
+    const prev = { h: html.style.overflow, b: document.body.style.overflow, o: html.style.overscrollBehavior };
+    html.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none';
+    const vv = window.visualViewport;
+    const fit = () => {
+      if (window.scrollY) window.scrollTo(0, 0);
+      el.style.transform = '';
+      const top = el.getBoundingClientRect().top;
+      // видимая часть экрана (на iPhone клавиатура сдвигает её вниз — vv.offsetTop)
+      const vTop = vv?.offsetTop ?? 0;
+      const vBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+      // клавиатура увела экран ниже шапки чата — переносим шапку в верх видимой части
+      const shift = Math.max(0, vTop - top);
+      if (shift) el.style.transform = `translateY(${shift}px)`;
+      const nav = document.querySelector('nav[aria-label="Навигация"]');
+      const navTop = nav ? nav.getBoundingClientRect().top : Infinity;
+      // нижнее меню учитываем, только если оно видно (под клавиатурой — нет)
+      const end = navTop < vBottom ? navTop : vBottom;
+      el.style.height = `${Math.max(200, Math.round(end - top - shift))}px`;
+    };
+    fit();
+    vv?.addEventListener('resize', fit);
+    vv?.addEventListener('scroll', fit);
+    window.addEventListener('resize', fit);
+    window.addEventListener('scroll', fit, { passive: true });
+    return () => {
+      vv?.removeEventListener('resize', fit);
+      vv?.removeEventListener('scroll', fit);
+      window.removeEventListener('resize', fit);
+      window.removeEventListener('scroll', fit);
+      el.style.transform = '';
+      html.style.overflow = prev.h;
+      document.body.style.overflow = prev.b;
+      html.style.overscrollBehavior = prev.o;
+      el.style.height = '';
+    };
+  }, []);
   // своё сообщение: нажал — появляется «Удалить» (первые 5 минут)
   const [picked, setPicked] = useState<string | null>(null);
   const [late, setLate] = useState(false);
@@ -196,7 +243,9 @@ function ChatView({
   }, [menu]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'end' });
+    // прокручиваем только переписку (scrollIntoView двигал бы всю страницу — шапка и строка ввода «прыгали»)
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
     if (messages.length) onSeen();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages.length]);
@@ -208,8 +257,8 @@ function ChatView({
   };
 
   return (
-    <section aria-label={`Чат: ${other}`} className="flex h-[calc(100dvh-172px-env(safe-area-inset-bottom))] flex-col bg-cream md:h-auto md:min-h-0 md:bg-white">
-      <header className="flex items-center gap-3 border-b border-line bg-white px-3 py-2 md:px-5 md:py-3">
+    <section ref={sectionRef} aria-label={`Чат: ${other}`} className="flex h-[calc(100dvh-172px-env(safe-area-inset-bottom))] flex-col overflow-hidden bg-cream md:h-auto md:min-h-0 md:bg-white">
+      <header className="flex shrink-0 items-center gap-3 border-b border-line bg-white px-3 py-2 md:px-5 md:py-3">
         {fromPropertyId ? (
           <Link href={routes.property(fromPropertyId)} aria-label="Назад к объявлению" className="flex h-11 shrink-0 items-center gap-1 rounded-full pr-3 text-sm font-semibold hover:bg-cream">
             <Icon name="back" />
@@ -268,7 +317,7 @@ function ChatView({
       </header>
 
       {property && (
-        <Link href={routes.property(property.id)} className="mx-3 mt-3 flex items-center gap-3 rounded-card border border-line bg-white p-2 pr-3 shadow-sm transition hover:border-teal md:mx-6">
+        <Link href={routes.property(property.id)} className="mx-3 mt-3 flex shrink-0 items-center gap-3 rounded-card border border-line bg-white p-2 pr-3 shadow-sm transition hover:border-teal md:mx-6">
           <PropertyPhoto src={property.images?.[0]} tone={property.photos[0]} variant={2} className="h-14 w-16 shrink-0 rounded-xl" />
           <span className="min-w-0 flex-1">
             <span className="block truncate font-display font-semibold">{property.title}</span>
@@ -282,7 +331,7 @@ function ChatView({
         </Link>
       )}
 
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 md:px-6" aria-live="polite">
+      <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 md:px-6" aria-live="polite">
         {messages.length === 0 && (
           <p className="mt-6 text-center text-sm text-muted">{side === 'guest' ? `Задайте вопрос хозяину — ${other} ответит здесь.` : 'Сообщений пока нет.'}</p>
         )}
@@ -334,7 +383,7 @@ function ChatView({
           e.preventDefault();
           submit();
         }}
-        className="flex items-center gap-2 border-t border-line bg-white px-3 py-3 md:px-5"
+        className="flex shrink-0 items-center gap-2 border-t border-line bg-white px-3 py-3 md:px-5"
       >
         <label className="flex-1">
           <span className="sr-only">Сообщение</span>
