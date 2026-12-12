@@ -8,6 +8,8 @@ import { Kapi } from '@/components/kapi/Kapi';
 import { PushCard } from '@/components/PushCard';
 import { DemandNotifyToggle } from '@/components/host/DemandNotifyToggle';
 import { useAuth } from '@/lib/auth';
+import { useChatUnread } from '@/lib/chats';
+import { plural } from '@solnce/api-client';
 import { useNotifications, type AppNotification, type NotificationKind } from '@/lib/notifications';
 import { AfterPause } from '@/components/AfterPause';
 
@@ -43,6 +45,7 @@ export default function NotificationsPage() {
   const router = useRouter();
   const { signedIn, loading, profile } = useAuth();
   const { items, ready, unread, markRead, markAllRead, remove } = useNotifications();
+  const chatUnread = useChatUnread();
   const isGuest = profile?.role === 'guest';
   useEffect(() => {
     if (!loading && !signedIn) router.replace('/login?next=/notifications');
@@ -71,7 +74,27 @@ export default function NotificationsPage() {
         <PushCard compact />
       </div>
 
-      {items.length === 0 ? (
+      {/* сообщения не дублируем по одному — одна строка, ведёт в чат; гаснет, когда всё прочитано */}
+      {chatUnread > 0 && (
+        <Link href="/messages" className="mt-5 flex items-center gap-3 rounded-card bg-white px-4 py-3.5 shadow-soft ring-1 ring-coral/30 transition hover:ring-coral/60">
+          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-coral-soft text-coral-text">
+            <Icon name="chat" size={19} />
+            <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-coral ring-2 ring-white" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold">
+              {chatUnread} {plural(chatUnread, ['непрочитанное сообщение', 'непрочитанных сообщения', 'непрочитанных сообщений'])}
+            </span>
+            <span className="block text-sm text-muted">Ответы хозяев и гостей — в чате</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-teal-text">
+            Открыть чат
+            <Icon name="chevron" size={16} />
+          </span>
+        </Link>
+      )}
+
+      {items.length === 0 && chatUnread > 0 ? null : items.length === 0 ? (
         <AfterPause ms={700}>
           <div className="mt-6 flex flex-col items-center rounded-card bg-white p-8 text-center shadow-soft">
             <Kapi pose="happy" height={130} className="h-[130px] w-auto" />

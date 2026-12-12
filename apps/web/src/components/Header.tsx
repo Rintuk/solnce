@@ -81,12 +81,12 @@ export function Header() {
           {signedIn && !isAdmin && <HeaderLink href="/messages" icon="chat" label="Сообщения" count={chatUnread} />}
           {signedIn && !isHost && !isAdmin && <RadarLink />}
           <RadarIndicator />
-          <Bell />
+          <Bell chat={chatUnread} />
           <Avatar className="ml-1" />
         </nav>
         <div className="ml-auto flex items-center gap-1 md:hidden">
           <RadarIndicator />
-          <Bell />
+          <Bell chat={chatUnread} />
           <Avatar className="" />
         </div>
       </div>
@@ -156,10 +156,11 @@ function RadarIndicator() {
   );
 }
 
-/** Колокольчик с числом непрочитанных уведомлений */
-function Bell() {
+/** Колокольчик: непрочитанные уведомления + непрочитанные сообщения чата (сами сообщения в списке — одной строкой) */
+function Bell({ chat = 0 }: { chat?: number }) {
   const { signedIn } = useAuth();
-  const { unread } = useNotifications();
+  const { unread: notes } = useNotifications();
+  const unread = notes + chat;
   const pathname = cleanPath(usePathname());
   if (!signedIn) return null;
   return (
