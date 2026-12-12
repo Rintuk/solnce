@@ -21,6 +21,7 @@
   --color-teal-text: #00796B;
   --color-teal-soft: #E3F5F2;
   --color-coral-soft: #FFEDE8;
+  --color-bubble: #FFDCD1;
   --color-sand-soft: #F6EFD9;
 
   --font-display: var(--font-lora), Georgia, serif;
@@ -216,6 +217,7 @@ html.dark {
   --color-teal-soft: #113A35;
   --color-coral-text: #FF9F86;
   --color-coral-soft: #3B231C;
+  --color-bubble: #4A2B22;
   --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 /* белый текст на цветных кнопках остаётся белым (переменная white теперь — цвет карточки) */
@@ -268,6 +270,7 @@ html.dark .stay-light {
   --color-teal-soft: #E3F5F2;
   --color-coral-text: #C2410C;
   --color-coral-soft: #FFEDE8;
+  --color-bubble: #FFDCD1;
   color: var(--color-ink);
 }
 html.dark .stay-light .btn-3d-light {
