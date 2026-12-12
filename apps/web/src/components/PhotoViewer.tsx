@@ -32,6 +32,7 @@ export function PhotoViewer({
   const box = useRef<HTMLDivElement>(null);
   const pts = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ dist: number; s: number; x: number; y: number; px: number; py: number; moved: boolean } | null>(null);
+  const content = useRef<HTMLDivElement>(null);
   const lastTap = useRef(0);
 
   const reset = () => setT({ s: 1, x: 0, y: 0 });
@@ -60,12 +61,19 @@ export function PhotoViewer({
     };
   }, [close, go]);
 
-  /** Не уводим фото за края: при масштабе s сдвиг не больше половины «лишнего» размера */
+  /**
+   * Границы сдвига — по самому фото, а не по экрану: увеличенное фото можно довести до любого угла,
+   * но не дальше его края (без чёрных полей). Если фото по стороне меньше экрана — по ней оно по центру.
+   */
   const clamp = (s: number, x: number, y: number) => {
     const r = box.current?.getBoundingClientRect();
     if (!r || s <= 1) return { s: Math.max(1, s), x: 0, y: 0 };
-    const mx = (r.width * (s - 1)) / 2;
-    const my = (r.height * (s - 1)) / 2;
+    const el = content.current?.firstElementChild as HTMLElement | null;
+    // offsetWidth — размер без масштаба
+    const w = el?.offsetWidth || r.width;
+    const h = el?.offsetHeight || r.height;
+    const mx = Math.max(0, (w * s - r.width) / 2);
+    const my = Math.max(0, (h * s - r.height) / 2);
     return { s, x: Math.min(mx, Math.max(-mx, x)), y: Math.min(my, Math.max(-my, y)) };
   };
 
@@ -102,8 +110,17 @@ export function PhotoViewer({
     const g = gesture.current;
     const p = [...pts.current.values()];
     if (p.length >= 2 && g.dist) {
+      // два пальца: точка фото под ними остаётся под пальцами — и растягивается, и двигается вслед
+      const r = box.current?.getBoundingClientRect();
+      if (!r) return;
       const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
-      zoomAt(g.s * (d / g.dist), (p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2, { s: g.s, x: g.x, y: g.y });
+      const ns = Math.min(MAX, Math.max(1, g.s * (d / g.dist)));
+      const k = ns / g.s;
+      const ox = g.px - (r.left + r.width / 2);
+      const oy = g.py - (r.top + r.height / 2);
+      const mx = (p[0].x + p[1].x) / 2 - g.px;
+      const my = (p[0].y + p[1].y) / 2 - g.py;
+      setT(clamp(ns, ox - (ox - g.x) * k + mx, oy - (oy - g.y) * k + my));
       return;
     }
     const dx = e.clientX - g.px;
@@ -177,6 +194,7 @@ export function PhotoViewer({
         style={{ cursor: t.s > 1 ? (dragging ? 'grabbing' : 'grab') : 'zoom-in' }}
       >
         <div
+          ref={content}
           className="absolute inset-0 flex items-center justify-center will-change-transform"
           style={{ transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})`, transition: dragging ? 'none' : 'transform 0.22s ease-out' }}
         >
