@@ -305,7 +305,15 @@ export function useChats() {
     [db],
   );
 
-  return { chats, ready, send, markSeen, deleteMessage, deleteChat };
+  /** Обновить переписку вручную (жест «потянуть вниз») */
+  const refresh = useCallback(async () => {
+    if (db) {
+      if (me) setChats(await loadDbChats(me));
+    } else setChats(read());
+    window.dispatchEvent(new Event(READ_EVENT));
+  }, [db, me]);
+
+  return { chats, ready, send, markSeen, deleteMessage, deleteChat, refresh };
 }
 
 /** Своё сообщение можно удалить в первые 5 минут */

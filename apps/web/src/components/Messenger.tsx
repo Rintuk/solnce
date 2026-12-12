@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatPrice, getHost, getLocalListing, getProperty } from '@solnce/api-client';
 import { Icon } from './Icon';
 import { PropertyPhoto } from './PropertyPhoto';
 import { Kapi } from './kapi/Kapi';
+import { PullIndicator, usePullRefresh } from './PullRefresh';
 import { routes } from '@/lib/routes';
 import { useAuth } from '@/lib/auth';
 import { useApp } from '@/lib/store';
@@ -37,7 +38,9 @@ const initials = (name: string) =>
 export function Messenger({ activeId, fromPropertyId = null }: { activeId: string | null; fromPropertyId?: string | null }) {
   const { profile, signedIn, loading } = useAuth();
   const { listings } = useApp();
-  const { chats, ready, send, markSeen, deleteMessage, deleteChat } = useChats();
+  const { chats, ready, send, markSeen, deleteMessage, deleteChat, refresh } = useChats();
+  // список диалогов: потянуть вниз — обновить
+  const asidePull = usePullRefresh(refresh, () => window.scrollY <= 0);
   const router = useRouter();
   const me = profile?.id;
 
@@ -81,7 +84,8 @@ export function Messenger({ activeId, fromPropertyId = null }: { activeId: strin
   return (
     <div className="mx-auto max-w-[1200px] px-0 md:px-8 md:py-6">
       <div className="grid grid-cols-[minmax(0,1fr)] overflow-hidden md:h-[calc(100vh-130px)] md:grid-cols-[340px_minmax(0,1fr)] md:rounded-card md:bg-white md:shadow-soft">
-        <aside className={`${activeId ? 'hidden md:block' : 'block'} border-line md:border-r`}>
+        <aside ref={asidePull.ref} className={`${activeId ? 'hidden md:block' : 'block'} border-line md:border-r`}>
+          <PullIndicator pull={asidePull.pull} loading={asidePull.loading} ready={asidePull.ready} />
           <h1 className="px-4 pb-2 pt-6 font-display text-3xl font-bold md:px-5 md:pt-5 md:text-2xl">Сообщения</h1>
           {mine.length === 0 ? (
             <div className="flex flex-col items-center px-6 py-10 text-center">
@@ -108,6 +112,7 @@ export function Messenger({ activeId, fromPropertyId = null }: { activeId: strin
             fromPropertyId={fromPropertyId}
             onSend={(text) => send({ propertyId: active.propertyId, guestId: active.guestId, guestName: activeSide === 'guest' ? profile?.full_name || 'Гость' : chats[activeId!]?.guestName || 'Гость' }, activeSide, text)}
             onSeen={() => markSeen(activeId!, activeSide)}
+            onRefresh={refresh}
             onDeleteMessage={(msgId) => deleteMessage(activeId!, msgId)}
             onDeleteChat={async () => {
               if (await deleteChat(activeId!)) router.push('/messages');
@@ -155,6 +160,7 @@ function ChatView({
   fromPropertyId,
   onSend,
   onSeen,
+  onRefresh,
   onDeleteMessage,
   onDeleteChat,
 }: {
@@ -164,6 +170,7 @@ function ChatView({
   fromPropertyId: string | null;
   onSend: (text: string) => void;
   onSeen: () => void;
+  onRefresh: () => Promise<void>;
   onDeleteMessage: (msgId: string) => Promise<boolean>;
   onDeleteChat: () => Promise<void>;
 }) {
@@ -174,6 +181,16 @@ function ChatView({
   const endRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  // переписка: в самом начале потянуть вниз — обновить
+  const pull = usePullRefresh(onRefresh, () => (listRef.current?.scrollTop ?? 0) <= 0);
+  const bindList = pull.ref;
+  const setList = useCallback(
+    (node: HTMLDivElement | null) => {
+      listRef.current = node;
+      bindList(node);
+    },
+    [bindList],
+  );
 
   // Телефон: страница под чатом не прокручивается — шапка с именем и строка ввода стоят на месте,
   // прокручивается только переписка. Высота — от шапки сайта до нижнего меню (или до клавиатуры).
@@ -331,7 +348,8 @@ function ChatView({
         </Link>
       )}
 
-      <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 md:px-6" aria-live="polite">
+      <div ref={setList} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 md:px-6" aria-live="polite">
+        <PullIndicator pull={pull.pull} loading={pull.loading} ready={pull.ready} />
         {messages.length === 0 && (
           <p className="mt-6 text-center text-sm text-muted">{side === 'guest' ? `Задайте вопрос хозяину — ${other} ответит здесь.` : 'Сообщений пока нет.'}</p>
         )}
