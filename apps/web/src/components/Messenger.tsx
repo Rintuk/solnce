@@ -317,16 +317,16 @@ function ChatView({
       </header>
 
       {property && (
-        <Link href={routes.property(property.id)} className="mx-3 mt-3 flex shrink-0 items-center gap-3 rounded-card border border-line bg-white p-2 pr-3 shadow-sm transition hover:border-teal md:mx-6">
-          <PropertyPhoto src={property.images?.[0]} tone={property.photos[0]} variant={2} className="h-14 w-16 shrink-0 rounded-xl" />
+        <Link href={routes.property(property.id)} className="mx-3 mt-2 flex shrink-0 items-center gap-2.5 rounded-2xl border border-line bg-white p-1.5 pr-3 shadow-sm transition hover:border-teal md:mx-6">
+          <PropertyPhoto src={property.images?.[0]} tone={property.photos[0]} variant={2} className="h-10 w-12 shrink-0 rounded-lg" />
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-display font-semibold">{property.title}</span>
-            <span className="block truncate text-xs text-muted">
+            <span className="block truncate text-sm font-semibold leading-tight">{property.title}</span>
+            <span className="block truncate text-xs leading-tight text-muted">
               {property.city} · {formatPrice(property.pricePerNight)} / ночь
             </span>
           </span>
-          <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-teal-text">
-            Объявление <Icon name="chevron" size={16} />
+          <span className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-teal-text">
+            Объявление <Icon name="chevron" size={14} />
           </span>
         </Link>
       )}
