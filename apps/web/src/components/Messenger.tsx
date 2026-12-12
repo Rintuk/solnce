@@ -182,7 +182,15 @@ function ChatView({
   const sectionRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   // переписка: в самом начале потянуть вниз — обновить
-  const pull = usePullRefresh(onRefresh, () => (listRef.current?.scrollTop ?? 0) <= 0);
+  const pull = usePullRefresh(
+    onRefresh,
+    () => (listRef.current?.scrollTop ?? 0) <= 0,
+    // и в конце переписки — тянуть вверх
+    () => {
+      const l = listRef.current;
+      return !!l && l.scrollHeight - l.scrollTop - l.clientHeight <= 2;
+    },
+  );
   const bindList = pull.ref;
   const setList = useCallback(
     (node: HTMLDivElement | null) => {
@@ -349,7 +357,7 @@ function ChatView({
       )}
 
       <div ref={setList} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 md:px-6" aria-live="polite">
-        <PullIndicator pull={pull.pull} loading={pull.loading} ready={pull.ready} />
+        <PullIndicator pull={pull.pull} loading={pull.loading} ready={pull.ready} side={pull.side} at="top" />
         {messages.length === 0 && (
           <p className="mt-6 text-center text-sm text-muted">{side === 'guest' ? `Задайте вопрос хозяину — ${other} ответит здесь.` : 'Сообщений пока нет.'}</p>
         )}
@@ -393,6 +401,7 @@ function ChatView({
           );
         })}
         {late && <p className="text-center text-xs text-muted">Не получилось удалить — прошло больше 5 минут.</p>}
+        <PullIndicator pull={pull.pull} loading={pull.loading} ready={pull.ready} side={pull.side} at="bottom" />
         <div ref={endRef} />
       </div>
 
