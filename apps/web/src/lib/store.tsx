@@ -279,7 +279,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (db && !id.startsWith('test-')) void updateBookingDb(id, status).then((err) => err && void reload());
         updateLocalBooking(id, status);
       },
-      setCurrency: (currency) => setState((s) => ({ ...s, currency: currency === 'USD' ? 'USD' : 'KGS' })),
+      setCurrency: (currency) => setState((s) => ({ ...s, currency: (['KGS', 'USD', 'KZT', 'RUB'] as const).includes(currency) ? currency : 'KGS' })),
       listings,
       ready: allReady,
       saveListing,

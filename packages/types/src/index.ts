@@ -333,7 +333,7 @@ export interface BookingRequest {
 }
 
 /** Валюта отображения цен. Цены хранятся в сомах, доллары — пересчёт */
-export type Currency = 'KGS' | 'USD';
+export type Currency = 'KGS' | 'USD' | 'KZT' | 'RUB';
 
 export interface UserProfile {
   id: string;

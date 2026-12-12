@@ -829,7 +829,7 @@ function PriceStep({ l, update }: StepProps) {
         <p className="mb-4 flex items-start gap-2 rounded-btn bg-sand-soft px-3 py-2.5 text-sm text-ink">
           <span aria-hidden="true" className="font-bold">с</span>
           <span>
-            Все цены вводите <b>в сомах</b>. Гостям, которые выбрали доллары, сайт сам пересчитает по курсу (~{Math.round(KGS_PER_USD)} сом за $1).
+            Все цены вводите <b>в сомах</b>. Гостям, которые выбрали доллары, тенге или рубли, сайт сам пересчитает по курсу Нацбанка.
           </span>
         </p>
         <Label htmlFor="price">Цена за ночь, в сомах</Label>

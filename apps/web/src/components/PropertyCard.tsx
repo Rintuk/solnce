@@ -76,19 +76,25 @@ function CardBody({ property, compact = false, linkQuery = '', noDistance = fals
           <div className={`absolute inset-x-3 bottom-3 flex flex-col gap-2 rounded-[18px] px-4 py-3 text-white ${GLASS}`}>
             <h3 className="truncate font-display text-[18px] font-semibold leading-snug [text-shadow:0_1px_2px_rgba(10,47,53,0.35)]">{property.title}</h3>
             <div className="flex items-center justify-between gap-2">
-              <p className="flex min-w-0 items-center gap-1 text-[13px] text-white/95" title={placeDistance(property)}>
-                {noDistance ? null : property.landmark && property.landmarkM != null ? (
-                  <Icon name="pin" size={15} className="shrink-0" />
-                ) : (
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="shrink-0">
-                    <path d="M2 10c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0M2 16c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0" />
-                  </svg>
-                )}
+              {/* справа налево: оценка всегда видна; расстояние, которое не помещается целиком, уходит на скрытую вторую строку */}
+              <p className="flex h-6 min-w-0 flex-1 flex-row-reverse flex-wrap items-center justify-end gap-x-1 overflow-hidden text-[13px] text-white/95" title={placeDistance(property)}>
                 <span className="sr-only">{placeDistance(property)}</span>
-                {!noDistance && <span className="truncate" aria-hidden="true">{shortDistance(property)}</span>}
-                <span className="shrink-0">{noDistance ? '' : '· '}</span>
-                <span className="shrink-0 text-[16px] font-semibold">{property.rating > 0 ? property.rating.toFixed(2).replace('.', ',') : 'новое'}</span>
-                <Icon name="star" size={17} filled className="shrink-0 text-[#F4BE4B]" />
+                <span className="flex h-6 shrink-0 items-center gap-1">
+                  <span className="text-[16px] font-semibold">{property.rating > 0 ? property.rating.toFixed(2).replace('.', ',') : 'новое'}</span>
+                  <Icon name="star" size={17} filled className="shrink-0 text-[#F4BE4B]" />
+                </span>
+                {!noDistance && (
+                  <span className="flex h-6 shrink-0 items-center gap-1 whitespace-nowrap" aria-hidden="true">
+                    {property.landmark && property.landmarkM != null ? (
+                      <Icon name="pin" size={15} className="shrink-0" />
+                    ) : (
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="shrink-0">
+                        <path d="M2 10c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0M2 16c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0" />
+                      </svg>
+                    )}
+                    {shortDistance(property)} ·
+                  </span>
+                )}
               </p>
               <span className="shrink-0 whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#FF8466_0%,#F2573A_100%)] px-3 py-1.5 text-[15px] font-bold shadow-[0_6px_14px_rgba(242,87,58,0.35)]">
                 {formatPrice(property.pricePerNight)} <span className="text-[12px] font-medium text-white/90">/ ночь</span>

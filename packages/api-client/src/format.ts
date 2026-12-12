@@ -2,14 +2,45 @@
 import type { Currency } from "@solnce/types";
 
 /**
- * Курс для пересчёта в доллары: сомов за 1 $ — официальный курс Нацбанка КР.
- * Здесь — запасное значение (НБКР на 12.12.2026); на сайте его заменяет свежий курс (apps/web/src/lib/fx.ts → /api/fx).
+ * Курсы — официальные, Нацбанка КР: сколько сомов за 1 единицу валюты.
+ * Здесь — запасные значения (НБКР на 12.12.2026); на сайте их заменяют свежие (apps/web/src/lib/fx.ts → /api/fx).
+ * EUR и CNY не выбираются для цен — только для таблички курсов.
  */
-export let KGS_PER_USD = 87.45;
+export type RateCode = "USD" | "EUR" | "CNY" | "KZT" | "RUB";
+export const KGS_PER: Record<RateCode, number> = { USD: 87.45, EUR: 94.7433, CNY: 13.0953, KZT: 0.1864, RUB: 1.0634 };
+/** Сомов за 1 $ (для старого кода и подсказок хозяину) */
+export let KGS_PER_USD = KGS_PER.USD;
 
-/** Обновить курс (сайт вызывает при загрузке свежего курса НБКР) */
+/** Допустимые границы курса — защита от мусора в ответе */
+const RATE_RANGE: Record<RateCode, [number, number]> = { USD: [20, 500], EUR: [20, 600], CNY: [2, 80], KZT: [0.02, 2], RUB: [0.2, 10] };
+export function rateOk(code: RateCode, v: unknown): v is number {
+  return typeof v === "number" && v > RATE_RANGE[code][0] && v < RATE_RANGE[code][1];
+}
+
+/** Обновить курсы (сайт вызывает при загрузке свежих курсов НБКР) */
+export function setRates(r: Partial<Record<RateCode, number>>): void {
+  for (const k of Object.keys(KGS_PER) as RateCode[]) if (rateOk(k, r[k])) KGS_PER[k] = r[k] as number;
+  KGS_PER_USD = KGS_PER.USD;
+}
 export function setKgsPerUsd(v: number): void {
-  if (v > 20 && v < 500) KGS_PER_USD = v;
+  setRates({ USD: v });
+}
+
+/** Валюты цен: символ после или перед числом */
+export const CURRENCY_INFO: Record<Currency, { name: string; short: string; symbol: string; pin: string }> = {
+  KGS: { name: "Кыргызский сом", short: "сом", symbol: "с", pin: "с" },
+  USD: { name: "Доллар США", short: "доллар", symbol: "$", pin: "$" },
+  KZT: { name: "Казахстанский тенге", short: "тенге", symbol: "₸", pin: "₸" },
+  RUB: { name: "Российский рубль", short: "рубль", symbol: "₽", pin: "₽" },
+};
+
+/** Сомы → выбранная валюта (округлено до целого) */
+export function convert(kgs: number, currency: Currency): number {
+  if (currency === "KGS") return Math.round(kgs);
+  const v = kgs / KGS_PER[currency];
+  // цена в чужой валюте примерная — круглые числа читаются легче
+  const step = currency === "KZT" ? 100 : currency === "RUB" ? 10 : 1;
+  return Math.round(v / step) * step;
 }
 
 /** Валюта отображения, выбранная пользователем в профиле (по умолчанию сом) */
@@ -27,28 +58,30 @@ function group(n: number): string {
   return Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 }
 
-/** Цена хранится в сомах. 26000 → «26 000 сом» или «$297» (неразрывные пробелы) */
+/** Цена хранится в сомах. 26000 → «26 000 сом», «$297», «139 500 ₸», «24 450 ₽» (неразрывные пробелы) */
 export function formatPrice(kgs: number, currency: Currency = displayCurrency): string {
-  if (currency === "USD") {
-    const usd = Math.round(kgs / KGS_PER_USD);
-    return (usd < 0 ? "−" : "") + "$" + group(usd);
-  }
-  const rounded = Math.round(kgs);
-  return (rounded < 0 ? "−" : "") + group(rounded) + " сом";
+  const v = convert(kgs, currency);
+  const sign = v < 0 ? "−" : "";
+  if (currency === "USD") return sign + "$" + group(v);
+  if (currency === "KGS") return sign + group(v) + " сом";
+  return sign + group(v) + "\u00a0" + CURRENCY_INFO[currency].symbol;
 }
 
-/** Ценник на карте: «15 000 с» или «$171» — как у конкурентов, коротко */
+/** Ценник на карте: «15 000 с», «$171», «80 500 ₸» — коротко, как у конкурентов */
 export function formatPricePin(kgs: number, currency: Currency = displayCurrency): string {
-  if (currency === "USD") return formatPrice(kgs, "USD");
-  const rounded = Math.round(kgs);
-  return (rounded < 0 ? "−" : "") + group(rounded) + "\u00a0с";
+  if (currency === "KGS") {
+    const rounded = Math.round(kgs);
+    return (rounded < 0 ? "−" : "") + group(rounded) + "\u00a0с";
+  }
+  return formatPrice(kgs, currency);
 }
 
-/** Коротко для тесных мест (календарь): «26к» / «4,5к» или «$297» */
+/** Коротко для тесных мест (календарь): «26к» / «4,5к», «$297», «140к₸» */
 export function formatPriceShort(kgs: number, currency: Currency = displayCurrency): string {
-  if (currency === "USD") return "$" + Math.round(kgs / KGS_PER_USD);
-  const k = kgs / 1000;
-  return (k >= 10 ? String(Math.round(k)) : k.toFixed(1).replace(".", ",").replace(",0", "")) + "к";
+  if (currency === "USD") return "$" + convert(kgs, "USD");
+  const k = convert(kgs, currency) / 1000;
+  const n = k >= 10 ? String(Math.round(k)) : k.toFixed(1).replace(".", ",").replace(",0", "");
+  return n + "к" + (currency === "KGS" ? "" : CURRENCY_INFO[currency].symbol);
 }
 
 /** Число с разделителями без валюты */

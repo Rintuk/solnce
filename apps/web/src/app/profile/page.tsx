@@ -4,8 +4,8 @@ import { startRadarPushTest } from '@/components/RadarPushTest';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import type { Currency } from '@solnce/types';
-import { KGS_PER_USD, formatNumber } from '@solnce/api-client';
+import { CURRENCY_INFO } from '@solnce/api-client';
+import { CurrencySheet, useCurrencySheet } from '@/components/CurrencySheet';
 import { Icon, type IconName } from '@/components/Icon';
 import { BRAND } from '@/lib/brand';
 import { THEME_OPTIONS, useTheme } from '@/lib/theme';
@@ -16,13 +16,9 @@ import { pointsWord, useBonus } from '@/lib/bonus';
 import { PasswordField, passwordReady } from '@/components/PasswordField';
 import { AvatarPicker, DeleteAccount, ProfileDetails, AudienceSection, SecuritySection } from '@/components/profile/ProfileSections';
 
-const CURRENCIES: { id: Currency; label: string }[] = [
-  { id: 'KGS', label: 'Сом' },
-  { id: 'USD', label: 'Доллар' },
-];
-
 export default function ProfilePage() {
-  const { favorites, currency, setCurrency } = useApp();
+  const { favorites, currency } = useApp();
+  const curSheet = useCurrencySheet();
   const { signedIn, profile, loading, signOut, configured } = useAuth();
   const router = useRouter();
   const { bonus } = useBonus();
@@ -138,25 +134,16 @@ export default function ProfilePage() {
 
       <GroupTitle>Настройки</GroupTitle>
       <ul className="divide-y divide-line overflow-hidden rounded-card bg-white shadow-soft">
-        <li className="flex min-h-16 flex-wrap items-center gap-3 px-4 py-3">
-          <Bubble icon="card" tone="sand" />
-          <span className="min-w-0 flex-1">
-            <span className="block font-medium">Валюта цен</span>
-            <span className="text-xs text-muted">Курс ~{formatNumber(KGS_PER_USD)} сом за $1</span>
-          </span>
-          <span role="group" aria-label="Валюта" className="flex rounded-full bg-[#EFE9DF] p-1 dark:bg-black/30">
-            {CURRENCIES.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                aria-pressed={currency === c.id}
-                onClick={() => setCurrency(c.id)}
-                className={`h-9 rounded-full px-3.5 text-sm font-semibold transition ${currency === c.id ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
-              >
-                {c.id === 'KGS' ? 'сом' : '$'}
-              </button>
-            ))}
-          </span>
+        <li>
+          <button type="button" onClick={curSheet.show} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left hover:bg-cream">
+            <Bubble icon="card" tone="sand" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">Валюта цен</span>
+              <span className="text-xs text-muted">{CURRENCY_INFO[currency].name} · курсы Нацбанка</span>
+            </span>
+            <span className="rounded-full bg-sand-soft px-3 py-1 text-sm font-bold">{CURRENCY_INFO[currency].symbol}</span>
+            <Icon name="chevron" size={18} />
+          </button>
         </li>
         <ThemeRow />
         <Row icon="globe" tone="teal" label="Язык" note="Русский" />
@@ -185,6 +172,7 @@ export default function ProfilePage() {
       )}
       {signedIn && <DeleteAccount />}
       {!configured && <p className="mt-3 text-center text-xs text-muted">Демо-режим: вход имитируется в этом браузере</p>}
+      {curSheet.open && <CurrencySheet onClose={curSheet.hide} />}
     </div>
   );
 }
