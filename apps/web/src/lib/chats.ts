@@ -72,7 +72,15 @@ async function loadDbChats(me: string): Promise<Record<string, Chat>> {
   if (!c) return {};
   const { data, error } = await c.from('messages').select('id, listing_id, guest_id, host_id, sender_id, body, created_at').order('created_at').limit(5000);
   if (error) console.warn('[db] messages:', error.message);
-  const rows = (data ?? []) as { id: string; listing_id: string; guest_id: string; host_id: string; sender_id: string; body: string; created_at: string }[];
+  const all = (data ?? []) as { id: string; listing_id: string; guest_id: string; host_id: string; sender_id: string; body: string; created_at: string }[];
+  // удалённые у себя диалоги (миграция 032): показываем только сообщения после удаления
+  const hid = await c.from('chat_hidden').select('listing_id, guest_id, hidden_at');
+  const hiddenAt: Record<string, string> = {};
+  for (const h of (hid.data ?? []) as { listing_id: string; guest_id: string; hidden_at: string }[]) hiddenAt[chatId(h.listing_id, h.guest_id)] = h.hidden_at;
+  const rows = all.filter((r) => {
+    const h = hiddenAt[chatId(r.listing_id, r.guest_id)];
+    return !h || new Date(r.created_at) > new Date(h);
+  });
   const names = await fetchNames(rows.map((r) => r.guest_id));
   const seen = readSeen();
   const out: Record<string, Chat> = {};
@@ -111,6 +119,7 @@ export function useChats() {
     const ch = c
       .channel(`messages-${me}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, load)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, load)
       .subscribe();
     return () => {
       alive = false;
@@ -180,8 +189,67 @@ export function useChats() {
     setChats(all);
   }, [db]);
 
-  return { chats, ready, send, markSeen };
+  /** Удалить своё сообщение — только в первые 5 минут; true — удалено */
+  const deleteMessage = useCallback(
+    async (id: string, msgId: string): Promise<boolean> => {
+      const drop = (all: Record<string, Chat>) => (all[id] ? { ...all, [id]: { ...all[id], messages: all[id].messages.filter((m) => m.id !== msgId) } } : all);
+      if (db) {
+        const c = sb();
+        if (!c || msgId.startsWith('tmp-')) return false;
+        setChats(drop);
+        const { data, error } = await c.from('messages').delete().eq('id', msgId).select('id');
+        if (error || !data?.length) {
+          // не успели (прошло 5 минут) или нет прав — вернём как было
+          if (me) void loadDbChats(me).then(setChats);
+          return false;
+        }
+        return true;
+      }
+      const all = read();
+      const m = all[id]?.messages.find((x) => x.id === msgId);
+      if (!m || !canDelete(m.at)) return false;
+      const next = drop(all);
+      write(next);
+      setChats(next);
+      return true;
+    },
+    [db, me],
+  );
+
+  /** Удалить диалог у себя: у собеседника переписка остаётся */
+  const deleteChat = useCallback(
+    async (id: string): Promise<boolean> => {
+      const p = parseChatId(id);
+      if (!p) return false;
+      if (db) {
+        const c = sb();
+        if (!c) return false;
+        const { error } = await c.from('chat_hidden').upsert({ listing_id: p.propertyId, guest_id: p.guestId, hidden_at: new Date().toISOString() });
+        if (error) {
+          console.warn('[db] удаление диалога:', error.message);
+          return false;
+        }
+        setChats((all) => {
+          const { [id]: _gone, ...rest } = all;
+          return rest;
+        });
+        void clearChatNotifications(id);
+        return true;
+      }
+      const { [id]: _gone, ...rest } = read();
+      write(rest);
+      setChats(rest);
+      return true;
+    },
+    [db],
+  );
+
+  return { chats, ready, send, markSeen, deleteMessage, deleteChat };
 }
+
+/** Своё сообщение можно удалить в первые 5 минут */
+export const DELETE_WINDOW_MS = 5 * 60 * 1000;
+export const canDelete = (at: string) => Date.now() - new Date(at).getTime() < DELETE_WINDOW_MS;
 
 /** Сколько непрочитанных сообщений для стороны */
 export function unreadFor(c: Chat, side: ChatMessage['from']): number {

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { formatPrice, getHost, getLocalListing, getProperty } from '@solnce/api-client';
 import { Icon } from './Icon';
 import { PropertyPhoto } from './PropertyPhoto';
@@ -10,7 +11,7 @@ import { routes } from '@/lib/routes';
 import { useAuth } from '@/lib/auth';
 import { useApp } from '@/lib/store';
 import { propertyOwner } from '@/lib/listings';
-import { parseChatId, timeLabel, unreadFor, useChats, type Chat } from '@/lib/chats';
+import { DELETE_WINDOW_MS, canDelete, parseChatId, timeLabel, unreadFor, useChats, type Chat } from '@/lib/chats';
 import { AfterPause } from '@/components/AfterPause';
 
 /** Имя хозяина объявления */
@@ -36,7 +37,8 @@ const initials = (name: string) =>
 export function Messenger({ activeId, fromPropertyId = null }: { activeId: string | null; fromPropertyId?: string | null }) {
   const { profile, signedIn, loading } = useAuth();
   const { listings } = useApp();
-  const { chats, ready, send, markSeen } = useChats();
+  const { chats, ready, send, markSeen, deleteMessage, deleteChat } = useChats();
+  const router = useRouter();
   const me = profile?.id;
 
   /** Сторона текущего пользователя в диалоге (или null — чужой диалог) */
@@ -106,6 +108,10 @@ export function Messenger({ activeId, fromPropertyId = null }: { activeId: strin
             fromPropertyId={fromPropertyId}
             onSend={(text) => send({ propertyId: active.propertyId, guestId: active.guestId, guestName: activeSide === 'guest' ? profile?.full_name || 'Гость' : chats[activeId!]?.guestName || 'Гость' }, activeSide, text)}
             onSeen={() => markSeen(activeId!, activeSide)}
+            onDeleteMessage={(msgId) => deleteMessage(activeId!, msgId)}
+            onDeleteChat={async () => {
+              if (await deleteChat(activeId!)) router.push('/messages');
+            }}
           />
         ) : activeId ? (
           <AfterPause>
@@ -149,6 +155,8 @@ function ChatView({
   fromPropertyId,
   onSend,
   onSeen,
+  onDeleteMessage,
+  onDeleteChat,
 }: {
   meta: { propertyId: string; guestId: string; guestName: string };
   chat?: Chat;
@@ -156,12 +164,36 @@ function ChatView({
   fromPropertyId: string | null;
   onSend: (text: string) => void;
   onSeen: () => void;
+  onDeleteMessage: (msgId: string) => Promise<boolean>;
+  onDeleteChat: () => Promise<void>;
 }) {
   const property = getProperty(meta.propertyId);
   const other = side === 'guest' ? hostNameOf(meta.propertyId) : meta.guestName;
   const messages = chat?.messages ?? [];
   const [draft, setDraft] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
+  // своё сообщение: нажал — появляется «Удалить» (первые 5 минут)
+  const [picked, setPicked] = useState<string | null>(null);
+  const [late, setLate] = useState(false);
+  const [menu, setMenu] = useState<'closed' | 'open' | 'confirm'>('closed');
+  const menuBox = useRef<HTMLDivElement>(null);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!picked) return;
+    const t = setInterval(() => tick((x) => x + 1), 15_000);
+    return () => clearInterval(t);
+  }, [picked]);
+  useEffect(() => {
+    if (menu === 'closed') return;
+    const out = (e: PointerEvent) => !menuBox.current?.contains(e.target as Node) && setMenu('closed');
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setMenu('closed');
+    document.addEventListener('pointerdown', out);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', out);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [menu]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
@@ -193,6 +225,46 @@ function ChatView({
           <p className="truncate font-semibold">{side === 'guest' ? `Чат с хозяином · ${other}` : `Гость · ${other}`}</p>
           <p className="truncate text-xs text-muted">{property?.title}</p>
         </div>
+        <div ref={menuBox} className="relative shrink-0">
+          <button
+            type="button"
+            aria-label="Действия с диалогом"
+            aria-expanded={menu !== 'closed'}
+            onClick={() => setMenu((m) => (m === 'closed' ? 'open' : 'closed'))}
+            className="flex h-10 w-10 items-center justify-center rounded-full text-muted hover:bg-cream"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="12" cy="5" r="2" />
+              <circle cx="12" cy="12" r="2" />
+              <circle cx="12" cy="19" r="2" />
+            </svg>
+          </button>
+          {menu !== 'closed' && (
+            <div role="menu" className="absolute right-0 top-11 z-20 w-64 rounded-card bg-white p-2 shadow-[0_12px_32px_rgba(10,47,53,0.18)] ring-1 ring-line">
+              {menu === 'open' ? (
+                <button type="button" role="menuitem" onClick={() => setMenu('confirm')} className="flex w-full items-center gap-2 rounded-btn px-3 py-2.5 text-left text-sm font-semibold text-coral-text hover:bg-coral-soft">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+                  </svg>
+                  Удалить диалог
+                </button>
+              ) : (
+                <div className="p-2">
+                  <p className="text-sm font-semibold">Удалить диалог у себя?</p>
+                  <p className="mt-1 text-xs leading-snug text-muted">У {side === 'guest' ? 'хозяина' : 'гостя'} переписка останется. Если {other} напишет снова, диалог появится с новыми сообщениями.</p>
+                  <div className="mt-3 flex gap-2">
+                    <button type="button" onClick={() => setMenu('closed')} className="h-9 flex-1 rounded-btn border border-line text-sm font-semibold hover:bg-cream">
+                      Отмена
+                    </button>
+                    <button type="button" onClick={() => void onDeleteChat()} className="h-9 flex-1 rounded-btn bg-coral text-sm font-semibold text-white">
+                      Удалить
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </header>
 
       {property && (
@@ -216,16 +288,40 @@ function ChatView({
         )}
         {messages.map((m) => {
           const own = m.from === side;
+          const deletable = own && canDelete(m.at) && !m.id.startsWith('tmp-');
+          const left = Math.max(1, Math.ceil((DELETE_WINDOW_MS - (Date.now() - new Date(m.at).getTime())) / 60_000));
           return (
-            <div key={m.id} className={`flex ${own ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${own ? 'rounded-br-md bg-coral text-white' : 'rounded-bl-md bg-white shadow-sm md:bg-cream'}`}>
+            <div key={m.id} className={`flex flex-col ${own ? 'items-end' : 'items-start'}`}>
+              <div
+                onClick={own ? () => (setLate(false), setPicked((p) => (p === m.id ? null : m.id))) : undefined}
+                className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${own ? 'cursor-pointer rounded-br-md bg-coral text-white' : 'rounded-bl-md bg-white shadow-sm md:bg-cream'} ${picked === m.id ? 'ring-2 ring-coral/40 ring-offset-2 ring-offset-cream' : ''}`}
+              >
                 {/* обычный текст: React экранирует его, HTML из сообщения не выполняется */}
                 <p className="whitespace-pre-line break-words">{m.text}</p>
                 <span className={`mt-1 block text-right text-[11px] ${own ? 'text-white/85' : 'text-muted'}`}>{timeLabel(m.at)}</span>
               </div>
+              {picked === m.id &&
+                (deletable ? (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setPicked(null);
+                      if (!(await onDeleteMessage(m.id))) setLate(true);
+                    }}
+                    className="mt-1.5 flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold text-coral-text shadow-sm ring-1 ring-line hover:bg-coral-soft"
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+                    </svg>
+                    Удалить у всех · ещё {left} мин
+                  </button>
+                ) : (
+                  <span className="mt-1.5 text-xs text-muted">Удалить можно только в первые 5 минут</span>
+                ))}
             </div>
           );
         })}
+        {late && <p className="text-center text-xs text-muted">Не получилось удалить — прошло больше 5 минут.</p>}
         <div ref={endRef} />
       </div>
 
