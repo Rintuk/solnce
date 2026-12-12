@@ -4,7 +4,7 @@ import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, u
 import type { Booking, BookingStatus, Currency, HostListing } from '@solnce/types';
 import { setDisplayCurrency, setLocalListings } from '@solnce/api-client';
 import { useAuth } from '@/lib/auth';
-import { dbOn, deleteListingDb, isShowcase, isTestBooking, fetchBookings, fetchFavorites, fetchListings, insertBooking, saveListingDb, sb, setFavoriteDb, updateBookingDb } from '@/lib/db';
+import { dbOn, deleteListingDb, isShowcase, isTestBooking, fetchBookings, fetchFavorites, fetchListings, insertBooking, saveListingDb, sb, setFavoriteDb, updateBookingDb, patchBookingCancelDb } from '@/lib/db';
 import { initFx } from '@/lib/fx';
 
 interface AppState {
@@ -26,6 +26,11 @@ interface AppStore extends AppState {
   updateBookingStatus: (id: string, status: Booking['status']) => void;
   /** Подтвердить или отменить тестовый запрос на панели хозяина */
   setRequestStatus: (id: string, status: BookingStatus) => void;
+  /**
+   * Отмена брони. Гость: withdraw — отозвать неподтверждённый запрос; ask — попросить отменить подтверждённую;
+   * takeBack — забрать просьбу. Хозяин: accept — подтвердить отмену; keep — оставить бронь. Возвращает текст ошибки.
+   */
+  cancelBooking: (id: string, action: CancelAction, reason?: string) => Promise<string | null>;
   setCurrency: (c: Currency) => void;
   /** Объявления хозяев, созданные/изменённые в этом браузере (до подключения Supabase) */
   listings: HostListing[];
@@ -34,6 +39,8 @@ interface AppStore extends AppState {
   saveListing: (l: HostListing) => void;
   removeListing: (id: string) => void;
 }
+
+export type CancelAction = 'withdraw' | 'ask' | 'takeBack' | 'accept' | 'keep';
 
 const KEY = 'solnce-state-v2';
 const LISTINGS_KEY = 'solnce-listings-v1';
@@ -284,6 +291,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
             void reload();
           });
         updateLocalBooking(id, status);
+        if (status === 'cancelled') setState((s) => ({ ...s, bookings: s.bookings.map((b) => (b.id === id && !b.cancelledBy ? { ...b, cancelledBy: b.cancelRequestedAt ? 'guest' : 'host' } : b)) }));
+      },
+      cancelBooking: async (id, action, reason) => {
+        const now = new Date().toISOString();
+        const before = state.bookings.find((b) => b.id === id);
+        const patch: Partial<Booking> =
+          action === 'withdraw'
+            ? { status: 'cancelled', cancelledBy: 'guest' }
+            : action === 'ask'
+              ? { cancelRequestedAt: now, cancelReason: reason?.trim().slice(0, 300) || undefined }
+              : action === 'accept'
+                ? { status: 'cancelled', cancelledBy: 'guest' }
+                : { cancelRequestedAt: undefined, cancelReason: undefined };
+        setState((s) => ({ ...s, bookings: s.bookings.map((b) => (b.id === id ? { ...b, ...patch } : b)) }));
+        if (!db || id.startsWith('test-')) return null;
+        const err = await patchBookingCancelDb(
+          id,
+          action === 'withdraw' || action === 'accept'
+            ? { status: 'cancelled' }
+            : action === 'ask'
+              ? { cancel_requested_at: now, cancel_reason: patch.cancelReason ?? null }
+              : { cancel_requested_at: null, cancel_reason: null },
+        );
+        if (err) {
+          // вернуть как было — база не приняла (например, миграции 035 ещё нет)
+          if (before) setState((s) => ({ ...s, bookings: s.bookings.map((b) => (b.id === id ? before : b)) }));
+          return /column|schema cache/i.test(err) ? 'Отмена брони скоро заработает — пока договоритесь с хозяином в чате' : err;
+        }
+        return null;
       },
       setCurrency: (currency) => setState((s) => ({ ...s, currency: (['KGS', 'USD', 'KZT', 'RUB'] as const).includes(currency) ? currency : 'KGS' })),
       listings,

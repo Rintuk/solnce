@@ -17,7 +17,7 @@ import { canWrite, useGuestRatings, useReviewTasks } from '@/lib/reviews';
 
 /** Панель хозяина: то, что нужно каждый день — запросы на бронь и календарь */
 export default function HostPage() {
-  const { bookings, updateBookingStatus, listings } = useApp();
+  const { bookings, updateBookingStatus, cancelBooking, listings } = useApp();
   const { profile } = useAuth();
   const { items, ownerId } = useOwnListings();
   const views = useViews();
@@ -43,6 +43,9 @@ export default function HostPage() {
       message: b.message,
       flexDays: b.flexDays,
       status: b.status,
+      cancelRequestedAt: b.cancelRequestedAt,
+      cancelReason: b.cancelReason,
+      cancelledBy: b.cancelledBy,
       guestRating: b.guestId ? ratings[b.guestId] : undefined,
       review: (() => {
         const t = tasks.find((x) => x.booking_id === b.id && x.side === 'host');
@@ -50,7 +53,12 @@ export default function HostPage() {
       })(),
     })),
   ];
-  const pending = allRequests.filter((r) => r.status === 'pending').length;
+  // требуют ответа: новые запросы и просьбы гостей об отмене
+  const pending = allRequests.filter((r) => r.status === 'pending' || (r.status === 'confirmed' && r.cancelRequestedAt)).length;
+  const cancelAction = (r: RequestView, action: 'accept' | 'keep') => {
+    if (!ownerId || propertyOwner(listings, r.propertyId) !== ownerId) return;
+    void cancelBooking(r.id, action).then((err) => err && window.alert(err));
+  };
   const setStatus = (r: RequestView, status: BookingStatus) => {
     // ещё раз проверяем, что объект — этого хозяина
     if (ownerId && propertyOwner(listings, r.propertyId) === ownerId) updateBookingStatus(r.id, status);
@@ -75,7 +83,14 @@ export default function HostPage() {
           <p className="mt-1 text-sm text-muted">Договоритесь с гостем в чате о датах и оплате, затем подтвердите бронь или отмените запрос.</p>
           <ul className="mt-4 space-y-4">
             {allRequests.map((r) => (
-              <RequestCard key={r.id} r={r} onConfirm={() => setStatus(r, 'confirmed')} onCancel={() => setStatus(r, 'cancelled')} />
+              <RequestCard
+                key={r.id}
+                r={r}
+                onConfirm={() => setStatus(r, 'confirmed')}
+                onCancel={() => setStatus(r, 'cancelled')}
+                onAcceptCancel={() => cancelAction(r, 'accept')}
+                onKeep={() => cancelAction(r, 'keep')}
+              />
             ))}
           </ul>
         </section>

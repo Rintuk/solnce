@@ -29,16 +29,34 @@ export interface RequestView {
   guestRating?: GuestRating;
   /** Отзыв о госте: можно написать (todo) или уже поставлена оценка */
   review?: { todo: boolean; myRating: number | null };
+  /** Гость просит отменить подтверждённую бронь */
+  cancelRequestedAt?: string;
+  cancelReason?: string;
+  cancelledBy?: 'guest' | 'host';
 }
 
 /** Карточка запроса: хозяин подтверждает бронь после договорённости или отменяет */
-export function RequestCard({ r, onConfirm, onCancel }: { r: RequestView; onConfirm: () => void; onCancel: () => void }) {
+export function RequestCard({
+  r,
+  onConfirm,
+  onCancel,
+  onAcceptCancel,
+  onKeep,
+}: {
+  r: RequestView;
+  onConfirm: () => void;
+  onCancel: () => void;
+  /** Подтвердить отмену по просьбе гостя */
+  onAcceptCancel?: () => void;
+  /** Оставить бронь в силе (отклонить просьбу) */
+  onKeep?: () => void;
+}) {
   const [asking, setAsking] = useState(false);
   const p = getProperty(r.propertyId);
   const chatHref = r.guestId ? routes.chat(chatId(r.propertyId, r.guestId)) : '/messages';
 
   return (
-    <li className={`rounded-btn border p-4 ${r.status === 'pending' ? 'border-teal/40 bg-teal-soft/40' : 'border-line'}`}>
+    <li className={`rounded-btn border p-4 ${r.status === 'confirmed' && r.cancelRequestedAt ? 'border-coral/40 bg-coral-soft/50' : r.status === 'pending' ? 'border-teal/40 bg-teal-soft/40' : 'border-line'}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-semibold">
@@ -99,7 +117,26 @@ export function RequestCard({ r, onConfirm, onCancel }: { r: RequestView; onConf
         </div>
       )}
 
-      {r.status === 'confirmed' && !asking && (
+      {r.status === 'confirmed' && r.cancelRequestedAt && !asking && (
+        <div className="mt-3 rounded-btn bg-white p-3 ring-1 ring-coral/30">
+          <p className="text-sm font-semibold text-coral-text">Гость просит отменить бронь</p>
+          {r.cancelReason ? <p className="mt-0.5 text-sm">«{r.cancelReason}»</p> : <p className="mt-0.5 text-xs text-muted">Причину не указал</p>}
+          <p className="mt-1 text-xs text-muted">Пока вы не ответили, даты заняты. Подтвердите — даты освободятся. Если гость уже платил, о возврате договоритесь в чате.</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+            <button type="button" onClick={onAcceptCancel} className="btn-3d-danger h-11 rounded-btn bg-coral-text px-4 text-sm font-semibold text-white">
+              Подтвердить отмену
+            </button>
+            <Link href={chatHref} className="btn-3d-light flex h-11 items-center justify-center gap-1.5 rounded-btn border border-line px-4 text-sm font-semibold hover:border-muted">
+              <Icon name="chat" size={16} /> Написать гостю
+            </Link>
+            <button type="button" onClick={onKeep} className="btn-3d-light h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-muted">
+              Оставить бронь
+            </button>
+          </div>
+        </div>
+      )}
+
+      {r.status === 'confirmed' && !r.cancelRequestedAt && !asking && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-sm font-semibold text-teal-text">✓ Бронь подтверждена</p>
@@ -111,7 +148,11 @@ export function RequestCard({ r, onConfirm, onCancel }: { r: RequestView; onConf
         </div>
       )}
 
-      {r.status === 'cancelled' && <p className="mt-3 text-sm font-semibold text-coral-text">Отменено</p>}
+      {r.status === 'cancelled' && (
+        <p className="mt-3 text-sm font-semibold text-coral-text">
+          {r.cancelledBy === 'guest' ? (r.cancelRequestedAt ? 'Отменено по просьбе гостя' : 'Гость отозвал запрос') : 'Отменено'}
+        </p>
+      )}
       {r.status === 'completed' && <p className="mt-3 text-sm font-semibold text-muted">Поездка завершена</p>}
 
       {r.review && (r.review.todo || r.review.myRating != null) && (

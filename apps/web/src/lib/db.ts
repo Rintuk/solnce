@@ -255,6 +255,9 @@ function rowToBooking(r: Row): Booking {
     flexDays: (r.flex_days as number) ?? undefined,
     guestId: str(r.guest_id),
     createdAt: str(r.created_at),
+    cancelRequestedAt: (r.cancel_requested_at as string) || undefined,
+    cancelReason: (r.cancel_reason as string) || undefined,
+    cancelledBy: (r.cancelled_by as Booking['cancelledBy']) || undefined,
   };
 }
 
@@ -293,6 +296,19 @@ export async function updateBookingDb(id: string, status: BookingStatus): Promis
   if (!c) return null;
   const { error } = await c.from('bookings').update({ status }).eq('id', id);
   return error?.message ?? null;
+}
+
+/** Отмена брони (миграция 035): что разрешено гостю и хозяину, проверяет база */
+export async function patchBookingCancelDb(
+  id: string,
+  patch: { status?: BookingStatus; cancel_requested_at?: string | null; cancel_reason?: string | null },
+): Promise<string | null> {
+  const c = sb();
+  if (!c) return null;
+  // .select: если права не пустили, база не ругается, а просто ничего не меняет — ловим это
+  const { data, error } = await c.from('bookings').update(patch).eq('id', id).select('id');
+  if (error) return error.message;
+  return data && data.length ? null : 'schema cache: нет прав на изменение брони';
 }
 
 /* ---------- Избранное ---------- */

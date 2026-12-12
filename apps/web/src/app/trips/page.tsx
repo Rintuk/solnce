@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { formatPrice, formatRange, getProperty, guestsLabel } from '@solnce/api-client';
-import type { BookingStatus } from '@solnce/types';
+import type { Booking, BookingStatus } from '@solnce/types';
 import { Icon } from '@/components/Icon';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
 import { Kapi } from '@/components/kapi/Kapi';
@@ -20,7 +21,7 @@ import { PromoCards } from '@/components/coupons/PromoCards';
 const STATUS: Record<BookingStatus, { label: string; cls: string }> = {
   pending: { label: 'Ждёт подтверждения хозяина', cls: 'bg-sand-soft text-ink' },
   confirmed: { label: '✓ Бронь подтверждена', cls: 'bg-teal-soft text-teal-text' },
-  cancelled: { label: 'Хозяин отменил запрос', cls: 'bg-coral-soft text-coral-text' },
+  cancelled: { label: 'Отменено', cls: 'bg-coral-soft text-coral-text' },
   completed: { label: 'Поездка завершена', cls: 'bg-cream text-muted' },
 };
 
@@ -69,7 +70,7 @@ export default function TripsPage() {
                     {formatRange(b.checkIn, b.checkOut)} · {guestsLabel(b.guests.adults, b.guests.children)}
                   </p>
                   <p className="text-sm text-muted">≈ {formatPrice(b.total)} · оплата хозяину</p>
-                  <p className={`mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS[b.status].cls}`}>{STATUS[b.status].label}</p>
+                  <p className={`mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS[b.status].cls}`}>{statusLabel(b)}</p>
                   {b.status === 'pending' && <p className="mt-1 text-xs text-muted">Договоритесь с хозяином в чате — он подтвердит бронь.</p>}
                   {b.status === 'confirmed' && (
                     <>
@@ -78,7 +79,8 @@ export default function TripsPage() {
                       <BookingPlace bookingId={b.id} />
                     </>
                   )}
-                  {b.status === 'cancelled' && (
+                  <TripCancel b={b} />
+                  {b.status === 'cancelled' && b.cancelledBy !== 'guest' && (
                     <p className="mt-1 text-xs text-muted">
                       Не договорились — посмотрите{' '}
                       <Link href="/" className="font-semibold text-teal-text underline underline-offset-2">
@@ -124,6 +126,94 @@ export default function TripsPage() {
           </div>
         ) : null;
       })()}
+    </div>
+  );
+}
+
+/** Подпись статуса с учётом того, кто отменил */
+function statusLabel(b: Booking): string {
+  if (b.status === 'confirmed' && b.cancelRequestedAt) return 'Ждём, когда хозяин подтвердит отмену';
+  if (b.status !== 'cancelled') return STATUS[b.status].label;
+  if (b.cancelledBy === 'guest') return b.cancelRequestedAt ? 'Отменено по вашей просьбе' : 'Вы отозвали запрос';
+  return 'Хозяин отменил бронь';
+}
+
+/**
+ * Отмена гостем. Запрос не подтверждён — отзывается сразу.
+ * Бронь подтверждена — только просьба: отменится, когда хозяин подтвердит (до этого даты за гостем).
+ */
+function TripCancel({ b }: { b: Booking }) {
+  const { cancelBooking } = useApp();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const today = new Date().toISOString().slice(0, 10);
+  const upcoming = b.checkOut > today;
+  const run = async (action: 'withdraw' | 'ask' | 'takeBack') => {
+    setBusy(true);
+    setErr(null);
+    const e = await cancelBooking(b.id, action, reason);
+    setBusy(false);
+    if (e) setErr(e);
+    else setOpen(false);
+  };
+  const error = err && <p role="alert" className="mt-2 text-xs font-semibold text-coral-text">{err}</p>;
+
+  if (b.status === 'confirmed' && b.cancelRequestedAt)
+    return (
+      <div className="mt-2 rounded-btn bg-sand-soft p-3 text-sm">
+        <p>Бронь отменится, когда хозяин подтвердит. До этого даты остаются за вами.</p>
+        {b.cancelReason && <p className="mt-1 text-xs text-muted">Ваша причина: «{b.cancelReason}»</p>}
+        <button type="button" disabled={busy} onClick={() => void run('takeBack')} className="mt-2 h-9 text-sm font-semibold text-teal-text underline underline-offset-2 disabled:opacity-50">
+          Передумал — оставить бронь
+        </button>
+        {error}
+      </div>
+    );
+
+  const canWithdraw = b.status === 'pending';
+  const canAsk = b.status === 'confirmed' && upcoming;
+  if (!canWithdraw && !canAsk) return null;
+
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mt-2 block h-9 text-sm font-semibold text-muted underline underline-offset-2 hover:text-coral-text">
+        {canWithdraw ? 'Отозвать запрос' : 'Отменить бронь'}
+      </button>
+    );
+
+  return (
+    <div role="alertdialog" aria-label={canWithdraw ? 'Отозвать запрос' : 'Отменить бронь'} className="mt-2 rounded-btn bg-coral-soft p-3">
+      <p className="text-sm font-semibold">{canWithdraw ? 'Отозвать запрос?' : 'Попросить хозяина отменить бронь?'}</p>
+      <p className="mt-0.5 text-xs text-ink/80">
+        {canWithdraw
+          ? 'Хозяин ещё не подтвердил — запрос отменится сразу, хозяин увидит это.'
+          : 'Бронь отменится, когда хозяин подтвердит. Если вы уже платили — о возврате договоритесь с хозяином в чате.'}
+      </p>
+      {canAsk && (
+        <textarea
+          value={reason}
+          onChange={(e) => setReason(e.target.value.slice(0, 300))}
+          rows={2}
+          placeholder="Причина (необязательно): например, изменились планы"
+          className="mt-2 w-full resize-none rounded-btn border border-line bg-white px-3 py-2 text-sm outline-none focus:border-teal"
+        />
+      )}
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void run(canWithdraw ? 'withdraw' : 'ask')}
+          className="btn-3d-danger h-10 rounded-btn bg-coral-text px-4 text-sm font-semibold text-white disabled:opacity-60"
+        >
+          {canWithdraw ? 'Да, отозвать' : 'Попросить отменить'}
+        </button>
+        <button type="button" onClick={() => (setOpen(false), setErr(null))} className="btn-3d-light h-10 rounded-btn border border-line bg-white px-4 text-sm font-semibold">
+          Назад
+        </button>
+      </div>
+      {error}
     </div>
   );
 }

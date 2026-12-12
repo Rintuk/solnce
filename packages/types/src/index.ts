@@ -272,6 +272,12 @@ export interface Booking {
   createdAt?: string;
   /** Бронь по персональному предложению хозяина (цена только для этого гостя) */
   offerId?: string;
+  /** Гость попросил отменить подтверждённую бронь (ISO) — ждёт решения хозяина */
+  cancelRequestedAt?: string;
+  /** Причина отмены от гостя */
+  cancelReason?: string;
+  /** Кто отменил: гость (отозвал запрос или хозяин принял его просьбу) или хозяин */
+  cancelledBy?: 'guest' | 'host';
 }
 
 export interface Trip extends Booking {
