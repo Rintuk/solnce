@@ -294,11 +294,14 @@ function ChatView({
             <div key={m.id} className={`flex flex-col ${own ? 'items-end' : 'items-start'}`}>
               <div
                 onClick={own ? () => (setLate(false), setPicked((p) => (p === m.id ? null : m.id))) : undefined}
-                className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${own ? 'cursor-pointer rounded-br-md bg-coral text-white' : 'rounded-bl-md bg-white shadow-sm md:bg-cream'} ${picked === m.id ? 'ring-2 ring-coral/40 ring-offset-2 ring-offset-cream' : ''}`}
+                className={`max-w-[80%] rounded-2xl px-3.5 py-1.5 ${own ? 'cursor-pointer rounded-br-md bg-coral text-white' : 'rounded-bl-md bg-white shadow-sm md:bg-cream'} ${picked === m.id ? 'ring-2 ring-coral/40 ring-offset-2 ring-offset-cream' : ''}`}
               >
                 {/* обычный текст: React экранирует его, HTML из сообщения не выполняется */}
-                <p className="whitespace-pre-line break-words">{m.text}</p>
-                <span className={`mt-1 block text-right text-[11px] ${own ? 'text-white/85' : 'text-muted'}`}>{timeLabel(m.at)}</span>
+                {/* время — в конце строки текста, как в мессенджерах: пузырь не растёт в высоту */}
+                <p className="whitespace-pre-line break-words leading-snug">
+                  {m.text}
+                  <span className={`float-right ml-2.5 mt-[5px] text-[11px] leading-none ${own ? 'text-white/85' : 'text-muted'}`}>{timeLabel(m.at)}</span>
+                </p>
               </div>
               {m.failed && <span className="mt-1 text-xs font-semibold text-coral-text">Не отправлено — проверьте интернет и напишите ещё раз</span>}
               {picked === m.id &&
