@@ -24,3 +24,7 @@ create policy "chat_hidden: own" on public.chat_hidden
   using (user_id = auth.uid())
   with check (user_id = auth.uid());
 grant select, insert, update, delete on public.chat_hidden to authenticated;
+
+-- анонимам удалять и видеть скрытые диалоги нельзя (стандартные права Supabase — отзываем)
+revoke delete on public.messages from anon;
+revoke all on public.chat_hidden from anon;
