@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { dbOn, fetchNames, sb } from './db';
 import { useAuth } from './auth';
+import { clearChatNotifications } from './notifications';
 
 /**
  * Переписка гостя с хозяином по объявлению. Один диалог = объявление + гость.
@@ -169,6 +170,7 @@ export function useChats() {
         /* игнорируем */
       }
       setChats((all) => (all[id] ? { ...all, [id]: { ...all[id], seen: { ...all[id].seen, [side]: now } } } : all));
+      void clearChatNotifications(id);
       return;
     }
     const all = read();

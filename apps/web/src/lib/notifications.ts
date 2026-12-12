@@ -84,3 +84,18 @@ export function useNotifications() {
   const unread = items.filter((x) => !x.read_at).length;
   return { items, ready, unread, markRead, markAllRead: () => markRead(items.filter((x) => !x.read_at).map((x) => x.id)), remove, reload: load };
 }
+
+/**
+ * Открыли чат — гасим его уведомления: в колокольчике (read_at) и в шторке телефона (пуш с тегом «message:<адрес>»).
+ * Колокольчик обновится сам: он слушает изменения таблицы.
+ */
+export async function clearChatNotifications(chatId: string): Promise<void> {
+  const url = `/messages?c=${chatId}`;
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    (await reg?.getNotifications({ tag: `message:${url}` }))?.forEach((n) => n.close());
+  } catch {
+    /* без пушей — нечего закрывать */
+  }
+  await sb()?.from('notifications').update({ read_at: new Date().toISOString() }).eq('kind', 'message').eq('url', url).is('read_at', null);
+}
