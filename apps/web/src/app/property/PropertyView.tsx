@@ -1,5 +1,6 @@
 'use client';
 
+import { useBusyDates } from '@/lib/busy';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AmenityId } from '@solnce/types';
@@ -119,6 +120,12 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
     return suggestDates(p.id, Math.max(6, minN));
   });
   const [calendarOpen, setCalendarOpen] = useState(false);
+  // занятые ночи из базы приходят после загрузки: если предложенные даты оказались заняты — подберём другие
+  const busyV = useBusyDates(p.id);
+  useEffect(() => {
+    if (busyV && range.checkIn && range.checkOut && !rangeIsFree(p.id, range.checkIn, range.checkOut)) setRange(suggestDates(p.id, Math.max(6, p.minNights ?? 1)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busyV]);
   const [guests, setGuests] = useState(() => ({ adults: Math.max(1, Math.min(search?.guests ?? 2, p.guestsMax)), children: 0, pets: 0 }));
   // Хозяин не бронирует: своё объявление он смотрит «глазами гостя», чужое — только для просмотра
   const isHost = useRole() !== 'guest'; // хозяин и администратор смотрят без брони

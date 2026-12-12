@@ -1,5 +1,6 @@
 'use client';
 
+import { useBusyDates } from '@/lib/busy';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -108,6 +109,8 @@ function BookingForm({
   const tooShort = !!q && q.nights < minNights;
   // даты и гости могли прийти из адреса — перепроверяем перед отправкой
   const pastDates = !!range.checkIn && range.checkIn < toISODate(startOfToday());
+  // занятые ночи из базы: пришли — проверка ниже пересчитается
+  useBusyDates(p.id);
   const busy = !!range.checkIn && !!range.checkOut && !rangeIsFree(p.id, range.checkIn, range.checkOut);
   const tooMany = guests.adults + guests.children > p.guestsMax;
   const invalid = tooShort || pastDates || busy || tooMany;

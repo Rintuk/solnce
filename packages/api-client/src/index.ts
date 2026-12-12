@@ -246,9 +246,18 @@ function seedOf(id: string): number {
 }
 
 /** Занятые даты на ближайшие 90 дней (детерминированно по объекту) */
+/* Занятые ночи из базы: закрытые хозяином + подтверждённые брони (миграция 034). Веб-приложение кладёт их сюда. */
+const busyById = new Map<string, string[]>();
+export function setBusyDates(propertyId: string, dates: string[]) {
+  busyById.set(propertyId, dates);
+}
+
 export function getBlockedDates(propertyId: string): Set<string> {
+  const busy = busyById.get(propertyId) ?? [];
   const local = getLocalListing(propertyId);
-  if (local) return new Set(local.blockedDates);
+  if (local) return new Set([...local.blockedDates, ...busy]);
+  // выдуманные занятые дни — только у демо-объектов; у настоящих объявлений их нет
+  if (!mock.properties.some((p) => p.id === propertyId)) return new Set(busy);
   const today = startOfToday();
   const seed = seedOf(propertyId);
   const blocked = new Set<string>();

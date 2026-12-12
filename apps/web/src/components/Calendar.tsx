@@ -15,6 +15,7 @@ import {
 } from '@solnce/api-client';
 import { Icon } from './Icon';
 import { useWeather, useWeatherToggle, weatherIcon, weatherLabel } from '@/lib/weather';
+import { useBusyDates } from '@/lib/busy';
 
 export interface Range {
   checkIn: string | null;
@@ -35,13 +36,29 @@ export function Calendar({
 }) {
   const today = startOfToday();
   const todayIso = toISODate(today);
-  const blocked = useMemo(() => getBlockedDates(property.id), [property.id]);
+  // занятые ночи из базы (брони и закрытые хозяином) приходят чуть позже — версия перерисует календарь
+  const busyV = useBusyDates(property.id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const blocked = useMemo(() => getBlockedDates(property.id), [property.id, busyV]);
   const initial = value.checkIn ? fromISODate(value.checkIn) : today;
   const [offset, setOffset] = useState(Math.max(0, (initial.getFullYear() - today.getFullYear()) * 12 + initial.getMonth() - today.getMonth()));
   const [hint, setHint] = useState<string | null>(null);
   // погода над датами — выключается переключателем, выбор запоминаем
   const [showWeather, setShowWeather] = useWeatherToggle();
   const weather = useWeather(property.location?.lat, property.location?.lng, showWeather);
+
+  // выбираем выезд: можно до первой занятой ночи включительно (утром её освобождают) и не короче минимума
+  const selectingOut = !!value.checkIn && !value.checkOut;
+  const firstBusy = useMemo(() => {
+    if (!value.checkIn || value.checkOut) return null;
+    return [...blocked].filter((d) => d > value.checkIn!).sort()[0] ?? null;
+  }, [blocked, value.checkIn, value.checkOut]);
+  const minOut = useMemo(() => {
+    if (!value.checkIn) return null;
+    const d = fromISODate(value.checkIn);
+    d.setDate(d.getDate() + Math.max(1, property.minNights ?? 1));
+    return toISODate(d);
+  }, [value.checkIn, property.minNights]);
 
   const pick = (iso: string) => {
     setHint(null);
@@ -74,7 +91,9 @@ export function Calendar({
         >
           <Icon name="back" />
         </button>
-        <span className="text-sm text-muted">Нажмите дату заезда, затем выезда</span>
+        <span aria-live="polite" className="text-center text-sm font-medium text-ink">
+          {!value.checkIn ? 'Выберите дату заезда' : !value.checkOut ? 'Теперь — дату выезда' : 'Нажмите дату, чтобы выбрать заново'}
+        </span>
         <button type="button" onClick={() => setOffset((o) => Math.min(10, o + 1))} aria-label="Следующий месяц" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-cream">
           <Icon name="chevron" />
         </button>
@@ -110,10 +129,16 @@ export function Calendar({
                   const iso = toISODate(cell);
                   const past = iso < todayIso;
                   const isBlocked = blocked.has(iso);
-                  // утром занятого дня можно выехать: ночь перед ним свободна
-                  const asCheckOut = !!value.checkIn && !value.checkOut && iso > value.checkIn && rangeIsFree(property.id, value.checkIn, iso);
-                  const disabled = past || (isBlocked && !asCheckOut);
-                  const edge = iso === value.checkIn || iso === value.checkOut;
+                  // выезд: после заезда, не раньше минимума и не дальше первой занятой ночи (утром её можно освободить)
+                  const after = selectingOut && iso > value.checkIn!;
+                  const asCheckOut = after && iso >= minOut! && (!firstBusy || iso <= firstBusy);
+                  // недоступно для выезда, но не занято — серым без зачёркивания
+                  const unreachable = after && !asCheckOut;
+                  const disabled = past || unreachable || (isBlocked && !asCheckOut);
+                  const outOnly = isBlocked && asCheckOut;
+                  const isIn = iso === value.checkIn;
+                  const isOut = iso === value.checkOut;
+                  const edge = isIn || isOut;
                   const inRange = value.checkIn && value.checkOut && iso > value.checkIn && iso < value.checkOut;
                   const w = showWeather && !disabled ? weather.get(iso) : undefined;
                   return (
@@ -123,15 +148,17 @@ export function Calendar({
                       disabled={disabled}
                       onClick={() => pick(iso)}
                       aria-pressed={!!edge}
-                      aria-label={`${cell.getDate()} ${MONTHS_GENITIVE[cell.getMonth()]}${isBlocked ? ', занято' : ''}${w ? `, ${w.kind === 'usual' ? 'обычно ' : ''}${weatherLabel(w.code)}, ${w.t}°` : ''}`}
+                      aria-label={`${cell.getDate()} ${MONTHS_GENITIVE[cell.getMonth()]}${isIn ? ', заезд' : isOut ? ', выезд' : ''}${outOnly ? ', занято, но утром можно выехать' : isBlocked ? ', занято' : ''}${w ? `, ${w.kind === 'usual' ? 'обычно ' : ''}${weatherLabel(w.code)}, ${w.t}°` : ''}`}
                       title={w ? `${w.kind === 'usual' ? 'Обычно в этот день' : 'Прогноз'}: ${weatherLabel(w.code)}, ${w.t > 0 ? '+' : ''}${w.t}°` : undefined}
-                      className={`flex ${showWeather ? 'h-14 gap-0.5' : 'h-12'} flex-col items-center justify-center rounded-xl text-sm transition ${
+                      className={`flex ${showWeather ? 'h-14 gap-0.5' : 'h-12 gap-0.5'} flex-col items-center justify-center rounded-xl text-sm transition ${
                         edge
-                          ? 'bg-teal font-bold text-white'
+                          ? `bg-teal font-bold text-white ${value.checkOut ? (isIn ? 'rounded-r-none' : 'rounded-l-none') : ''}`
                           : inRange
                             ? 'rounded-none bg-teal-soft text-ink'
-                            : disabled
-                              ? 'text-[#A9B6B8] line-through'
+                            : outOnly
+                              ? 'border border-dashed border-teal/60 bg-white text-muted hover:ring-2 hover:ring-teal'
+                              : disabled
+                              ? `text-[#A9B6B8] ${unreachable && !isBlocked ? '' : 'line-through'}`
                               : 'bg-white hover:ring-2 hover:ring-teal'
                       }`}
                     >
@@ -146,6 +173,8 @@ export function Calendar({
                         </span>
                       )}
                       <span className="leading-none">{cell.getDate()}</span>
+                      {edge && <span className="text-[9px] font-semibold uppercase leading-none tracking-wide text-white/90">{isIn ? 'заезд' : 'выезд'}</span>}
+                      {outOnly && !edge && <span className="text-[9px] font-semibold uppercase leading-none tracking-wide text-teal-text">выезд</span>}
                     </button>
                   );
                 })}
@@ -155,6 +184,11 @@ export function Calendar({
         })}
       </div>
 
+      {selectingOut && firstBusy && !hint && (
+        <p className="mt-3 text-sm text-muted">
+          Выезд — не позже {fromISODate(firstBusy).getDate()} {MONTHS_GENITIVE[fromISODate(firstBusy).getMonth()]}: дальше даты заняты.
+        </p>
+      )}
       {hint && (
         <p role="alert" className="mt-3 rounded-btn bg-coral-soft px-3 py-2 text-sm text-coral-text">
           {hint}

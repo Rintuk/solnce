@@ -276,7 +276,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       setRequestStatus: (id, status) => setState((s) => ({ ...s, requestStatus: { ...s.requestStatus, [id]: status } })),
       updateBookingStatus: (id, status) => {
-        if (db && !id.startsWith('test-')) void updateBookingDb(id, status).then((err) => err && void reload());
+        if (db && !id.startsWith('test-'))
+          void updateBookingDb(id, status).then((err) => {
+            if (!err) return;
+            // база не дала подтвердить пересекающуюся бронь — объясняем, а статус вернётся при перезагрузке
+            if (/подтверждённая бронь|Даты заняты/.test(err)) window.alert(err);
+            void reload();
+          });
         updateLocalBooking(id, status);
       },
       setCurrency: (currency) => setState((s) => ({ ...s, currency: (['KGS', 'USD', 'KZT', 'RUB'] as const).includes(currency) ? currency : 'KGS' })),
