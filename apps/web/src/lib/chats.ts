@@ -15,6 +15,8 @@ export interface ChatMessage {
   from: 'guest' | 'host';
   text: string;
   at: string;
+  /** Не ушло (нет связи или ошибка базы) — показываем «Не отправлено» */
+  failed?: boolean;
 }
 
 export interface Chat {
@@ -57,6 +59,50 @@ function write(v: Record<string, Chat>) {
   }
 }
 
+const READ_EVENT = 'solnce-chat-read';
+
+/**
+ * Сколько непрочитанных сообщений во всех диалогах — для значка у «Чата».
+ * Боевая версия: одна лёгкая функция в базе (миграция 033); демо — по переписке в этом браузере.
+ */
+export function useChatUnread(): number {
+  const db = dbOn();
+  const { profile } = useAuth();
+  const me = profile?.id ?? null;
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!me) {
+      setN(0);
+      return;
+    }
+    let alive = true;
+    const c = db ? sb() : null;
+    const count = () => {
+      if (c) {
+        void c.rpc('chat_unread_count').then(({ data, error }) => alive && !error && setN(typeof data === 'number' ? data : 0));
+        return;
+      }
+      const all = Object.values(read());
+      setN(all.reduce((sum, ch) => sum + unreadFor(ch, ch.guestId === me ? 'guest' : 'host'), 0));
+    };
+    count();
+    window.addEventListener(READ_EVENT, count);
+    const onStore = (e: StorageEvent) => e.key === KEY && count();
+    window.addEventListener('storage', onStore);
+    const ch = c
+      ?.channel(`unread-${me}-${Math.random().toString(36).slice(2)}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, count)
+      .subscribe();
+    return () => {
+      alive = false;
+      window.removeEventListener(READ_EVENT, count);
+      window.removeEventListener('storage', onStore);
+      if (c && ch) void c.removeChannel(ch);
+    };
+  }, [db, me]);
+  return n;
+}
+
 /* ---------- Боевая версия: сообщения в базе, «прочитано» — в этом браузере ---------- */
 const SEEN_KEY = 'solnce-chat-seen-v1';
 const readSeen = (): Record<string, string> => {
@@ -82,7 +128,13 @@ async function loadDbChats(me: string): Promise<Record<string, Chat>> {
     return !h || new Date(r.created_at) > new Date(h);
   });
   const names = await fetchNames(rows.map((r) => r.guest_id));
+  // «прочитано»: из базы (миграция 033), а если её нет — из этого браузера; берём более позднее
   const seen = readSeen();
+  const reads = await c.from('chat_reads').select('listing_id, guest_id, read_at');
+  for (const r of (reads.data ?? []) as { listing_id: string; guest_id: string; read_at: string }[]) {
+    const id = chatId(r.listing_id, r.guest_id);
+    if (!seen[id] || seen[id] < r.read_at) seen[id] = r.read_at;
+  }
   const out: Record<string, Chat> = {};
   for (const r of rows) {
     const id = chatId(r.listing_id, r.guest_id);
@@ -117,7 +169,7 @@ export function useChats() {
     const load = () => void loadDbChats(me).then((v) => alive && (setChats(v), setReady(true)));
     load();
     const ch = c
-      .channel(`messages-${me}`)
+      .channel(`messages-${me}-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, load)
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, load)
       .subscribe();
@@ -145,12 +197,18 @@ export function useChats() {
       const id = chatId(meta.propertyId, meta.guestId);
       const now = new Date().toISOString();
       // сразу показываем своё сообщение; база проверит, что пишет участник диалога
+      const tmp = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       setChats((all) => {
         const prev = all[id] ?? { id, ...meta, messages: [], updatedAt: now };
-        return { ...all, [id]: { ...prev, messages: [...prev.messages, { id: `tmp-${Date.now()}`, from, text: t, at: now }], updatedAt: now } };
+        return { ...all, [id]: { ...prev, messages: [...prev.messages, { id: tmp, from, text: t, at: now }], updatedAt: now } };
       });
-      void c?.from('messages').insert({ listing_id: meta.propertyId, guest_id: meta.guestId, body: t }).then(({ error }) => {
-        if (error) console.warn('[db] сообщение:', error.message);
+      void (c
+        ? c.from('messages').insert({ listing_id: meta.propertyId, guest_id: meta.guestId, body: t })
+        : Promise.resolve({ error: { message: 'нет связи с базой' } })
+      ).then(({ error }) => {
+        if (!error) return;
+        console.warn('[db] сообщение:', error.message);
+        setChats((all) => (all[id] ? { ...all, [id]: { ...all[id], messages: all[id].messages.map((m) => (m.id === tmp ? { ...m, failed: true } : m)) } } : all));
       });
       return;
     }
@@ -180,6 +238,8 @@ export function useChats() {
       }
       setChats((all) => (all[id] ? { ...all, [id]: { ...all[id], seen: { ...all[id].seen, [side]: now } } } : all));
       void clearChatNotifications(id);
+      const p = parseChatId(id);
+      if (p) void sb()?.from('chat_reads').upsert({ listing_id: p.propertyId, guest_id: p.guestId, read_at: now }).then(() => window.dispatchEvent(new Event(READ_EVENT)));
       return;
     }
     const all = read();
@@ -187,6 +247,7 @@ export function useChats() {
     all[id] = { ...all[id], seen: { ...all[id].seen, [side]: new Date().toISOString() } };
     write(all);
     setChats(all);
+    window.dispatchEvent(new Event(READ_EVENT));
   }, [db]);
 
   /** Удалить своё сообщение — только в первые 5 минут; true — удалено */

@@ -8,6 +8,7 @@ import { Icon, type IconName } from './Icon';
 import { BRAND } from '@/lib/brand';
 import { cleanPath } from '@/lib/routes';
 import { useNotifications } from '@/lib/notifications';
+import { useChatUnread } from '@/lib/chats';
 import { radarExpired, useRadars } from '@/lib/radars';
 import { plural } from '@solnce/api-client';
 
@@ -15,6 +16,7 @@ export function Header() {
   const pathname = cleanPath(usePathname());
   const role = useRole();
   const { signedIn } = useAuth();
+  const chatUnread = useChatUnread();
   if (pathname === '/login' || pathname === '/welcome') return null;
   const isHost = role === 'host';
   const isAdmin = role === 'admin';
@@ -76,7 +78,7 @@ export function Header() {
             </>
           ) : null}
           {/* не вошёл — в меню только «Войти»: избранное, поездки, чат и радар живут в аккаунте */}
-          {signedIn && !isAdmin && <HeaderLink href="/messages" icon="chat" label="Сообщения" />}
+          {signedIn && !isAdmin && <HeaderLink href="/messages" icon="chat" label="Сообщения" count={chatUnread} />}
           {signedIn && !isHost && !isAdmin && <RadarLink />}
           <RadarIndicator />
           <Bell />
@@ -203,15 +205,27 @@ function Avatar({ className }: { className: string }) {
   );
 }
 
-function HeaderLink({ href, icon, label }: { href: string; icon: IconName; label: string }) {
+/** Счётчик на значке: 1…99, дальше «99+» */
+function CountBadge({ n, className = '' }: { n: number; className?: string }) {
+  if (n <= 0) return null;
+  return (
+    <span aria-hidden="true" className={`absolute flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-coral px-1 text-[10.5px] font-bold leading-none text-[#fff] ring-2 ring-white ${className}`}>
+      {n > 99 ? '99+' : n}
+    </span>
+  );
+}
+
+function HeaderLink({ href, icon, label, count = 0 }: { href: string; icon: IconName; label: string; count?: number }) {
   const pathname = cleanPath(usePathname());
   const active = isActive(pathname, href);
   return (
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
-      className={`flex h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold transition hover:bg-white ${active ? 'text-coral-text' : 'text-ink'}`}
+      aria-label={count ? `${label}: ${count} непрочитанных` : undefined}
+      className={`relative flex h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold transition hover:bg-white ${active ? 'text-coral-text' : 'text-ink'}`}
     >
+      <CountBadge n={count} className="left-6 top-1" />
       <Icon name={icon} size={20} />
       <span className="hidden xl:inline">{label}</span>
     </Link>
@@ -342,6 +356,7 @@ export function BottomNav() {
   const role = useRole();
   const { signedIn, loading } = useAuth();
   const tabs = role === 'host' ? HOST_TABS : role === 'admin' ? ADMIN_TABS : signedIn || loading ? GUEST_TABS : GUEST_OUT_TABS;
+  const chatUnread = useChatUnread();
   // на экранах со своей нижней панелью (бронь, объект, редактор объявления) меню не показываем
   if (pathname === '/login' || pathname === '/welcome' || pathname === '/business' || pathname.startsWith('/business/') || pathname.startsWith('/booking') || pathname === '/c' || pathname === '/promo' || pathname.startsWith('/property') || pathname.startsWith('/host/objects/edit')) return null;
   return (
@@ -353,15 +368,22 @@ export function BottomNav() {
         {tabs.map((t) => {
           const active = isActive(pathname, t.href);
           return (
-            <Link key={t.href} href={t.href} aria-current={active ? 'page' : undefined} className="flex min-w-0 flex-col items-center gap-0.5">
+            <Link
+              key={t.href}
+              href={t.href}
+              aria-current={active ? 'page' : undefined}
+              aria-label={t.href === '/messages' && chatUnread ? `${t.label}: ${chatUnread} непрочитанных` : undefined}
+              className="flex min-w-0 flex-col items-center gap-0.5"
+            >
               <span
-                className={`flex h-[38px] w-[38px] items-center justify-center rounded-full bg-white transition ${
+                className={`relative flex h-[38px] w-[38px] items-center justify-center rounded-full bg-white transition ${
                   active
                     ? 'shadow-[0_0_0_2px_rgba(0,168,150,0.22),0_6px_16px_rgba(0,168,150,0.4)]'
                     : 'shadow-[0_3px_10px_rgba(10,47,53,0.10)]'
                 }`}
               >
                 <ToneIcon name={t.icon} />
+                {t.href === '/messages' && <CountBadge n={chatUnread} className="-right-1.5 -top-1" />}
               </span>
               <span className={`max-w-full truncate text-[11px] leading-tight ${active ? 'font-bold text-teal-text' : 'font-medium text-ink'}`}>{t.label}</span>
               <span className={`h-1 w-1 rounded-full bg-coral ${active ? '' : 'invisible'}`} aria-hidden="true" />

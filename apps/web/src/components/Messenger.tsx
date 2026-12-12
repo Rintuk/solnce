@@ -288,7 +288,7 @@ function ChatView({
         )}
         {messages.map((m) => {
           const own = m.from === side;
-          const deletable = own && canDelete(m.at) && !m.id.startsWith('tmp-');
+          const deletable = own && canDelete(m.at) && !m.id.startsWith('tmp-') && !m.failed;
           const left = Math.max(1, Math.ceil((DELETE_WINDOW_MS - (Date.now() - new Date(m.at).getTime())) / 60_000));
           return (
             <div key={m.id} className={`flex flex-col ${own ? 'items-end' : 'items-start'}`}>
@@ -300,6 +300,7 @@ function ChatView({
                 <p className="whitespace-pre-line break-words">{m.text}</p>
                 <span className={`mt-1 block text-right text-[11px] ${own ? 'text-white/85' : 'text-muted'}`}>{timeLabel(m.at)}</span>
               </div>
+              {m.failed && <span className="mt-1 text-xs font-semibold text-coral-text">Не отправлено — проверьте интернет и напишите ещё раз</span>}
               {picked === m.id &&
                 (deletable ? (
                   <button

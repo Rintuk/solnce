@@ -46,7 +46,8 @@ export function useNotifications() {
       setReady(true);
       return;
     }
-    const { data } = await c.from('notifications').select('id, kind, title, body, url, read_at, created_at').order('created_at', { ascending: false }).limit(100);
+    // сообщения чата сюда не попадают: у «Чата» свой счётчик, а пуш на телефон приходит как раньше
+    const { data } = await c.from('notifications').select('id, kind, title, body, url, read_at, created_at').neq('kind', 'message').order('created_at', { ascending: false }).limit(100);
     setItems((data ?? []) as AppNotification[]);
     setReady(true);
   }, [uid]);
