@@ -1,6 +1,7 @@
 'use client';
 
 import { useBusyDates } from '@/lib/busy';
+import { PhotoViewer } from '@/components/PhotoViewer';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AmenityId } from '@solnce/types';
@@ -110,7 +111,8 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
   const host = getHost(p.hostId)!;
   const [photo, setPhoto] = useState(0);
   const swipe = useRef<number | null>(null);
-  const [tourOpen, setTourOpen] = useState(false);
+  // фото на весь экран: номер открытого фото или null
+  const [viewer, setViewer] = useState<number | null>(null);
   // даты из поиска, если они свободны, в будущем и не короче минимума; иначе — ближайшие свободные
   const [range, setRange] = useState<Range>(() => {
     const ci = search?.checkIn;
@@ -206,13 +208,19 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
             if (Math.abs(dx) > 40) setPhoto((i) => (i + (dx < 0 ? 1 : -1) + count) % count);
           }}
         >
-          <PropertyPhoto src={p.images?.[photo]} tone={p.photos[photo]} variant={photo + p.title.length} label={`${p.title}, фото ${photo + 1}`} className="aspect-[4/3] rounded-card md:aspect-auto md:h-full md:min-h-[420px]" />
+          {/* нажатие на фото — открыть на весь экран (свайп листает, нажатием не считается) */}
+          <button type="button" onClick={() => setViewer(photo)} aria-label={`Открыть фото ${photo + 1} на весь экран`} className="block w-full cursor-zoom-in">
+            <PropertyPhoto src={p.images?.[photo]} tone={p.photos[photo]} variant={photo + p.title.length} label={`${p.title}, фото ${photo + 1}`} className="aspect-[4/3] rounded-card md:aspect-auto md:h-full md:min-h-[420px]" />
+          </button>
           <button
             type="button"
-            onClick={() => setTourOpen(true)}
-            className="absolute bottom-4 left-4 flex h-11 items-center gap-2 rounded-full bg-white/95 px-4 text-sm font-semibold shadow-md"
+            onClick={() => setViewer(photo)}
+            className="absolute bottom-4 left-4 flex h-10 items-center gap-2 rounded-full bg-white/95 px-4 text-sm font-semibold shadow-md"
           >
-            <Icon name="play" size={16} filled /> 360° тур и видеообзор
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+            </svg>
+            Все фото
           </button>
           <span className="absolute bottom-4 right-4 rounded-full bg-ink/75 px-3 py-1 text-xs font-semibold text-white">
             {photo + 1} / {count}
@@ -228,7 +236,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
           </div>
         </div>
         {p.photos.slice(1, 3).map((t, i) => (
-          <button key={i} type="button" onClick={() => setPhoto(i + 1)} aria-label={`Фото ${i + 2}`} className="hidden overflow-hidden rounded-card md:block">
+          <button key={i} type="button" onClick={() => setViewer(i + 1)} aria-label={`Фото ${i + 2} на весь экран`} className="hidden cursor-zoom-in overflow-hidden rounded-card md:block">
             <PropertyPhoto src={p.images?.[i + 1]} tone={t} variant={i + 1 + p.title.length} className="h-full min-h-[200px] w-full transition hover:scale-[1.02]" />
           </button>
         ))}
@@ -536,18 +544,17 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
       </div>
       )}
 
-      {tourOpen && (
-        <div role="dialog" aria-modal="true" aria-label="360° тур" className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-4" onClick={() => setTourOpen(false)}>
-          <div className="w-full max-w-2xl overflow-hidden rounded-card bg-white" onClick={(e) => e.stopPropagation()}>
-            <PropertyPhoto src={p.images?.[0]} tone={p.photos[0]} variant={9} className="aspect-video" />
-            <div className="flex items-center justify-between gap-4 p-5">
-              <p className="text-sm text-muted">Панорамный тур появится, когда хозяин загрузит 360°-снимки.</p>
-              <button type="button" onClick={() => setTourOpen(false)} className="btn-3d-ink h-11 shrink-0 rounded-btn bg-ink px-5 text-sm font-semibold text-white">
-                Закрыть
-              </button>
-            </div>
-          </div>
-        </div>
+      {viewer != null && (
+        <PhotoViewer
+          images={p.images ?? []}
+          tones={p.photos}
+          title={p.title}
+          start={viewer}
+          onClose={(last) => {
+            setPhoto(last);
+            setViewer(null);
+          }}
+        />
       )}
     </div>
   );
