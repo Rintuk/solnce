@@ -9,7 +9,7 @@ import type { Booking, BookingStatus, HostListing } from '@solnce/types';
 import { getSupabaseBrowser } from './supabase/client';
 import { SUPABASE_URL } from './supabase/config';
 import { newDraft, normalize } from './listings';
-import { baseProperties, getLocalListing } from '@solnce/api-client';
+import { baseProperties, getLocalListing, settlements } from '@solnce/api-client';
 
 export const sb = () => getSupabaseBrowser();
 export const dbOn = () => !!getSupabaseBrowser();
@@ -36,6 +36,18 @@ export function isShowcase(id: string): boolean {
 }
 
 /** Строка таблицы listings (или витрины listings_public) → объявление */
+/**
+ * Где показать объявление. Точка хозяина — как есть; без неё — центр посёлка из нашего справочника
+ * (а не то, что когда-то записалось в базу: так исправленный справочник сразу чинит все такие объявления).
+ */
+function placeOf(r: Row, fallback: { lat: number; lng: number }) {
+  const saved = { lat: num(r.lat, fallback.lat), lng: num(r.lng, fallback.lng) };
+  if (r.pinned === true) return saved;
+  const name = str(r.settlement).trim().toLowerCase();
+  const s = settlements.find((x) => x.name.toLowerCase() === name);
+  return s ? { lat: s.lat, lng: s.lng } : saved;
+}
+
 export function rowToListing(r: Row): HostListing {
   const base = newDraft(str(r.owner_id), str(r.host_name));
   const l: HostListing = {
@@ -57,7 +69,7 @@ export function rowToListing(r: Row): HostListing {
     region: (r.region as string) ?? undefined,
     resort: (r.resort as string) ?? undefined,
     area: (r.area as HostListing['area']) ?? undefined,
-    location: { lat: num(r.lat, base.location.lat), lng: num(r.lng, base.location.lng) },
+    location: placeOf(r, base.location),
     beachDistanceM: num(r.beach_distance_m, 500),
     sceneLabel: (r.scene_label as string) || undefined,
     landmark: (r.landmark as string) || undefined,
