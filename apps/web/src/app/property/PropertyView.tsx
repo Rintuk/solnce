@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AmenityId } from '@solnce/types';
 import {
   APPROX_RADIUS_M,
@@ -108,6 +108,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
   const { bookings } = useApp();
   const host = getHost(p.hostId)!;
   const [photo, setPhoto] = useState(0);
+  const swipe = useRef<number | null>(null);
   const [tourOpen, setTourOpen] = useState(false);
   // даты из поиска, если они свободны, в будущем и не короче минимума; иначе — ближайшие свободные
   const [range, setRange] = useState<Range>(() => {
@@ -147,6 +148,8 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
     [p, range, guests],
   );
 
+  // сколько фото: загруженные хозяином, иначе цветные заглушки
+  const count = Math.max(1, p.images?.length || p.photos.length);
   const minNights = p.minNights ?? 1;
   const tooShort = !!q && q.nights < minNights;
   const bookHref =
@@ -185,7 +188,17 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
 
       {/* Галерея */}
       <section aria-label="Фотографии" className="grid gap-2 md:grid-cols-[2fr_1fr] md:grid-rows-2">
-        <div className="relative md:row-span-2">
+        <div
+          className="relative touch-pan-y select-none md:row-span-2"
+          onTouchStart={(e) => (swipe.current = e.touches[0].clientX)}
+          onTouchEnd={(e) => {
+            const start = swipe.current;
+            swipe.current = null;
+            if (start == null || count < 2) return;
+            const dx = e.changedTouches[0].clientX - start;
+            if (Math.abs(dx) > 40) setPhoto((i) => (i + (dx < 0 ? 1 : -1) + count) % count);
+          }}
+        >
           <PropertyPhoto src={p.images?.[photo]} tone={p.photos[photo]} variant={photo + p.title.length} label={`${p.title}, фото ${photo + 1}`} className="aspect-[4/3] rounded-card md:aspect-auto md:h-full md:min-h-[420px]" />
           <button
             type="button"
@@ -195,13 +208,14 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
             <Icon name="play" size={16} filled /> 360° тур и видеообзор
           </button>
           <span className="absolute bottom-4 right-4 rounded-full bg-ink/75 px-3 py-1 text-xs font-semibold text-white">
-            {photo + 1} / {p.photos.length}
+            {photo + 1} / {count}
           </span>
-          <div className="absolute inset-y-0 left-0 right-0 flex items-center justify-between px-2 md:hidden">
-            <button type="button" aria-label="Предыдущее фото" onClick={() => setPhoto((i) => (i - 1 + p.photos.length) % p.photos.length)} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/85">
+          {/* слой со стрелками не ловит касания — иначе закрывает кнопку тура и свайп */}
+          <div className={`pointer-events-none absolute inset-y-0 left-0 right-0 items-center justify-between px-2 md:hidden ${count > 1 ? 'flex' : 'hidden'}`}>
+            <button type="button" aria-label="Предыдущее фото" onClick={() => setPhoto((i) => (i - 1 + count) % count)} className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-white/85">
               <Icon name="back" size={18} />
             </button>
-            <button type="button" aria-label="Следующее фото" onClick={() => setPhoto((i) => (i + 1) % p.photos.length)} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/85">
+            <button type="button" aria-label="Следующее фото" onClick={() => setPhoto((i) => (i + 1) % count)} className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-white/85">
               <Icon name="chevron" size={18} />
             </button>
           </div>

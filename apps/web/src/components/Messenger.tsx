@@ -78,7 +78,7 @@ export function Messenger({ activeId, fromPropertyId = null }: { activeId: strin
 
   return (
     <div className="mx-auto max-w-[1200px] px-0 md:px-8 md:py-6">
-      <div className="grid overflow-hidden md:h-[calc(100vh-130px)] md:grid-cols-[340px_minmax(0,1fr)] md:rounded-card md:bg-white md:shadow-soft">
+      <div className="grid grid-cols-[minmax(0,1fr)] overflow-hidden md:h-[calc(100vh-130px)] md:grid-cols-[340px_minmax(0,1fr)] md:rounded-card md:bg-white md:shadow-soft">
         <aside className={`${activeId ? 'hidden md:block' : 'block'} border-line md:border-r`}>
           <h1 className="px-4 pb-2 pt-6 font-display text-3xl font-bold md:px-5 md:pt-5 md:text-2xl">Сообщения</h1>
           {mine.length === 0 ? (
@@ -176,7 +176,7 @@ function ChatView({
   };
 
   return (
-    <section aria-label={`Чат: ${other}`} className="flex h-[calc(100vh-130px)] flex-col bg-cream md:h-auto md:min-h-0 md:bg-white">
+    <section aria-label={`Чат: ${other}`} className="flex h-[calc(100dvh-172px-env(safe-area-inset-bottom))] flex-col bg-cream md:h-auto md:min-h-0 md:bg-white">
       <header className="flex items-center gap-3 border-b border-line bg-white px-3 py-2 md:px-5 md:py-3">
         {fromPropertyId ? (
           <Link href={routes.property(fromPropertyId)} aria-label="Назад к объявлению" className="flex h-11 shrink-0 items-center gap-1 rounded-full pr-3 text-sm font-semibold hover:bg-cream">
