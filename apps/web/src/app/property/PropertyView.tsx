@@ -212,16 +212,6 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
           <button type="button" onClick={() => setViewer(photo)} aria-label={`Открыть фото ${photo + 1} на весь экран`} className="block w-full cursor-zoom-in">
             <PropertyPhoto src={p.images?.[photo]} tone={p.photos[photo]} variant={photo + p.title.length} label={`${p.title}, фото ${photo + 1}`} className="aspect-[4/3] rounded-card md:aspect-auto md:h-full md:min-h-[420px]" />
           </button>
-          <button
-            type="button"
-            onClick={() => setViewer(photo)}
-            className="absolute bottom-4 left-4 flex h-10 items-center gap-2 rounded-full bg-white/95 px-4 text-sm font-semibold shadow-md"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-            </svg>
-            Все фото
-          </button>
           <span className="absolute bottom-4 right-4 rounded-full bg-ink/75 px-3 py-1 text-xs font-semibold text-white">
             {photo + 1} / {count}
           </span>
