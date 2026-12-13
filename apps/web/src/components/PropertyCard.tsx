@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Property } from '@solnce/types';
 import { formatMeters, formatPrice, getHost, placeDistance } from '@solnce/api-client';
-import { PropertyPhoto } from './PropertyPhoto';
+import { CardPhotos } from './CardPhotos';
 import { FavoriteButton } from './FavoriteButton';
 import { Icon } from './Icon';
 import { routes } from '@/lib/routes';
@@ -58,13 +58,36 @@ function CardBody({ property, compact = false, linkQuery = '', noDistance = fals
     <article className="group relative overflow-hidden rounded-[24px] shadow-soft transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(10,47,53,0.16)]">
       <Link href={routes.property(property.id, linkQuery)} className="block focus-visible:outline-2 focus-visible:outline-teal">
         <div className={`relative ${compact ? 'aspect-[4/3]' : 'aspect-[10/9]'}`}>
-          <PropertyPhoto
-            src={property.images?.[0]}
-            tone={property.photos[0]}
-            variant={property.title.length}
-            label={property.title}
-            className="absolute inset-0 transition duration-500 group-hover:scale-[1.03]"
-          />
+          <CardPhotos images={property.images} tones={property.photos} variant={property.title.length} title={property.title}>
+            <div className={`flex w-full flex-col gap-2 rounded-[18px] px-4 py-3 text-white ${GLASS}`}>
+              <h3 className="truncate font-display text-[18px] font-semibold leading-snug [text-shadow:0_1px_2px_rgba(10,47,53,0.35)]">{property.title}</h3>
+              <div className="flex items-center justify-between gap-2">
+                {/* справа налево: оценка всегда видна; расстояние, которое не помещается целиком, уходит на скрытую вторую строку */}
+                <p className="flex h-6 min-w-0 flex-1 flex-row-reverse flex-wrap items-center justify-end gap-x-1 overflow-hidden text-[13px] text-white/95" title={placeDistance(property)}>
+                  <span className="sr-only">{placeDistance(property)}</span>
+                  <span className="flex h-6 shrink-0 items-center gap-1">
+                    <span className="text-[16px] font-semibold">{property.rating > 0 ? property.rating.toFixed(2).replace('.', ',') : 'новое'}</span>
+                    <Icon name="star" size={17} filled className="shrink-0 text-[#F4BE4B]" />
+                  </span>
+                  {!noDistance && (
+                    <span className="flex h-6 shrink-0 items-center gap-1 whitespace-nowrap" aria-hidden="true">
+                      {property.landmark && property.landmarkM != null ? (
+                        <Icon name="pin" size={15} className="shrink-0" />
+                      ) : (
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="shrink-0">
+                          <path d="M2 10c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0M2 16c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0" />
+                        </svg>
+                      )}
+                      {shortDistance(property)} ·
+                    </span>
+                  )}
+                </p>
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#FF8466_0%,#F2573A_100%)] px-3 py-1.5 text-[15px] font-bold shadow-[0_6px_14px_rgba(242,87,58,0.35)]">
+                  {formatPrice(property.pricePerNight)} <span className="text-[12px] font-medium text-white/90">/ ночь</span>
+                </span>
+              </div>
+            </div>
+          </CardPhotos>
 
           {host?.superhost && (
             <span className={`absolute left-3 top-3 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold text-white ${GLASS}`}>
@@ -75,35 +98,6 @@ function CardBody({ property, compact = false, linkQuery = '', noDistance = fals
               Суперхозяин
             </span>
           )}
-
-          <div className={`absolute inset-x-3 bottom-3 flex flex-col gap-2 rounded-[18px] px-4 py-3 text-white ${GLASS}`}>
-            <h3 className="truncate font-display text-[18px] font-semibold leading-snug [text-shadow:0_1px_2px_rgba(10,47,53,0.35)]">{property.title}</h3>
-            <div className="flex items-center justify-between gap-2">
-              {/* справа налево: оценка всегда видна; расстояние, которое не помещается целиком, уходит на скрытую вторую строку */}
-              <p className="flex h-6 min-w-0 flex-1 flex-row-reverse flex-wrap items-center justify-end gap-x-1 overflow-hidden text-[13px] text-white/95" title={placeDistance(property)}>
-                <span className="sr-only">{placeDistance(property)}</span>
-                <span className="flex h-6 shrink-0 items-center gap-1">
-                  <span className="text-[16px] font-semibold">{property.rating > 0 ? property.rating.toFixed(2).replace('.', ',') : 'новое'}</span>
-                  <Icon name="star" size={17} filled className="shrink-0 text-[#F4BE4B]" />
-                </span>
-                {!noDistance && (
-                  <span className="flex h-6 shrink-0 items-center gap-1 whitespace-nowrap" aria-hidden="true">
-                    {property.landmark && property.landmarkM != null ? (
-                      <Icon name="pin" size={15} className="shrink-0" />
-                    ) : (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="shrink-0">
-                        <path d="M2 10c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0M2 16c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0" />
-                      </svg>
-                    )}
-                    {shortDistance(property)} ·
-                  </span>
-                )}
-              </p>
-              <span className="shrink-0 whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#FF8466_0%,#F2573A_100%)] px-3 py-1.5 text-[15px] font-bold shadow-[0_6px_14px_rgba(242,87,58,0.35)]">
-                {formatPrice(property.pricePerNight)} <span className="text-[12px] font-medium text-white/90">/ ночь</span>
-              </span>
-            </div>
-          </div>
         </div>
         <span className="sr-only">
           {property.city}, {property.country}. {property.tags.join(', ')}.
