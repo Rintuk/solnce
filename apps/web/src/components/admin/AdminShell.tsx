@@ -9,7 +9,7 @@ import { stripBase } from '@/lib/routes';
 import { AdmIco, type AdmIcon } from './Dash';
 
 /** Рамка раздела администратора: доступ только с ролью admin */
-export function AdminShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+export function AdminShell({ title, subtitle, actions, children }: { title: string; subtitle?: string; actions?: ReactNode; children: ReactNode }) {
   const { loading, signedIn, configured, demoAdminSignIn, signOut } = useAuth();
   const role = useRole();
 
@@ -53,7 +53,10 @@ export function AdminShell({ title, subtitle, children }: { title: string; subti
         <AdminNav />
         <div className="min-w-0">
           {subtitle && <p className="text-sm text-[var(--adm-muted)]">{subtitle}</p>}
-          <h1 className="font-display text-3xl font-bold md:text-4xl">{title}</h1>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="font-display text-3xl font-bold md:text-4xl">{title}</h1>
+            {actions}
+          </div>
           {children}
         </div>
       </div>

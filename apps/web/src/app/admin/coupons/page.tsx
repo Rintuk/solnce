@@ -17,7 +17,7 @@ export default function AdminCoupons() {
 
   if (!sb())
     return (
-      <AdminShell title="Купоны" subtitle="Реклама">
+      <AdminShell title="Купоны">
         <p className="mt-4 text-muted">{NO_DB}</p>
       </AdminShell>
     );
@@ -34,7 +34,7 @@ export default function AdminCoupons() {
   const recent = a.coupons.filter((c) => c.status === 'redeemed').sort((x, y) => (y.redeemed_at ?? '').localeCompare(x.redeemed_at ?? '')).slice(0, 15);
 
   return (
-    <AdminShell title="Купоны" subtitle="Реклама">
+    <AdminShell title="Купоны">
       <p className="mt-1 text-sm text-muted">
         Партнёр → точки с ПИНом для сотрудников → акции. Цена акции фиксированная.{' '}
         <Link href="/admin/ads" className="font-semibold text-teal-text underline underline-offset-2">

@@ -70,9 +70,9 @@ export default function AdminHome() {
   const people = Object.values(users);
 
   return (
-    <AdminShell title="Обзор" subtitle="Панель администратора">
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-[var(--adm-muted)]">Аудитория, поиск и брони{demo ? ' · демо-данные' : ''}</p>
+    <AdminShell
+      title="Обзор"
+      actions={
         <Seg
           label="Период"
           value={days}
@@ -83,8 +83,8 @@ export default function AdminHome() {
             { id: 90, label: '90 дней' },
           ]}
         />
-      </div>
-
+      }
+    >
       {(complaints.length > 0 || recheck.length > 0) && (
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {complaints.length > 0 && (
