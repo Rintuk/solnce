@@ -7,10 +7,10 @@ import type { ReactNode } from 'react';
  */
 const SHELL = [
   'group relative isolate flex h-[60px] w-full items-center justify-center rounded-full px-6',
-  'bg-[linear-gradient(180deg,#FF8A6C_0%,#F4603F_100%)] text-white',
-  'shadow-[0_6px_0_#C4532F,0_12px_22px_rgba(196,83,47,0.32),inset_0_2px_0_rgba(255,255,255,0.35),inset_0_-2px_0_rgba(170,45,20,0.15)]',
+  'bg-[linear-gradient(var(--act-dir),var(--act-from)_0%,var(--act-to)_100%)] text-white',
+  'shadow-[0_6px_0_var(--act-edge),0_12px_22px_var(--act-glow),inset_0_2px_0_rgba(255,255,255,0.35),inset_0_-2px_0_rgba(0,0,0,0.12)]',
   'mb-1.5 transition-[transform,box-shadow,filter] duration-100 hover:brightness-105',
-  'active:translate-y-[5px] active:shadow-[0_1px_0_#C4532F,0_4px_10px_rgba(196,83,47,0.3),inset_0_2px_0_rgba(255,255,255,0.3)]',
+  'active:translate-y-[5px] active:shadow-[0_1px_0_var(--act-edge),0_4px_10px_var(--act-glow),inset_0_2px_0_rgba(255,255,255,0.3)]',
   'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal',
 ].join(' ');
 

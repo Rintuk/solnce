@@ -82,7 +82,7 @@ function CardBody({ property, compact = false, linkQuery = '', noDistance = fals
                     </span>
                   )}
                 </p>
-                <span className="shrink-0 whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#FF8466_0%,#F2573A_100%)] px-3 py-1.5 text-[15px] font-bold shadow-[0_6px_14px_rgba(242,87,58,0.35)]">
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-[linear-gradient(var(--act-dir),var(--act-from)_0%,var(--act-to)_100%)] px-3 py-1.5 text-[15px] font-bold shadow-[0_6px_14px_var(--act-glow)]">
                   {formatPrice(property.pricePerNight)} <span className="text-[12px] font-medium text-white/90">/ ночь</span>
                 </span>
               </div>

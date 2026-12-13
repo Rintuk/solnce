@@ -89,9 +89,17 @@ input[type="range"] {
   color: #fff;
   transition: transform 0.1s, box-shadow 0.1s, filter 0.15s;
 }
+/* Главная кнопка действия («Найти», «Забронировать», «Сохранить»): цвета в переменных — у ночной темы свои */
+:root {
+  --act-dir: 180deg;
+  --act-from: #ff8a6c;
+  --act-to: #f4603f;
+  --act-edge: #c4532f;
+  --act-glow: rgba(196, 83, 47, 0.28);
+}
 .btn-3d {
-  background-image: linear-gradient(180deg, #ff8a6c 0%, #f4603f 100%);
-  box-shadow: 0 4px 0 #c4532f, 0 8px 16px rgba(196, 83, 47, 0.28), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+  background-image: linear-gradient(var(--act-dir), var(--act-from) 0%, var(--act-to) 100%);
+  box-shadow: 0 4px 0 var(--act-edge), 0 8px 16px var(--act-glow), inset 0 2px 0 rgba(255, 255, 255, 0.35);
 }
 .btn-3d-ink {
   background-image: linear-gradient(180deg, #1d4a52 0%, #0a2f35 100%);
@@ -128,7 +136,7 @@ input[type="range"] {
 }
 .btn-3d:active:not(:disabled) {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 #c4532f, 0 3px 8px rgba(196, 83, 47, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+  box-shadow: 0 1px 0 var(--act-edge), 0 3px 8px var(--act-glow), inset 0 2px 0 rgba(255, 255, 255, 0.3);
 }
 .btn-3d-ink:active:not(:disabled) {
   transform: translateY(3px);
@@ -224,6 +232,13 @@ html.dark {
   --color-coral-soft: #351C2C;
   --color-bubble: #3A2D63;
   --shadow-soft: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 12px 32px rgba(0, 0, 0, 0.45);
+  /* главные кнопки ночью — фиолетовые (вариант A, 14.12.2026); прежние — оранжевые, как в светлой теме */
+  --act-from: #9B6BFF;
+  --act-to: #6D3BE0;
+  --act-edge: #43208F;
+  --act-glow: rgba(109, 59, 224, 0.4);
+  --color-coral: #7C4DEB;
+  --color-coral-dark: #6D3BE0;
 }
 /* белый текст на цветных кнопках остаётся белым (переменная white теперь — цвет карточки) */
 .dark .text-white { color: #fff; }
@@ -276,6 +291,12 @@ html.dark .stay-light {
   --color-coral-text: #C2410C;
   --color-coral-soft: #FFEDE8;
   --color-bubble: #FFDCD1;
+  --color-coral: #FF6B4A;
+  --color-coral-dark: #E9502E;
+  --act-from: #ff8a6c;
+  --act-to: #f4603f;
+  --act-edge: #c4532f;
+  --act-glow: rgba(196, 83, 47, 0.28);
   color: var(--color-ink);
 }
 html.dark .stay-light .btn-3d-light {
