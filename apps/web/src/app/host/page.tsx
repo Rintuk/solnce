@@ -7,7 +7,6 @@ import { Icon, type IconName } from '@/components/Icon';
 import { HostShell } from '@/components/host/HostShell';
 import { RequestCard, type RequestView } from '@/components/host/HostCards';
 import { useApp } from '@/lib/store';
-import { useAuth } from '@/lib/auth';
 import { useOwnListings } from '@/lib/useOwnListings';
 import { routes } from '@/lib/routes';
 import { propertyOwner } from '@/lib/listings';
@@ -18,7 +17,6 @@ import { canWrite, useGuestRatings, useReviewTasks } from '@/lib/reviews';
 /** Панель хозяина: то, что нужно каждый день — запросы на бронь и календарь */
 export default function HostPage() {
   const { bookings, updateBookingStatus, cancelBooking, listings } = useApp();
-  const { profile } = useAuth();
   const { items, ownerId } = useOwnListings();
   const views = useViews();
   const monthAgo = new Date(Date.now() - 30 * 864e5).toISOString();
@@ -64,12 +62,10 @@ export default function HostPage() {
     if (ownerId && propertyOwner(listings, r.propertyId) === ownerId) updateBookingStatus(r.id, status);
   };
 
-  const firstName = profile?.full_name?.split(' ')[0];
-
   return (
-    <HostShell title={`Здравствуйте${firstName ? `, ${firstName}` : ''}!`} subtitle="Панель хозяина">
+    <HostShell>
       {/* Короткая сводка — подробности во вкладках «Объекты» и «Статистика» */}
-      <div className="mt-5 grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-3">
         <Summary icon="chat" value={String(pending)} label={plural(pending, ['новый запрос', 'новых запроса', 'новых запросов'])} href="#zaprosy" />
         <Summary icon="home" value={String(items.length)} label={drafts ? `${plural(items.length, ['объект', 'объекта', 'объектов'])}, черновиков: ${drafts}` : plural(items.length, ['объект', 'объекта', 'объектов'])} href="/host/objects" />
         <Summary icon="search" value={formatNumber(monthViews)} label="просмотров за 30 дней" href="/host/stats" />
