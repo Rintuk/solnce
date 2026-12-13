@@ -128,14 +128,13 @@ export function SearchExplorer() {
       </section>
       )}
 
-      <div id="rezultaty" className="sticky top-[65px] z-30 scroll-mt-20 -mx-4 mt-3 flex flex-wrap items-center gap-2 bg-cream/95 px-4 py-2 backdrop-blur md:mx-0 md:mt-8 md:gap-3 md:px-0 md:py-3">
-        <p className="mr-auto text-sm font-medium text-muted" aria-live="polite">
-          {items.length} {plural(items.length, ['вариант', 'варианта', 'вариантов'])}
-        </p>
+      {/* фильтры и «список / карта» — на одной строке, количество вариантов — ниже по центру */}
+      <div id="rezultaty" className="sticky top-[65px] z-30 scroll-mt-20 -mx-4 mt-3 bg-cream/95 px-4 pb-1.5 pt-2 backdrop-blur md:mx-0 md:mt-8 md:px-0 md:pb-2 md:pt-3">
+        <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => setFiltersOpen(true)}
-          className="flex h-10 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-sm font-semibold hover:border-muted md:h-11 md:gap-2 md:px-4"
+          className="flex h-[42px] items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-sm font-semibold hover:border-muted sm:h-[46px] md:gap-2 md:px-4"
         >
           <Icon name="filter" size={18} />
           Фильтры
@@ -159,6 +158,10 @@ export function SearchExplorer() {
             </button>
           ))}
         </div>
+        </div>
+        <p className="mt-1.5 text-center text-sm font-medium text-muted" aria-live="polite">
+          {items.length} {plural(items.length, ['вариант', 'варианта', 'вариантов'])}
+        </p>
       </div>
 
       {items.length > 0 && (
@@ -179,7 +182,7 @@ export function SearchExplorer() {
           </div>
         </AfterPause>
       ) : view === 'list' ? (
-        <div className="grid gap-3 pb-10 pt-1 sm:grid-cols-2 sm:gap-5 md:pb-16 md:pt-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid gap-5 pb-10 pt-1 sm:grid-cols-2 sm:gap-6 md:pb-16 md:pt-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((p) => (
             <PropertyCard key={p.id} property={p} linkQuery={linkQuery} />
           ))}
