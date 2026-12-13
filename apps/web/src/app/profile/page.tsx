@@ -98,10 +98,10 @@ export default function ProfilePage() {
       )}
 
       {signedIn && (
-        <nav aria-label="Быстрые разделы" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <nav aria-label="Быстрые разделы" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
           {role === 'host' && <Tile href="/host" icon="panel" tone="teal" label="Панель хозяина" note="Запросы и объекты" />}
           {role === 'admin' && <Tile href="/admin" icon="panel" tone="teal" label="Админка" note="Объявления и люди" />}
-          {role === 'guest' && <Tile href="/radar" icon="radar" tone="teal" label="Радар" note="Подходящее жильё" />}
+          {role === 'guest' && <Tile href="/radar" icon="radar" tone="teal" label="Радар" note="Новое жильё" />}
           {role === 'guest' && <Tile href="/favorites" icon="heart" tone="coral" label="Избранное" note={`${favorites.length} в списке`} />}
           {role !== 'admin' && <Tile href="/reviews" icon="star" tone="sand" label="Отзывы" note={role === 'host' ? 'Гости и ответы' : 'Мои поездки'} />}
           {role !== 'admin' && <Tile href="/coupons" icon="gift" tone="coral" label="Мои купоны" note="Скидки партнёров" />}
@@ -287,11 +287,11 @@ function GroupTitle({ children }: { children: ReactNode }) {
 /** Плитка быстрого раздела */
 function Tile({ href, icon, tone, label, note }: { href: string; icon: IconName; tone: Tone; label: string; note: string }) {
   return (
-    <Link href={href} className="group flex flex-col gap-2 rounded-card bg-white p-4 shadow-soft transition hover:-translate-y-0.5 hover:shadow-md">
-      <Bubble icon={icon} tone={tone} />
-      <span>
-        <span className="block font-semibold leading-tight">{label}</span>
-        <span className="text-xs text-muted">{note}</span>
+    <Link href={href} className="group flex min-w-0 items-center gap-2.5 rounded-2xl bg-white p-2.5 pr-3 shadow-soft transition hover:-translate-y-0.5 hover:shadow-md">
+      <IconBubble icon={icon} tone={tone} size="sm" />
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-semibold leading-tight">{label}</span>
+        <span className="block truncate text-[11.5px] leading-tight text-muted">{note}</span>
       </span>
     </Link>
   );

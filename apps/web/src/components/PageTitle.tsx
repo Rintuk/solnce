@@ -11,13 +11,13 @@ export const TONE: Record<Tone, string> = {
 };
 
 /** Значок раздела в цветной плашке (как в плитках профиля) */
-export function IconBubble({ icon, tone, size = 'md' }: { icon: IconName; tone: Tone; size?: 'md' | 'lg' }) {
+export function IconBubble({ icon, tone, size = 'md' }: { icon: IconName; tone: Tone; size?: 'sm' | 'md' | 'lg' }) {
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-2xl ${size === 'lg' ? 'h-11 w-11 md:h-12 md:w-12' : 'h-10 w-10'} ${TONE[tone]}`}
+      className={`flex shrink-0 items-center justify-center ${size === 'lg' ? 'h-11 w-11 rounded-2xl md:h-12 md:w-12' : size === 'sm' ? 'h-9 w-9 rounded-xl' : 'h-10 w-10 rounded-2xl'} ${TONE[tone]}`}
       aria-hidden="true"
     >
-      <Icon name={icon} size={size === 'lg' ? 22 : 20} />
+      <Icon name={icon} size={size === 'lg' ? 22 : size === 'sm' ? 18 : 20} />
     </span>
   );
 }
