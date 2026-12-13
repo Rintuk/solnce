@@ -3,6 +3,7 @@
 import { adIsLive, safeAdHref, type AdSlot } from '@/lib/ads';
 import { Kapi } from '@/components/kapi/Kapi';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
+import { track } from '@/lib/track';
 
 const LABEL = 'absolute right-3 top-3 z-10 rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-muted backdrop-blur';
 
@@ -27,7 +28,7 @@ export function AdBlock({ ad, large = false, preview = false }: { ad: AdSlot; la
     return preview || !href ? (
       <div className={cls}>{body}</div>
     ) : (
-      <a href={href} target="_blank" rel="sponsored noopener noreferrer" className={cls}>
+      <a href={href} target="_blank" rel="sponsored noopener noreferrer" className={cls} onClick={() => track('ad_click', { props: { ad: ad.id, title: ad.title } })}>
         {body}
       </a>
     );

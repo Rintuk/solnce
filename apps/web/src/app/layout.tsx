@@ -12,6 +12,7 @@ import './globals.css';
 import { BRAND } from '@/lib/brand';
 import { asset } from '@/lib/routes';
 import { THEME_BOOT, ThemeWatcher } from '@/lib/theme';
+import { PageTracker } from '@/components/PageTracker';
 
 const inter = Inter({ subsets: ['latin', 'cyrillic'], variable: '--font-inter', display: 'swap' });
 /** Шрифт названия Uplace (геометрический, как в логотипе) */
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <AppProvider>
             <PwaSetup />
             <ThemeWatcher />
+            <PageTracker />
             <Header />
             <main className="pb-24 md:pb-0">{children}</main>
             <SiteFooter />

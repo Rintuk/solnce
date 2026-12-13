@@ -58,7 +58,7 @@ function CardBody({ property, compact = false, linkQuery = '', noDistance = fals
     <article className="group relative overflow-hidden rounded-[24px] shadow-soft transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(10,47,53,0.16)]">
       <Link href={routes.property(property.id, linkQuery)} className="block focus-visible:outline-2 focus-visible:outline-teal">
         <div className={`relative ${compact ? 'aspect-[4/3]' : 'aspect-[10/9]'}`}>
-          <CardPhotos images={property.images} tones={property.photos} variant={property.title.length} title={property.title}>
+          <CardPhotos listingId={property.id} images={property.images} tones={property.photos} variant={property.title.length} title={property.title}>
             <div className={`flex w-full flex-col gap-2 rounded-[18px] px-4 py-3 text-white ${GLASS}`}>
               <h3 className="truncate font-display text-[18px] font-semibold leading-snug [text-shadow:0_1px_2px_rgba(10,47,53,0.35)]">{property.title}</h3>
               <div className="flex items-center justify-between gap-2">

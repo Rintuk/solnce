@@ -14,10 +14,24 @@ import { InstallApp } from './InstallApp';
 import { RadarButton } from './RadarButton';
 import { AfterPause } from '@/components/AfterPause';
 import { HeroSlides } from './HeroSlides';
+import { track, trackSearch } from '@/lib/track';
 
 
 /** Рекламные блоки на главной пока скрыты (решение 9 декабря 2026); раздел в админке работает. Вернуть — true */
 const SHOW_ADS = false;
+
+/** Названия фильтров для статистики поиска */
+const FILTER_NAMES: Record<string, string> = {
+  category: 'Подборка',
+  priceMin: 'Цена от',
+  priceMax: 'Цена до',
+  types: 'Тип жилья',
+  amenities: 'Удобства',
+  freeCancellation: 'Бесплатная отмена',
+  guests: 'Гости',
+  checkIn: 'Даты',
+  checkOut: 'Даты',
+};
 
 export function SearchExplorer() {
   const all = getProperties();
@@ -58,7 +72,21 @@ export function SearchExplorer() {
   const items = useMemo(() => filterProperties(all, filters), [all, filters]);
   const active = countActive(filters);
 
-  const setCategory = (id: CategoryId) => setFilters((f) => ({ ...f, category: f.category === id ? null : id }));
+  const setCategory = (id: CategoryId) => {
+    if (filters.category !== id) track('category', { props: { cat: categories.find((c) => c.id === id)?.label ?? id } });
+    setFilters((f) => ({ ...f, category: f.category === id ? null : id }));
+  };
+
+  // статистика поиска: что ищут и сколько нашлось (пустые результаты — сигнал, чего не хватает)
+  useEffect(() => {
+    const used = Object.entries(filters)
+      .filter(([k, v]) => k !== 'query' && v != null && v !== '' && v !== false && !(Array.isArray(v) && !v.length))
+      .map(([k]) => FILTER_NAMES[k] ?? k)
+      .filter((n, i, a) => a.indexOf(n) === i);
+    const q = (filters.query ?? '').trim();
+    if (!q && !used.length) return;
+    trackSearch({ q: q.slice(0, 60), found: items.length, used, filters: used.join(', ') });
+  }, [filters, items.length]);
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 md:px-8">

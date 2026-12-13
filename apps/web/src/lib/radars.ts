@@ -5,6 +5,7 @@ import type { SearchFilters } from '@solnce/types';
 import { amenities, categories, formatPrice, formatRange, plural, propertyTypes } from '@solnce/api-client';
 import { sb } from '@/lib/db';
 import { useAuth } from '@/lib/auth';
+import { track } from './track';
 
 /**
  * Радар: сохранённый поиск гостя. База сама проверяет новые объявления, освободившиеся даты
@@ -170,6 +171,7 @@ export function useRadars() {
       }
       if (items.length >= RADAR_LIMIT) return { error: `Не больше ${RADAR_LIMIT} радаров — удалите ненужные` };
       const title = radarTitle(filters);
+      track('radar_create', { props: { filters: Object.keys(filters) } });
       const c = sb();
       if (!c) {
         const r: Radar = { id: `r-${Date.now().toString(36)}`, title, filters, active: true, created_at: new Date().toISOString() };

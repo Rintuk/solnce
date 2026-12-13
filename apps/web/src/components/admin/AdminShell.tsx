@@ -3,7 +3,10 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Kapi } from '@/components/kapi/Kapi';
+import { usePathname } from 'next/navigation';
 import { useAuth, useRole } from '@/lib/auth';
+import { stripBase } from '@/lib/routes';
+import { AdmIco, type AdmIcon } from './Dash';
 
 /** Рамка раздела администратора: доступ только с ролью admin */
 export function AdminShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
@@ -45,11 +48,63 @@ export function AdminShell({ title, subtitle, children }: { title: string; subti
   }
 
   return (
-    <div className="mx-auto max-w-[1280px] px-4 py-6 md:px-8">
-      {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
-      <h1 className="font-display text-3xl font-bold md:text-4xl">{title}</h1>
-      {children}
+    <div className="adm min-h-[calc(100vh-65px)]">
+      <div className="mx-auto max-w-[1440px] px-4 py-5 md:px-8 lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-6 lg:py-6">
+        <AdminNav />
+        <div className="min-w-0">
+          {subtitle && <p className="text-sm text-[var(--adm-muted)]">{subtitle}</p>}
+          <h1 className="font-display text-3xl font-bold md:text-4xl">{title}</h1>
+          {children}
+        </div>
+      </div>
     </div>
+  );
+}
+
+const NAV: { href: string; label: string; icon: AdmIcon }[] = [
+  { href: '/admin', label: 'Обзор', icon: 'overview' },
+  { href: '/admin/listings', label: 'Объявления', icon: 'listing' },
+  { href: '/admin/users', label: 'Люди', icon: 'user' },
+  { href: '/admin/ads', label: 'Реклама', icon: 'ads' },
+  { href: '/admin/coupons', label: 'Купоны', icon: 'gift' },
+];
+
+/** Меню разделов: на компьютере — колонка слева, на телефоне — лента вбок */
+function AdminNav() {
+  const path = stripBase(usePathname() ?? '').replace(/\/$/, '') || '/';
+  const { profile } = useAuth();
+  return (
+    <aside className="lg:sticky lg:top-[85px] lg:self-start">
+      <div className="adm-card mb-3 hidden items-center gap-3 p-3 lg:flex">
+        <span className="adm-grad flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-[#fff]">
+          {(profile?.full_name || 'А').slice(0, 1).toUpperCase()}
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-semibold">{profile?.full_name || 'Администратор'}</span>
+          <span className="block text-xs text-[var(--adm-muted)]">Администратор</span>
+        </span>
+      </div>
+      <nav aria-label="Разделы админки" className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:rounded-[20px] lg:border lg:border-[var(--adm-line)] lg:bg-[var(--adm-card)] lg:shadow-[var(--adm-shadow)] lg:mb-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:p-2">
+        {NAV.map((n) => {
+          const on = n.href === '/admin' ? path === '/admin' : path.startsWith(n.href);
+          return (
+            <Link
+              key={n.href}
+              href={n.href}
+              aria-current={on ? 'page' : undefined}
+              className={`flex shrink-0 items-center gap-2.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition lg:rounded-xl lg:border-0 lg:px-3 lg:py-2.5 ${
+                on
+                  ? 'border-transparent bg-[var(--adm-soft)] text-[var(--adm-ink)] shadow-[var(--adm-glow)]'
+                  : 'border-[var(--adm-line)] bg-[var(--adm-card)] text-[var(--adm-muted)] hover:text-[var(--adm-ink)] lg:bg-transparent'
+              }`}
+            >
+              <AdmIco name={n.icon} size={22} />
+              {n.label}
+            </Link>
+          );
+        })}
+      </nav>
+    </aside>
   );
 }
 

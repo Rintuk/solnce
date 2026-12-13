@@ -3,7 +3,7 @@
 import { useBusyDates } from '@/lib/busy';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Guests } from '@solnce/types';
 import {
   placeDistance,
@@ -34,6 +34,7 @@ import { chatId } from '@/lib/chats';
 import { TEST_SHOWCASE_BOOKING, isShowcase } from '@/lib/db';
 import { useOfferFor } from '@/lib/offers';
 import { AfterPause } from '@/components/AfterPause';
+import { track } from '@/lib/track';
 
 const FLEX = [0, 1, 3, 7];
 
@@ -78,6 +79,7 @@ function BookingForm({
   const { addBooking } = useApp();
   const { signedIn, profile } = useAuth();
   const isHost = useRole() !== 'guest'; // хозяин и администратор не бронируют
+  useEffect(() => track('booking_open', { listingId: id }), [id]);
   const router = useRouter();
   const [range, setRange] = useState<Range>(() =>
     initial.checkIn && initial.checkOut ? { checkIn: initial.checkIn, checkOut: initial.checkOut } : suggestDates(p.id),
@@ -148,6 +150,7 @@ function BookingForm({
         setSending(false);
         // база перепроверяет даты, гостей и занятость — её ответ показываем как есть
         if (error) return setSendError(error.includes('заняты') || error.includes('прошла') || error.includes('гостей') || error.includes('короткое') ? error : 'Не удалось отправить запрос. Попробуйте ещё раз');
+        track('booking_sent', { listingId: p.id, props: { nights: q.nights, total: q.total } });
         setDone(true);
         window.scrollTo({ top: 0 });
       });

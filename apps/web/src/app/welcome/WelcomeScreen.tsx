@@ -10,6 +10,7 @@ import { PasswordField, passwordReady } from '@/components/PasswordField';
 import { safeNext } from '@/lib/supabase/config';
 import { PHONE_RE } from '@/lib/contact';
 import { AGE_RANGES, GENDERS, type AgeRange, type Gender } from '@/lib/audience';
+import { track } from '@/lib/track';
 
 /**
  * Знакомство с Капи после регистрации (на странице входа Капи нет):
@@ -83,6 +84,7 @@ export function WelcomeScreen() {
       setFinished(false);
       return setError(e);
     }
+    track('signup', { props: { role } });
     setStep(offerPassword ? 'password' : 'done');
   };
 

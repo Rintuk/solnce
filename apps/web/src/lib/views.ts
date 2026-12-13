@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { addViewDb, dbOn, fetchViews } from './db';
+import { track } from './track';
 
 /**
  * Просмотры объявлений для статистики хозяина: даты просмотров по объявлению.
@@ -26,6 +27,7 @@ export function recordView(propertyId: string) {
     const last = Number(sessionStorage.getItem(mark) ?? 0);
     if (Date.now() - last < 30 * 60 * 1000) return;
     sessionStorage.setItem(mark, String(Date.now()));
+    track('listing_view', { listingId: propertyId });
     if (dbOn()) {
       void addViewDb(propertyId);
       return;

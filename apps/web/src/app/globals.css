@@ -296,3 +296,58 @@ html.dark .biz-page .shadow-soft { --tw-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 
 @media (prefers-reduced-motion: reduce) {
   [class*="animate-[sheet-up"], [class*="animate-[fade-in"] { animation: none !important; }
 }
+
+/* ================= Панель администратора =================
+ * Свой вид в духе аналитических дашбордов: фиолетово-голубые акценты (значки нарисованы в Gemini,
+ * public/admin/*-light|dark.webp). Светлая и ночная тема — свои значения, ночная с лёгким неоновым свечением.
+ */
+.adm {
+  --adm-bg: #F4F3FB;
+  --adm-card: #FFFFFF;
+  --adm-card-2: #F8F7FE;
+  --adm-line: #E7E4F4;
+  --adm-ink: #17152E;
+  --adm-muted: #6F6B8C;
+  --adm-violet: #7C3AED;
+  --adm-blue: #0EA5E9;
+  --adm-pink: #DB2777;
+  --adm-soft: #EFEAFE;
+  --adm-good: #059669;
+  --adm-bad: #E11D48;
+  --adm-shadow: 0 1px 2px rgba(23, 21, 46, 0.04), 0 8px 24px rgba(23, 21, 46, 0.06);
+  --adm-glow: none;
+  /* остальные разделы админки (таблицы, формы) берут те же тона */
+  --color-cream: #F4F3FB;
+  --color-line: #E7E4F4;
+  background: var(--adm-bg);
+  color: var(--adm-ink);
+}
+html.dark .adm {
+  --adm-bg: #090A18;
+  --adm-card: #111327;
+  --adm-card-2: #171A33;
+  --adm-line: rgba(255, 255, 255, 0.08);
+  --adm-ink: #EEECFF;
+  --adm-muted: #9592B8;
+  --adm-violet: #A78BFA;
+  --adm-blue: #38BDF8;
+  --adm-pink: #F472B6;
+  --adm-soft: rgba(139, 92, 246, 0.16);
+  --adm-good: #34D399;
+  --adm-bad: #FB7185;
+  --adm-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 12px 32px rgba(0, 0, 0, 0.45);
+  --adm-glow: 0 0 24px rgba(139, 92, 246, 0.35);
+  --color-white: #111327;
+  --color-cream: #090A18;
+  --color-line: rgba(255, 255, 255, 0.09);
+  --color-ink: #EEECFF;
+  --color-muted: #9592B8;
+}
+.adm-card {
+  background: var(--adm-card);
+  border: 1px solid var(--adm-line);
+  border-radius: 20px;
+  box-shadow: var(--adm-shadow);
+}
+.adm-grad { background: linear-gradient(135deg, #7C3AED 0%, #0EA5E9 100%); }
+.adm-grad-text { background: linear-gradient(90deg, var(--adm-violet), var(--adm-blue)); -webkit-background-clip: text; background-clip: text; color: transparent; }

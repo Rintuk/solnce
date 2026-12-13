@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { dbOn, fetchNames, sb } from './db';
 import { useAuth } from './auth';
 import { clearChatNotifications } from './notifications';
+import { track } from './track';
 
 /**
  * Переписка гостя с хозяином по объявлению. Один диалог = объявление + гость.
@@ -192,6 +193,7 @@ export function useChats() {
   const send = useCallback((meta: { propertyId: string; guestId: string; guestName: string }, from: ChatMessage['from'], text: string) => {
     const t = text.trim().slice(0, 2000);
     if (!t) return;
+    if (from === 'guest') track('chat_start', { listingId: meta.propertyId });
     if (db) {
       const c = sb();
       const id = chatId(meta.propertyId, meta.guestId);

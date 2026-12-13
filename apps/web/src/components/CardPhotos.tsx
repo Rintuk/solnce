@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import type { PhotoTone } from '@solnce/types';
 import { PropertyPhoto } from './PropertyPhoto';
 import { Icon } from './Icon';
+import { track } from '@/lib/track';
 
 /** Сколько фото показываем в карточке поиска — остальные на странице объявления */
 const MAX_IN_CARD = 6;
@@ -12,10 +13,11 @@ const MAX_IN_CARD = 6;
  * Фото в карточке поиска: листаются пальцем (прокрутка с «защёлкой»), на компьютере — стрелками при наведении.
  * Нажатие на фото по-прежнему открывает объявление; горизонтальный свайп — не нажатие.
  */
-export function CardPhotos({ images, tones, title, variant, children }: { images?: string[]; tones: PhotoTone[]; title: string; variant: number; children?: ReactNode }) {
+export function CardPhotos({ images, tones, title, variant, listingId, children }: { images?: string[]; listingId?: string; tones: PhotoTone[]; title: string; variant: number; children?: ReactNode }) {
   const count = Math.min(MAX_IN_CARD, Math.max(1, images?.length || tones.length));
   const strip = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(0);
+  const swiped = useRef(false);
 
   if (count < 2)
     return (
@@ -42,7 +44,13 @@ export function CardPhotos({ images, tones, title, variant, children }: { images
         onScroll={(e) => {
           const el = e.currentTarget;
           const n = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
-          if (n !== i) setI(n);
+          if (n === i) return;
+          // в статистику — один раз за карточку: смотрят ли больше одного фото
+          if (!swiped.current) {
+            swiped.current = true;
+            track('photo_swipe', { listingId });
+          }
+          setI(n);
         }}
         className="no-scrollbar absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
       >

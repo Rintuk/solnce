@@ -5,6 +5,7 @@ import { useApp } from '@/lib/store';
 import { useAuth } from '@/lib/auth';
 import { Icon } from './Icon';
 import { stripBase } from '@/lib/routes';
+import { track } from '@/lib/track';
 
 export function FavoriteButton({ id, className = '', glass = false }: { id: string; className?: string; glass?: boolean }) {
   const { isFavorite, toggleFavorite } = useApp();
@@ -27,6 +28,7 @@ export function FavoriteButton({ id, className = '', glass = false }: { id: stri
           router.push(`/login?next=${encodeURIComponent(stripBase(location.pathname) + location.search)}`);
           return;
         }
+        if (!on) track('favorite', { listingId: id });
         toggleFavorite(id);
         if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate?.(10);
       }}
