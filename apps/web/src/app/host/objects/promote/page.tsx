@@ -82,7 +82,7 @@ function Promote() {
             extra={<p className="mt-1 text-sm font-medium text-teal-text">Можно оплатить баллами</p>}
           />
 
-          <Option title="Рамка с узором" text="Яркая рамка и надпись «Спецпредложение» — карточку видно издалека.">
+          <Option title="Рамка с узором" text="Яркая рамка и надпись «Спецпредложение!» — карточку видно издалека.">
             <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Узор рамки">
               {FRAME_IDS.map((f) => (
                 <button

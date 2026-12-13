@@ -46,7 +46,7 @@ export function PropertyCard(props: { property: Property; compact?: boolean; lin
         className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-3.5 py-1 text-[13px] font-semibold text-[#fff] ring-2 ring-[rgb(255_255_255/0.85)]"
         style={{ backgroundColor: FRAMES[frame].bg }}
       >
-        Спецпредложение
+        Спецпредложение!
       </span>
     </div>
   );
