@@ -175,6 +175,14 @@ export function ProfileDetails() {
           {msg && <span className={`text-sm font-medium ${msg.ok ? 'text-teal-text' : 'text-coral-text'}`}>{msg.ok ? '✓ ' : ''}{msg.text}</span>}
         </div>
       </div>
+
+      {/* возраст и пол — тут же, сохраняются сразу при нажатии */}
+      <div className="mt-5 border-t border-line pt-4">
+        <h3 className="mb-1 text-sm font-semibold">
+          Возраст и пол <span className="ml-1 text-xs font-normal text-muted">необязательно</span>
+        </h3>
+        <AudienceSection />
+      </div>
     </section>
   );
 }
@@ -302,7 +310,7 @@ export function AudienceSection() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-ink/80">Необязательно. Поможет показывать акции кафе и развлечений, которые подойдут именно вам.</p>
+      <p className="text-sm text-ink/80">Поможет показывать акции кафе и развлечений, которые подойдут именно вам.</p>
       <fieldset>
         <legend className="text-sm font-semibold">Возраст</legend>
         <div className="mt-2 flex flex-wrap gap-2">

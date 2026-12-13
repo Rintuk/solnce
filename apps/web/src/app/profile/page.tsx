@@ -15,7 +15,7 @@ import { useApp } from '@/lib/store';
 import { useAuth } from '@/lib/auth';
 import { pointsWord, useBonus } from '@/lib/bonus';
 import { PasswordField, passwordReady } from '@/components/PasswordField';
-import { AvatarPicker, DeleteAccount, ProfileDetails, AudienceSection, SecuritySection } from '@/components/profile/ProfileSections';
+import { AvatarPicker, DeleteAccount, ProfileDetails, SecuritySection } from '@/components/profile/ProfileSections';
 
 export default function ProfilePage() {
   const { favorites, currency } = useApp();
@@ -113,11 +113,8 @@ export default function ProfilePage() {
         <>
           <GroupTitle>Аккаунт</GroupTitle>
           <ul className="divide-y divide-line overflow-hidden rounded-card bg-white shadow-soft">
-            <Fold icon="user" tone="teal" label="Личные данные" note="Телефон и пара слов о себе">
+            <Fold icon="user" tone="teal" label="Личные данные" note="Телефон, о себе, возраст и пол">
               <ProfileDetails key={profile.id} />
-            </Fold>
-            <Fold icon="users" tone="sand" label="Возраст и пол" note={profile.age_range || profile.gender ? 'Указано · видите только вы' : 'По желанию — для подходящих акций'}>
-              <AudienceSection />
             </Fold>
             {profile.auth_provider === 'email' && (
               <Fold icon="shield" tone="sand" label="Пароль для входа" note="Задать или сменить">
