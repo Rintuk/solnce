@@ -15,6 +15,7 @@ import { useApp } from '@/lib/store';
 import { propertyOwner } from '@/lib/listings';
 import { DELETE_WINDOW_MS, canDelete, parseChatId, timeLabel, unreadFor, useChats, type Chat } from '@/lib/chats';
 import { AfterPause } from '@/components/AfterPause';
+import { initialsOf } from '@/lib/auth';
 
 /** Имя хозяина объявления */
 function hostNameOf(propertyId: string): string {
@@ -24,13 +25,7 @@ function hostNameOf(propertyId: string): string {
   return (p && getHost(p.hostId)?.name) || 'Хозяин';
 }
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join('') || '?';
+const initials = (name: string) => initialsOf(name);
 
 /**
  * Сообщения: гость видит свои диалоги с хозяевами, хозяин — диалоги по своим объектам.

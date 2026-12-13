@@ -7,6 +7,7 @@ import { initialsOf, type Profile } from '@/lib/auth';
 import { useUsers } from '@/lib/useUsers';
 import { adminBonusAdjust, adminBonusBalances, pointsWord } from '@/lib/bonus';
 import { dbOn } from '@/lib/db';
+import { Avatar } from '@/components/Avatar';
 
 const FILTERS = [
   { id: 'all', label: 'Все' },
@@ -108,12 +109,11 @@ function AdminUsers() {
                     className="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-sand focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal"
                     aria-label={`Открыть фото: ${u.full_name || 'Без имени'}`}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={u.avatar_url} alt="" loading="lazy" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+                    <Avatar src={u.avatar_url} name={u.full_name} fallbackName={u.email ?? u.telegram_username} className="h-full w-full font-display text-lg font-bold" />
                   </button>
                 ) : (
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sand font-display text-lg font-bold">
-                    {initialsOf(u.full_name, '☺')}
+                    {initialsOf(u.full_name || u.email || u.telegram_username)}
                   </span>
                 )}
                 <div className="min-w-0 flex-1">

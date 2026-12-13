@@ -3,10 +3,11 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
-import { initialsOf, useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth';
 import { removeAvatarFiles, uploadAvatar } from '@/lib/avatar';
 import { PHONE_RE } from '@/lib/contact';
 import { AGE_RANGES, GENDERS, type AgeRange, type Gender } from '@/lib/audience';
+import { Avatar } from '@/components/Avatar';
 
 /* ---------- Фото профиля в кружке ---------- */
 export function AvatarPicker() {
@@ -63,12 +64,7 @@ export function AvatarPicker() {
         aria-label={profile?.avatar_url ? 'Изменить фото профиля' : 'Добавить фото профиля'}
         className="group relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-sand font-display text-3xl font-bold"
       >
-        {profile?.avatar_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-        ) : (
-          initialsOf(profile?.full_name, '☺')
-        )}
+        <Avatar src={profile?.avatar_url} name={profile?.full_name} fallbackName={profile?.email ?? profile?.telegram_username} className="h-full w-full" />
         {busy && <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-xs font-semibold text-white">Загрузка…</span>}
       </button>
       <span aria-hidden="true" className="pointer-events-none absolute -bottom-0.5 -right-0.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-cream bg-teal text-white">

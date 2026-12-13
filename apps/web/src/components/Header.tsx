@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { initialsOf, useAuth, useRole } from '@/lib/auth';
+import { useAuth, useRole } from '@/lib/auth';
 import { Logo } from './Logo';
 import { Icon, type IconName } from './Icon';
 import { BRAND } from '@/lib/brand';
@@ -11,6 +11,7 @@ import { useNotifications } from '@/lib/notifications';
 import { useChatUnread } from '@/lib/chats';
 import { radarExpired, useRadars } from '@/lib/radars';
 import { plural } from '@solnce/api-client';
+import { Avatar as AvatarPic } from './Avatar';
 
 export function Header() {
   const pathname = cleanPath(usePathname());
@@ -195,13 +196,8 @@ function Avatar({ className }: { className: string }) {
       </Link>
     );
   return (
-    <Link href="/profile" aria-label="Профиль" className={`flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-sand font-display text-lg font-bold ${className}`}>
-      {profile?.avatar_url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-      ) : (
-        initialsOf(profile?.full_name, '☺')
-      )}
+    <Link href="/profile" aria-label="Профиль" className={`flex h-11 w-11 items-center justify-center rounded-full ${className}`}>
+      <AvatarPic src={profile?.avatar_url} name={profile?.full_name} fallbackName={profile?.email ?? profile?.telegram_username} className="h-full w-full bg-sand font-display text-lg font-bold" />
     </Link>
   );
 }

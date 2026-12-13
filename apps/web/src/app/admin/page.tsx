@@ -11,6 +11,7 @@ import { useAdminAnalytics, type Analytics } from '@/lib/analytics';
 import { useUsers } from '@/lib/useUsers';
 import { useApp } from '@/lib/store';
 import { useReports } from '@/lib/reports';
+import { Avatar } from '@/components/Avatar';
 
 type Metric = 'visitors' | 'searches' | 'views' | 'requests';
 const METRICS: { id: Metric; label: string }[] = [
@@ -414,9 +415,7 @@ function RecentUsers({ a, demoUsers }: { a: Analytics | null; demoUsers: DemoPer
                 <tr key={u.id}>
                   <td className="py-2">
                     <span className="flex items-center gap-2.5">
-                      <span className="adm-grad flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-[#fff]">
-                        {u.avatar ? <img src={u.avatar} alt="" className="h-full w-full object-cover" /> : (u.name || '?').slice(0, 1).toUpperCase()}
-                      </span>
+                      <Avatar src={u.avatar} name={u.name} className="adm-grad h-8 w-8 text-xs font-bold text-[#fff]" />
                       <span className="min-w-0 truncate font-medium">{u.name || 'Без имени'}</span>
                       {u.blocked && <span className="rounded-full bg-[rgba(225,29,72,0.12)] px-2 py-0.5 text-[11px] font-semibold text-[var(--adm-bad)]">заблокирован</span>}
                     </span>

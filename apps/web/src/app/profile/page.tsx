@@ -53,7 +53,7 @@ export default function ProfilePage() {
           <div className="relative z-10 flex items-center gap-4">
             <AvatarPicker />
             <div className="min-w-0 flex-1">
-              <h1 className="font-display text-2xl font-bold leading-tight md:text-3xl">Привет{profile?.full_name ? `, ${profile.full_name.split(' ')[0]}` : ''}!</h1>
+              <h1 className="font-display text-2xl font-bold leading-tight md:text-3xl">{profile?.full_name || 'Профиль'}</h1>
               <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
                 <span className="rounded-full bg-[#0A2F35]/10 px-2.5 py-0.5 font-semibold dark:bg-[rgb(255_255_255/0.2)]">{role === 'host' ? 'Хозяин' : role === 'admin' ? 'Администратор' : 'Гость'}</span>
                 <span className="truncate text-[#0A2F35]/70 dark:text-[rgb(255_255_255/0.8)]">вход: {via}</span>

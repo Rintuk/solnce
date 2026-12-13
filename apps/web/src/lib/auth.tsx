@@ -506,7 +506,7 @@ export function homeFor(role: Profile['role'] | undefined, next: string): string
 
 /** Инициалы для аватара */
 export function initialsOf(name: string | null | undefined, fallback = '?'): string {
-  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return fallback;
-  return (parts[0][0] + (parts[1]?.[0] ?? '')).toUpperCase();
+  // первая буква имени (или почты/логина): «Айгуль Осмонова» → «А», «@ivan» → «I»
+  const ch = (name ?? '').replace(/^[@\s]+/, '').trim()[0];
+  return ch ? ch.toUpperCase() : fallback;
 }
