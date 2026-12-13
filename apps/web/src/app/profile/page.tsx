@@ -39,21 +39,16 @@ export default function ProfilePage() {
   const balance = bonus?.balance ?? 0;
 
   return (
-    <div className="mx-auto max-w-[760px] overflow-x-clip px-4 py-6 md:px-8">
+    <div className="mx-auto max-w-[760px] px-4 py-6 md:px-8">
       {loading ? (
         <div className="h-40 animate-pulse rounded-card bg-white/60" aria-label="Загружаем профиль" />
       ) : signedIn ? (
-        <div className="relative">
-          {/* цветные пятна позади — сквозь них «просвечивает» стекло */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-            <span className="absolute -left-4 top-0 h-36 w-36 rounded-full bg-[#2EC4B6] opacity-60 blur-2xl dark:opacity-45" />
-            <span className="absolute left-1/3 -top-6 h-28 w-40 rounded-full bg-[#FF8A6C] opacity-55 blur-2xl dark:bg-[#8B5CF6] dark:opacity-50" />
-            <span className="absolute -right-4 -bottom-4 h-40 w-44 rounded-full bg-[#F7B733] opacity-45 blur-2xl dark:bg-[#38BDF8] dark:opacity-35" />
-          </div>
-        <section className="relative overflow-visible rounded-[28px] border border-[rgb(255_255_255/0.7)] bg-[rgb(255_255_255/0.38)] p-5 text-[#0A2F35] shadow-[0_18px_40px_rgba(10,47,53,0.12),inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-1px_0_rgba(255,255,255,0.25)] backdrop-blur-xl backdrop-saturate-150 md:p-6 dark:border-[rgb(255_255_255/0.16)] dark:bg-[rgb(255_255_255/0.06)] dark:text-[#fff] dark:shadow-[0_18px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.18)]">
-          {/* блик по стеклу */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[28px]">
-            <span className="absolute -left-1/4 -top-1/2 h-[140%] w-1/2 rotate-[18deg] bg-[linear-gradient(90deg,rgba(255,255,255,0)_0%,rgba(255,255,255,0.35)_50%,rgba(255,255,255,0)_100%)] dark:opacity-40" />
+        <section className="relative rounded-card bg-gradient-to-br from-[#F4E6CC] via-[#F8EEDC] to-[#FCF6EA] p-5 text-[#0A2F35] shadow-soft md:p-6 dark:from-[#151838] dark:via-[#25215A] dark:to-[#3A2F78] dark:text-[#fff]">
+          {/* солнце и волна на фоне */}
+          {/* обрезаем только фон — меню и ошибки фото должны выходить за плашку */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-card">
+            <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-14 h-48 w-48 rounded-full bg-white/45 ring-[18px] ring-white/30 dark:bg-[rgb(255_255_255/0.07)] dark:ring-[rgb(255_255_255/0.05)]" />
+            <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-10 h-36 w-[130%] rounded-[50%] bg-white/35 dark:bg-[rgb(255_255_255/0.06)]" />
           </div>
           <div className="relative z-10 flex items-center gap-4">
             <AvatarPicker />
@@ -90,7 +85,6 @@ export default function ProfilePage() {
             </Link>
           )}
         </section>
-        </div>
       ) : (
         <div className="rounded-card bg-white p-5 shadow-soft">
           <h1 className="font-display text-3xl font-bold">Профиль</h1>
