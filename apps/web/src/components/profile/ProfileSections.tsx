@@ -104,19 +104,21 @@ export function ProfileDetails() {
   const { profile, updateProfile } = useAuth();
   const [phone, setPhone] = useState(profile?.phone ?? '');
   const [about, setAbout] = useState(profile?.about ?? '');
+  const [age, setAge] = useState<AgeRange | null>(profile?.age_range ?? null);
+  const [gender, setGender] = useState<Gender | null>(profile?.gender ?? null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   if (!profile) return null;
 
   const phoneClean = phone.trim();
   const phoneOk = !phoneClean || PHONE_RE.test(phoneClean);
-  const changed = phoneClean !== (profile.phone ?? '') || about.trim() !== (profile.about ?? '');
+  const changed = phoneClean !== (profile.phone ?? '') || about.trim() !== (profile.about ?? '') || age !== (profile.age_range ?? null) || gender !== (profile.gender ?? null);
 
   const save = async () => {
     if (!phoneOk || busy) return;
     setBusy(true);
     setMsg(null);
-    const r = await updateProfile({ phone: phoneClean || null, about: about.trim() || null });
+    const r = await updateProfile({ phone: phoneClean || null, about: about.trim() || null, age_range: age, gender });
     setBusy(false);
     setMsg(r.error ? { ok: false, text: r.error } : { ok: true, text: 'Сохранено' });
   };
@@ -168,20 +170,21 @@ export function ProfileDetails() {
           />
           <span className="block text-right text-xs text-muted">{about.length} / 500</span>
         </label>
-        <div className="flex items-center gap-3">
-          <button type="button" disabled={!changed || !phoneOk || busy} onClick={() => void save()} className="btn-3d h-11 rounded-btn bg-coral px-6 font-semibold text-white disabled:opacity-50">
-            {busy ? 'Сохраняем…' : 'Сохранить'}
-          </button>
-          {msg && <span className={`text-sm font-medium ${msg.ok ? 'text-teal-text' : 'text-coral-text'}`}>{msg.ok ? '✓ ' : ''}{msg.text}</span>}
-        </div>
       </div>
 
-      {/* возраст и пол — тут же, сохраняются сразу при нажатии */}
       <div className="mt-5 border-t border-line pt-4">
         <h3 className="mb-1 text-sm font-semibold">
           Возраст и пол <span className="ml-1 text-xs font-normal text-muted">необязательно</span>
         </h3>
-        <AudienceSection />
+        <AudienceSection age={age} gender={gender} onAge={setAge} onGender={setGender} />
+      </div>
+
+      {/* одна кнопка на всё — в самом конце */}
+      <div className="mt-5 flex items-center gap-3 border-t border-line pt-4">
+        <button type="button" disabled={!changed || !phoneOk || busy} onClick={() => void save()} className="btn-3d h-11 rounded-btn bg-coral px-6 font-semibold text-white disabled:opacity-50">
+          {busy ? 'Сохраняем…' : 'Сохранить'}
+        </button>
+        {msg && <span className={`text-sm font-medium ${msg.ok ? 'text-teal-text' : 'text-coral-text'}`}>{msg.ok ? '✓ ' : ''}{msg.text}</span>}
       </div>
     </section>
   );
@@ -289,24 +292,10 @@ export function DeleteAccount() {
   );
 }
 
-/* ---------- Возраст и пол — по желанию, для подходящей рекламы ---------- */
-export function AudienceSection() {
-  const { profile, updateProfile } = useAuth();
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  if (!profile) return null;
-
-  const save = async (patch: { age_range?: AgeRange | null; gender?: Gender | null }) => {
-    if (busy) return;
-    setBusy(true);
-    setMsg(null);
-    const r = await updateProfile(patch);
-    setBusy(false);
-    setMsg(r.error ? { ok: false, text: r.error } : { ok: true, text: 'Сохранено' });
-  };
-
+/* ---------- Возраст и пол — по желанию, для подходящей рекламы (сохраняется общей кнопкой «Сохранить») ---------- */
+export function AudienceSection({ age, gender, onAge, onGender }: { age: AgeRange | null; gender: Gender | null; onAge: (v: AgeRange | null) => void; onGender: (v: Gender | null) => void }) {
   const chip = (active: boolean) =>
-    `h-10 rounded-full border-2 px-3 text-sm font-semibold transition disabled:opacity-60 ${active ? 'border-teal bg-teal/10 text-teal-text' : 'border-line bg-white text-ink hover:border-ink/30'}`;
+    `h-10 rounded-full border-2 px-3 text-sm font-semibold transition ${active ? 'border-teal bg-teal/10 text-teal-text' : 'border-line bg-white text-ink hover:border-ink/30'}`;
 
   return (
     <div className="space-y-4">
@@ -315,7 +304,7 @@ export function AudienceSection() {
         <legend className="text-sm font-semibold">Возраст</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {AGE_RANGES.map((a) => (
-            <button key={a.id} type="button" aria-pressed={profile.age_range === a.id} disabled={busy} onClick={() => void save({ age_range: profile.age_range === a.id ? null : a.id })} className={chip(profile.age_range === a.id)}>
+            <button key={a.id} type="button" aria-pressed={age === a.id} onClick={() => onAge(age === a.id ? null : a.id)} className={chip(age === a.id)}>
               {a.label}
             </button>
           ))}
@@ -325,7 +314,7 @@ export function AudienceSection() {
         <legend className="text-sm font-semibold">Пол</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {GENDERS.map((g) => (
-            <button key={g.id} type="button" aria-pressed={profile.gender === g.id} disabled={busy} onClick={() => void save({ gender: profile.gender === g.id ? null : g.id })} className={chip(profile.gender === g.id)}>
+            <button key={g.id} type="button" aria-pressed={gender === g.id} onClick={() => onGender(gender === g.id ? null : g.id)} className={chip(gender === g.id)}>
               {g.label}
             </button>
           ))}
@@ -335,12 +324,18 @@ export function AudienceSection() {
         <Icon name="shield" size={18} className="mt-px shrink-0 text-teal-text" />
         <span>Конфиденциально: хозяева, гости и рекламодатели не видят ваш возраст и пол. Партнёры получают только общие цифры, без имён. Повторное нажатие снимает выбор.</span>
       </p>
-      {(profile.age_range || profile.gender) && (
-        <button type="button" disabled={busy} onClick={() => void save({ age_range: null, gender: null })} className="text-sm font-semibold text-coral-text hover:underline disabled:opacity-60">
+      {(age || gender) && (
+        <button
+          type="button"
+          onClick={() => {
+            onAge(null);
+            onGender(null);
+          }}
+          className="text-sm font-semibold text-coral-text hover:underline"
+        >
           Стереть возраст и пол
         </button>
       )}
-      {msg && <p className={`text-sm font-medium ${msg.ok ? 'text-teal-text' : 'text-coral-text'}`} role="status">{msg.ok ? '✓ ' : ''}{msg.text}</p>}
     </div>
   );
 }
