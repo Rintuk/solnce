@@ -65,7 +65,7 @@ export default function CouponsForBusiness() {
       </Link>
 
       {/* Обложка: обещание + купон, как его видит гость */}
-      <section className="mt-3 grid items-center gap-8 overflow-hidden rounded-card bg-[linear-gradient(135deg,#F4E6CC_0%,#F8EEDC_55%,#FCF6EA_100%)] dark:bg-[linear-gradient(135deg,#0A2F35_0%,#134850_55%,#1F6268_100%)] px-6 py-8 text-[#0A2F35] shadow-soft dark:text-[#fff] md:grid-cols-[1.15fr_1fr] md:px-12 md:py-12">
+      <section className="mt-3 grid items-center gap-8 overflow-hidden rounded-card bg-[linear-gradient(135deg,#F4E6CC_0%,#F8EEDC_55%,#FCF6EA_100%)] dark:bg-[linear-gradient(135deg,#151838_0%,#25215A_55%,#3A2F78_100%)] px-6 py-8 text-[#0A2F35] shadow-soft dark:text-[#fff] md:grid-cols-[1.15fr_1fr] md:px-12 md:py-12">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.14em] text-coral-text dark:text-[rgb(255_255_255/0.8)]">Купоны для гостей</p>
           <h1 className="mt-2 font-display text-3xl font-bold leading-tight md:text-[44px]">Приводите гостей, а не просто показы</h1>

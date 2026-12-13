@@ -43,7 +43,7 @@ export default function ProfilePage() {
       {loading ? (
         <div className="h-40 animate-pulse rounded-card bg-white/60" aria-label="Загружаем профиль" />
       ) : signedIn ? (
-        <section className="relative rounded-card bg-gradient-to-br from-[#F4E6CC] via-[#F8EEDC] to-[#FCF6EA] p-5 text-[#0A2F35] shadow-soft md:p-6 dark:from-[#0A2F35] dark:via-[#134850] dark:to-[#1F6268] dark:text-[#fff]">
+        <section className="relative rounded-card bg-gradient-to-br from-[#F4E6CC] via-[#F8EEDC] to-[#FCF6EA] p-5 text-[#0A2F35] shadow-soft md:p-6 dark:from-[#151838] dark:via-[#25215A] dark:to-[#3A2F78] dark:text-[#fff]">
           {/* солнце и волна на фоне */}
           {/* обрезаем только фон — меню и ошибки фото должны выходить за плашку */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-card">

@@ -20,7 +20,7 @@ const inp = 'h-12 w-full rounded-btn border border-line bg-white px-4 text-[15px
 export default function BusinessPage() {
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-6 md:px-8 md:py-10">
-      <section className="flex flex-col items-center gap-6 rounded-card bg-[linear-gradient(135deg,#F4E6CC_0%,#F8EEDC_55%,#FCF6EA_100%)] dark:bg-[linear-gradient(135deg,#0A2F35_0%,#134850_55%,#1F6268_100%)] px-6 py-8 text-[#0A2F35] shadow-soft dark:text-[#fff] md:flex-row md:px-12 md:py-12">
+      <section className="flex flex-col items-center gap-6 rounded-card bg-[linear-gradient(135deg,#F4E6CC_0%,#F8EEDC_55%,#FCF6EA_100%)] dark:bg-[linear-gradient(135deg,#151838_0%,#25215A_55%,#3A2F78_100%)] px-6 py-8 text-[#0A2F35] shadow-soft dark:text-[#fff] md:flex-row md:px-12 md:py-12">
         <div className="flex-1">
           <p className="text-sm font-semibold uppercase tracking-[0.14em] text-coral-text dark:text-[rgb(255_255_255/0.8)]">Рекламодателям</p>
           <h1 className="mt-2 font-display text-3xl font-bold leading-tight md:text-[44px]">Реклама на Uplace</h1>

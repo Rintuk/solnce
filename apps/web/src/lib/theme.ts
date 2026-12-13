@@ -13,7 +13,7 @@ export const THEME_OPTIONS: { id: ThemeChoice; label: string; note: string }[] =
 ];
 
 /** Цвет строки состояния браузера под тему */
-export const THEME_BAR = { light: '#FAF7F2', dark: '#0D1B1E' } as const;
+export const THEME_BAR = { light: '#FAF7F2', dark: '#090A18' } as const;
 
 /**
  * Скрипт в <head>: ставит класс до отрисовки, чтобы не мигала светлая тема.
