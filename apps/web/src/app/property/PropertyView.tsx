@@ -268,12 +268,14 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
                   { icon: 'area', value: p.areaM2, label: 'м²' },
                 ] as const
               ).map((f) => (
-                <li key={f.icon} className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl bg-white px-1 py-3 text-center shadow-[0_4px_14px_rgba(10,47,53,0.06)] sm:gap-2 sm:rounded-[18px] sm:py-3.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-soft text-teal-text sm:h-11 sm:w-11">
-                    <Icon name={f.icon} size={20} />
+                <li key={f.icon} className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl bg-white px-1 py-3 text-center shadow-[0_4px_14px_rgba(10,47,53,0.06)] sm:gap-2 sm:rounded-[18px] sm:py-3.5 md:flex-row md:justify-center md:gap-2.5 md:rounded-2xl md:px-3 md:py-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-soft text-teal-text sm:h-11 sm:w-11 md:h-8 md:w-8">
+                    <Icon name={f.icon} size={18} />
                   </span>
-                  <span className="text-lg font-bold leading-none tabular-nums sm:text-xl">{f.value}</span>
-                  <span className="max-w-full truncate text-[11px] leading-tight text-muted sm:text-xs">{f.label}</span>
+                  <span className="flex min-w-0 flex-col items-center gap-1.5 sm:gap-2 md:flex-row md:items-baseline md:gap-1.5">
+                    <span className="text-lg font-bold leading-none tabular-nums sm:text-xl md:text-base">{f.value}</span>
+                    <span className="max-w-full truncate text-[11px] leading-tight text-muted sm:text-xs md:text-sm">{f.label}</span>
+                  </span>
                 </li>
               ))}
             </ul>
