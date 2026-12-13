@@ -18,7 +18,7 @@ export function SiteFooter() {
         <div>
           <Logo />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted">
-            Жильё для отдыха, жизни и бизнеса напрямую у хозяев: без комиссии, бронь — бесплатный запрос, оплата хозяину при заселении.
+            Жильё для отдыха, жизни и бизнеса напрямую у хозяев: Без комиссии! Быстро! Удобно! Бесплатно!
           </p>
           <a
             href={BRAND.instagramUrl}
