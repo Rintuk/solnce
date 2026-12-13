@@ -40,7 +40,7 @@ export function PropertyCard(props: { property: Property; compact?: boolean; lin
       {/* в рамке места меньше — расстояние не показываем, чтобы не обрезалось («5…») */}
       <CardBody {...props} noDistance />
       <span
-        className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold text-[#fff] ring-2 ring-[rgb(255_255_255/0.85)]"
+        className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-3.5 py-1 text-[13px] font-semibold text-[#fff] ring-2 ring-[rgb(255_255_255/0.85)]"
         style={{ backgroundColor: FRAMES[frame].bg }}
       >
         Спецпредложение

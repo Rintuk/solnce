@@ -182,7 +182,7 @@ export function SearchExplorer() {
           </div>
         </AfterPause>
       ) : view === 'list' ? (
-        <div className="grid gap-5 pb-10 pt-1 sm:grid-cols-2 sm:gap-6 md:pb-16 md:pt-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid gap-7 pb-10 pt-1 sm:grid-cols-2 sm:gap-8 md:pb-16 md:pt-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((p) => (
             <PropertyCard key={p.id} property={p} linkQuery={linkQuery} />
           ))}
