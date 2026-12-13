@@ -38,7 +38,10 @@ export function PropertyCard(props: { property: Property; compact?: boolean; lin
   return (
     <div className="relative rounded-[30px] p-[7px] shadow-[0_8px_22px_rgba(10,47,53,0.22)] ring-1 ring-black/10" style={frameStyle(frame)}>
       {/* в рамке места меньше — расстояние не показываем, чтобы не обрезалось («5…») */}
-      <CardBody {...props} noDistance />
+      {/* тонкий светлый зазор (~1 мм) между узором и фото — как паспарту у картины */}
+      <div className="rounded-[23px] bg-[#FFFDF8] p-[3px] [&>article]:rounded-[20px] [&>article]:shadow-none">
+        <CardBody {...props} noDistance />
+      </div>
       <span
         className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-3.5 py-1 text-[13px] font-semibold text-[#fff] ring-2 ring-[rgb(255_255_255/0.85)]"
         style={{ backgroundColor: FRAMES[frame].bg }}
