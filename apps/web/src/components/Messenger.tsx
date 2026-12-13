@@ -1,5 +1,6 @@
 'use client';
 
+import { PageTitle } from '@/components/PageTitle';
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -86,7 +87,7 @@ export function Messenger({ activeId, fromPropertyId = null }: { activeId: strin
       <div className="grid grid-cols-[minmax(0,1fr)] overflow-hidden md:h-[calc(100vh-130px)] md:grid-cols-[340px_minmax(0,1fr)] md:rounded-card md:bg-white md:shadow-soft">
         <aside ref={asidePull.ref} className={`${activeId ? 'hidden md:block' : 'block'} border-line md:border-r`}>
           <PullIndicator pull={asidePull.pull} loading={asidePull.loading} ready={asidePull.ready} />
-          <h1 className="px-4 pb-2 pt-6 font-display text-3xl font-bold md:px-5 md:pt-5 md:text-2xl">Сообщения</h1>
+          <PageTitle icon="chat" tone="teal" className="px-4 pb-2 pt-6 md:px-5 md:pt-5 md:!text-2xl">Сообщения</PageTitle>
           {mine.length === 0 ? (
             <div className="flex flex-col items-center px-6 py-10 text-center">
               <Kapi pose="chat-coffee" height={110} />

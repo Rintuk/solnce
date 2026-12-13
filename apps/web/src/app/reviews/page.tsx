@@ -1,5 +1,6 @@
 'use client';
 
+import { PageTitle } from '@/components/PageTitle';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
@@ -222,7 +223,7 @@ function TaskCard({ t, open, onOpen, onSubmit }: { t: ReviewTask; open: boolean;
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-[900px] px-4 py-6 md:px-8">
-      <h1 className="font-display text-3xl font-bold md:text-4xl">Отзывы</h1>
+      <PageTitle icon="star" tone="sand">Отзывы</PageTitle>
       {children}
     </div>
   );

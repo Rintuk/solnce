@@ -1,5 +1,6 @@
 'use client';
 
+import { PageTitle } from '@/components/PageTitle';
 import Link from 'next/link';
 import { useState } from 'react';
 import { formatPrice, formatRange, getProperty, guestsLabel } from '@solnce/api-client';
@@ -37,7 +38,7 @@ export default function TripsPage() {
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-6 md:px-8">
-      <h1 className="font-display text-3xl font-bold md:text-4xl">Мои поездки</h1>
+      <PageTitle icon="suitcase" tone="teal">Мои поездки</PageTitle>
 
       {!signedIn ? (
         <Empty title="Поездки хранятся в аккаунте" text="Войди — и здесь появятся твои запросы на бронь и подтверждённые поездки.">

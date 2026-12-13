@@ -1,5 +1,6 @@
 'use client';
 
+import { PageTitle } from '@/components/PageTitle';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -57,12 +58,7 @@ function Coupons() {
 
   return (
     <div className="mx-auto max-w-xl px-4 pb-28 pt-4 md:pb-12">
-      <div className="flex items-center gap-3">
-        <Link href="/profile" aria-label="Назад" className="flex h-11 w-11 items-center justify-center rounded-btn border border-line bg-white">
-          <Icon name="back" size={20} />
-        </Link>
-        <h1 className="font-display text-3xl font-bold">Мои купоны</h1>
-      </div>
+      <PageTitle icon="gift" tone="coral">Мои купоны</PageTitle>
 
       <div role="tablist" className="mt-4 flex gap-1 rounded-btn border border-line bg-white p-1">
         {tabs.map((t) => (

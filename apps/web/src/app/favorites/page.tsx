@@ -1,5 +1,6 @@
 'use client';
 
+import { PageTitle } from '@/components/PageTitle';
 import Link from 'next/link';
 import { getProperties } from '@solnce/api-client';
 import { PropertyCard } from '@/components/PropertyCard';
@@ -17,7 +18,7 @@ export default function FavoritesPage() {
   if (!signedIn)
     return (
       <div className="mx-auto max-w-[760px] px-4 py-6 md:px-8">
-        <h1 className="font-display text-3xl font-bold md:text-4xl">Избранное</h1>
+        <PageTitle icon="heart" tone="coral">Избранное</PageTitle>
         <div className="mt-6 flex flex-col items-center rounded-card bg-white p-8 text-center shadow-soft">
           <Kapi pose="happy" height={140} className="h-[140px] w-auto" />
           <p className="mt-4 font-display text-2xl font-bold">Избранное хранится в аккаунте</p>
@@ -30,7 +31,7 @@ export default function FavoritesPage() {
     );
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 md:px-8">
-      <h1 className="font-display text-3xl font-bold md:text-4xl">Избранное</h1>
+      <PageTitle icon="heart" tone="coral">Избранное</PageTitle>
       {items.length === 0 ? (
         <AfterPause ms={700}>
           <div className="mt-10 flex flex-col items-center rounded-card bg-white p-10 text-center shadow-soft">

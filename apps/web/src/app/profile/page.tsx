@@ -1,5 +1,6 @@
 'use client';
 
+import { IconBubble, type Tone } from '@/components/PageTitle';
 import { startRadarPushTest } from '@/components/RadarPushTest';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -246,13 +247,6 @@ function PasswordSection({ email }: { email: string }) {
   );
 }
 
-type Tone = 'teal' | 'coral' | 'sand' | 'violet';
-const TONE: Record<Tone, string> = {
-  teal: 'bg-teal-soft text-teal-text',
-  coral: 'bg-coral-soft text-coral-text',
-  sand: 'bg-sand-soft text-[#9A6A12] dark:text-[#E9C46A]',
-  violet: 'bg-[#EEEAFB] text-[#5B4BB7] dark:bg-[#26213F] dark:text-[#B4A8F5]',
-};
 
 /** Тема оформления: авто (как на устройстве), светлая, ночная */
 function ThemeRow() {
@@ -281,12 +275,9 @@ function ThemeRow() {
   );
 }
 
+/** Значок в цветной плашке — общий с заголовками разделов */
 function Bubble({ icon, tone }: { icon: IconName; tone: Tone }) {
-  return (
-    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${TONE[tone]}`} aria-hidden="true">
-      <Icon name={icon} size={20} />
-    </span>
-  );
+  return <IconBubble icon={icon} tone={tone} />;
 }
 
 function GroupTitle({ children }: { children: ReactNode }) {

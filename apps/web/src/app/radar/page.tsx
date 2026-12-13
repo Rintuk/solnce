@@ -1,5 +1,6 @@
 'use client';
 
+import { PageTitle } from '@/components/PageTitle';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -34,10 +35,9 @@ export default function RadarPage() {
 
   return (
     <div className="mx-auto max-w-[760px] px-4 py-6 md:px-8">
-      <h1 className="flex items-center gap-2 font-display text-3xl font-bold md:text-4xl">
-        <Icon name="radar" size={30} className="text-teal-text" />
+      <PageTitle icon="radar" tone="teal">
         Радар
-      </h1>
+      </PageTitle>
       <p className="mt-2 text-ink/80">
         Сохрани поиск — и я пришлю уведомление, когда появится новое жильё, освободятся нужные даты или снизится цена.
       </p>

@@ -1,5 +1,6 @@
 'use client';
 
+import { PageTitle } from '@/components/PageTitle';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -62,7 +63,7 @@ export default function NotificationsPage() {
   return (
     <div className="mx-auto max-w-[760px] px-4 py-6 md:px-8">
       <div className="flex items-end justify-between gap-3">
-        <h1 className="font-display text-3xl font-bold md:text-4xl">Уведомления</h1>
+        <PageTitle icon="bell" tone="violet">Уведомления</PageTitle>
         {unread > 0 && (
           <button type="button" onClick={() => void markAllRead()} className="h-10 text-sm font-semibold text-teal-text underline-offset-4 hover:underline">
             Прочитать все
