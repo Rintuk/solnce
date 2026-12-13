@@ -41,6 +41,14 @@ export function ListingEditor({ initial }: { initial: HostListing }) {
   const { saveListing } = useApp();
   const stepId = (STEPS.find((s) => s.id === params.get('step'))?.id ?? 'place') as StepId;
   const idx = STEPS.findIndex((s) => s.id === stepId);
+  // текущий шаг всегда виден: лента шагов на телефоне сама подкручивается к нему
+  const stepsNav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = stepsNav.current;
+    const el = nav?.querySelector<HTMLElement>(`[data-step="${stepId}"]`);
+    if (!nav || !el || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollTo({ left: el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' });
+  }, [stepId]);
   const [l, setL] = useState<HostListing>(initial);
   const [saved, setSaved] = useState<'idle' | 'saving' | 'saved'>('idle');
   const dirty = useRef(false);
@@ -103,7 +111,7 @@ export function ListingEditor({ initial }: { initial: HostListing }) {
       </div>
 
       {/* Шаги */}
-      <nav aria-label="Шаги" className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1">
+      <nav ref={stepsNav} aria-label="Шаги" className="no-scrollbar relative -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 after:block after:w-2 after:shrink-0 after:content-[''] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:after:hidden">
         {STEPS.map((s, i) => {
           const done = s.id !== 'publish' && stepIssues(l, s.id).length === 0 && (s.optional ? true : true);
           const on = s.id === stepId;
@@ -113,6 +121,7 @@ export function ListingEditor({ initial }: { initial: HostListing }) {
               type="button"
               onClick={() => go(s.id)}
               aria-current={on ? 'step' : undefined}
+              data-step={s.id}
               className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition ${on ? 'bg-ink text-white' : 'border border-line bg-white hover:border-muted'}`}
             >
               <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${on ? 'bg-white/20' : done && s.id !== 'publish' ? 'bg-teal text-white' : 'bg-line text-ink'}`}>
