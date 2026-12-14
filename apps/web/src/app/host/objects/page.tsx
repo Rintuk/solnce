@@ -16,11 +16,16 @@ import { AfterPause } from '@/components/AfterPause';
 /** Мои объекты: объявления хозяина, добавление и переход к редактированию */
 export default function HostObjectsPage() {
   const router = useRouter();
-  const { items, ready, ownerId, hostName, saveListing, removeListing } = useOwnListings();
+  const { items: live, ready, ownerId, hostName, saveListing, removeListing } = useOwnListings();
   const [confirm, setConfirm] = useState<string | null>(null);
+  // Пока открывается редактор, список «замораживаем»: иначе новый пустой черновик успевал мелькнуть карточкой
+  const [frozen, setFrozen] = useState<typeof live | null>(null);
+  const items = frozen ?? live;
 
   const add = () => {
     if (!ownerId) return router.push('/login?next=/host/objects');
+    if (frozen) return;
+    setFrozen(live);
     const d = newDraft(ownerId, hostName);
     saveListing(d);
     router.push(routes.edit(d.id, 'place'));
@@ -36,7 +41,7 @@ export default function HostObjectsPage() {
           onClick={add}
           className="btn-3d mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-btn bg-coral font-semibold text-white hover:bg-coral-dark md:w-auto md:px-8"
         >
-          <Icon name="plus" size={18} /> Добавить объект
+          {frozen ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Icon name="plus" size={18} />} Добавить объект
         </button>
       )}
 
@@ -51,7 +56,7 @@ export default function HostObjectsPage() {
               onClick={add}
               className="btn-3d mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-btn bg-coral font-semibold text-white hover:bg-coral-dark sm:w-auto sm:px-8"
             >
-              <Icon name="plus" size={18} /> Добавить объект
+              {frozen ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Icon name="plus" size={18} />} Добавить объект
             </button>
           </div>
         </AfterPause>

@@ -66,7 +66,10 @@ export default function ManageListingPage() {
 function ManageListing() {
   const id = useSearchParams().get('id') ?? '';
   const router = useRouter();
-  const listing = useEditableListing(id);
+  const live = useEditableListing(id);
+  // после удаления страница остаётся как была, пока не откроется список (без мелькания пустоты)
+  const [gone, setGone] = useState<HostListing | null>(null);
+  const listing = gone ?? live;
   const views = useViews();
   const { bookings } = useApp();
   const { saveListing, removeListing } = useOwnListings();
@@ -95,6 +98,7 @@ function ManageListing() {
   const setStatus = (status: HostListing['status']) => saveListing(normalize({ ...l, status }));
 
   const doDelete = () => {
+    setGone(l);
     if (hostPropertyIds.includes(l.id)) {
       // объект-пример: запоминаем, что удалён
       saveListing({ ...l, status: 'deleted' });

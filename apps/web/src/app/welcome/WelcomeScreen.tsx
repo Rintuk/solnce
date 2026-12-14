@@ -90,7 +90,8 @@ export function WelcomeScreen() {
 
   const leave = () => router.replace(role === 'host' && next === '/' ? '/host' : next);
 
-  if (loading || !signedIn) {
+  // уже прошёл знакомство — уводим дальше, первый шаг не показываем
+  if (loading || !signedIn || (profile?.onboarded && !finished)) {
     return <div className="flex min-h-[60vh] items-center justify-center text-muted">Загружаем…</div>;
   }
 
