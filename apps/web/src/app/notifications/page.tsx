@@ -27,6 +27,7 @@ const KIND: Record<NotificationKind, { icon: IconName; tone: string }> = {
   offer: { icon: 'gift', tone: 'bg-coral-soft text-coral-text' },
   demand: { icon: 'radar', tone: 'bg-teal-soft text-teal-text' },
   review: { icon: 'star', tone: 'bg-sand text-ink' },
+  support: { icon: 'help', tone: 'bg-teal-soft text-teal-text' },
 };
 
 /** «5 мин назад», «вчера в 14:05», «12 дек» */

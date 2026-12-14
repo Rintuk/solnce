@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import { useAuth, useRole } from '@/lib/auth';
 import { stripBase } from '@/lib/routes';
 import { AdmIco, type AdmIcon } from './Dash';
+import { useTickets } from '@/lib/support';
 
 /** Рамка раздела администратора: доступ только с ролью admin */
 export function AdminShell({ title, subtitle, actions, children }: { title: string; subtitle?: string; actions?: ReactNode; children: ReactNode }) {
@@ -70,12 +71,15 @@ const NAV: { href: string; label: string; icon: AdmIcon }[] = [
   { href: '/admin/users', label: 'Люди', icon: 'user' },
   { href: '/admin/ads', label: 'Реклама', icon: 'ads' },
   { href: '/admin/coupons', label: 'Купоны', icon: 'gift' },
+  { href: '/admin/support', label: 'Поддержка', icon: 'support' },
 ];
 
 /** Меню разделов: на компьютере — колонка слева, на телефоне — лента вбок */
 function AdminNav() {
   const path = stripBase(usePathname() ?? '').replace(/\/$/, '') || '/';
   const { profile } = useAuth();
+  // обращения без ответа — цифра у «Поддержки»
+  const queue = useTickets('all').tickets.filter((t) => t.staffUnread && t.status !== 'closed').length;
   return (
     <aside className="lg:sticky lg:top-[85px] lg:self-start">
       <div className="adm-card mb-3 hidden items-center gap-3 p-3 lg:flex">
@@ -103,6 +107,9 @@ function AdminNav() {
             >
               <AdmIco name={n.icon} size={22} />
               {n.label}
+              {n.href === '/admin/support' && queue > 0 && (
+                <span className="adm-grad ml-auto min-w-5 rounded-full px-1.5 text-center text-[11px] font-bold leading-5 text-[#fff]">{queue}</span>
+              )}
             </Link>
           );
         })}

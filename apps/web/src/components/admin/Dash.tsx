@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { asset } from '@/lib/routes';
 
 /** Значки панели (нарисованы в Gemini): светлая и ночная версии */
-export type AdmIcon = 'overview' | 'visitors' | 'search' | 'booking' | 'listing' | 'user' | 'ads' | 'gift' | 'funnel' | 'globe' | 'devices' | 'pulse';
+export type AdmIcon = 'overview' | 'visitors' | 'search' | 'booking' | 'listing' | 'user' | 'ads' | 'gift' | 'funnel' | 'globe' | 'devices' | 'pulse' | 'support';
 
 export function AdmIco({ name, size = 28, className = '' }: { name: AdmIcon; size?: number; className?: string }) {
   return (

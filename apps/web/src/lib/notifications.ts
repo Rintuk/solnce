@@ -17,7 +17,8 @@ export type NotificationKind =
   | 'moderation'
   | 'offer'
   | 'demand'
-  | 'review';
+  | 'review'
+  | 'support';
 
 export interface AppNotification {
   id: string;

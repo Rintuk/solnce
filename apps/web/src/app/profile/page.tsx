@@ -153,7 +153,7 @@ export default function ProfilePage() {
 
       <GroupTitle>Ещё</GroupTitle>
       <ul className="divide-y divide-line overflow-hidden rounded-card bg-white shadow-soft">
-        <Row icon="help" tone="teal" label="Помощь и поддержка" note="Чат, телефон, e-mail" />
+        <Row href="/support" icon="help" tone="teal" label="Помощь и поддержка" note="Написать нам, мои обращения" />
         <Row href={BRAND.instagramUrl} icon="instagram" tone="coral" label="Мы в Instagram" note={`@${BRAND.instagram} — новости, акции, Капи`} />
         <Row href="/business" icon="megaphone" tone="coral" label="Рекламодателям" note="Реклама кафе, проката, пансионата" />
         <Row href="/terms" icon="file" tone="violet" label="Условия использования" note="Правила сервиса" />
