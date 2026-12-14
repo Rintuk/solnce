@@ -181,7 +181,8 @@ export function matchesCategory(p: Property, c: CategoryId): boolean {
     case 'bungalow':
       return p.type === 'apartment';
     case 'overwater':
-      return p.area === 'resort' || p.type === 'guesthouse';
+      // «Отели»: гостевые дома и жильё в пансионате; квартиры и коттеджи в пансионате остаются в своих подборках
+      return p.type === 'guesthouse' || (p.area === 'resort' && !['apartment', 'house', 'villa'].includes(p.type));
     default:
       return p.categories.includes(c);
   }
