@@ -310,7 +310,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
 
           <section>
             <h2 className="font-display text-2xl font-bold">Об этом месте</h2>
-            <p className="mt-3 leading-relaxed text-ink/90">{p.description}</p>
+            <p className="mt-3 leading-relaxed text-ink/90 [overflow-wrap:anywhere]">{p.description}</p>
           </section>
 
           {(p.amenities.length > 0 || (p.customAmenities?.length ?? 0) > 0) && (
@@ -529,8 +529,10 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
           <Icon name="chat" />
         </Link>
         <div className="min-w-0 flex-1">
-          <TactileButton href={bookHref ?? undefined} disabled={!bookHref}>
-            Забронировать
+          <TactileButton href={bookHref ?? undefined} disabled={!bookHref} ariaLabel="Забронировать" className="!px-4">
+            {/* на узких телефонах полное слово не помещается рядом с ценой */}
+            <span className="max-[379px]:hidden">Забронировать</span>
+            <span className="min-[380px]:hidden">Бронь</span>
           </TactileButton>
         </div>
       </div>

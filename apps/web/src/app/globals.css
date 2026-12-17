@@ -45,6 +45,8 @@ body {
   background: var(--color-cream);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  /* длинная ссылка или слово без пробелов в тексте хозяина или гостя не распирает страницу вбок */
+  overflow-wrap: break-word;
 }
 
 input[type="range"] {
