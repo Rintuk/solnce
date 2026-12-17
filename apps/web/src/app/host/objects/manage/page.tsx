@@ -97,6 +97,9 @@ function ManageListing() {
   const issues = publishIssues(l);
   const st = STATUS_LABEL[l.status];
   const perf = l.status === 'draft' ? null : { views: views[l.id]?.length ?? 0, requests: bookings.filter((b) => b.propertyId === l.id).length };
+  // предстоящие запросы и брони — при удалении объявления база их отменит (миграция 045)
+  const today = new Date().toISOString().slice(0, 10);
+  const upcoming = bookings.filter((b) => b.propertyId === l.id && (b.status === 'pending' || b.status === 'confirmed') && b.checkOut > today).length;
   const setStatus = (status: HostListing['status']) => saveListing(normalize({ ...l, status }));
 
   const doDelete = () => {
@@ -214,6 +217,11 @@ function ManageListing() {
             <div role="alertdialog" aria-label="Подтверждение удаления" className="rounded-card bg-coral-soft p-4">
               <p className="font-semibold">Удалить объявление «{l.title || 'Без названия'}»?</p>
               <p className="mt-1 text-sm text-ink/80">Фото и все данные объявления будут удалены. Отменить это нельзя. Если хотите на время убрать его из поиска — лучше «Скрыть».</p>
+              {upcoming > 0 && (
+                <p className="mt-2 text-sm font-semibold text-coral-text">
+                  По объявлению {upcoming} {plural(upcoming, ['предстоящая бронь', 'предстоящие брони', 'предстоящих броней'])} — {upcoming === 1 ? 'она будет отменена' : 'они будут отменены'}, гости получат уведомление.
+                </p>
+              )}
               <div className="mt-3 flex gap-2">
                 <button type="button" onClick={doDelete} className="btn-3d-danger h-11 rounded-btn bg-coral-text px-4 text-sm font-semibold text-white">
                   Да, удалить
