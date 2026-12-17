@@ -2,7 +2,7 @@ import { BonusNotifier } from '@/components/bonus/BonusNotifier';
 import { GiftTest } from '@/components/gift/GiftTest';
 import { RadarPushTest } from '@/components/RadarPushTest';
 import type { Metadata, Viewport } from 'next';
-import { Inter, Lora, Outfit } from 'next/font/google';
+import { Inter, Lora, Noto_Color_Emoji, Outfit } from 'next/font/google';
 import { AppProvider } from '@/lib/store';
 import { AuthProvider } from '@/lib/auth';
 import { PwaSetup } from '@/lib/pwa';
@@ -17,6 +17,9 @@ import { PageTracker } from '@/components/PageTracker';
 const inter = Inter({ subsets: ['latin', 'cyrillic'], variable: '--font-inter', display: 'swap' });
 /** Шрифт названия Uplace (геометрический, как в логотипе) */
 const outfit = Outfit({ subsets: ['latin'], weight: ['700'], variable: '--font-outfit', display: 'swap' });
+/** Эмодзи одинаковые на всех устройствах: на старых Windows системный шрифт не знает новых (🥳, 🪅) и рисует квадраты.
+ *  Браузер качает только те кусочки шрифта, где есть нужные эмодзи. */
+const emoji = Noto_Color_Emoji({ subsets: ['emoji'], weight: '400', variable: '--font-emoji', display: 'swap', preload: false, adjustFontFallback: false });
 const lora = Lora({ subsets: ['latin', 'cyrillic'], weight: ['600', '700'], variable: '--font-lora', display: 'swap' });
 
 export const metadata: Metadata = {
@@ -51,7 +54,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ru" className={`${inter.variable} ${lora.variable} ${outfit.variable}`} suppressHydrationWarning>
+    <html lang="ru" className={`${inter.variable} ${lora.variable} ${outfit.variable} ${emoji.variable}`} suppressHydrationWarning>
       <head>
         {/* ночная тема — до отрисовки, без мигания */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
