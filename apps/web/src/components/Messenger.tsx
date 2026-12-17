@@ -15,6 +15,7 @@ import { useApp } from '@/lib/store';
 import { propertyOwner } from '@/lib/listings';
 import { DELETE_WINDOW_MS, canDelete, parseChatId, timeLabel, unreadFor, useChats, type Chat } from '@/lib/chats';
 import { AfterPause } from '@/components/AfterPause';
+import { usePhoneGate } from '@/components/PhoneVerify';
 import { initialsOf } from '@/lib/auth';
 
 /** Имя хозяина объявления */
@@ -174,6 +175,7 @@ function ChatView({
   const other = side === 'guest' ? hostNameOf(meta.propertyId) : meta.guestName;
   const messages = chat?.messages ?? [];
   const [draft, setDraft] = useState('');
+  const phone = usePhoneGate('Чтобы написать сообщение, подтвердите номер телефона.');
   const endRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -273,8 +275,11 @@ function ChatView({
 
   const submit = () => {
     if (!draft.trim()) return;
-    onSend(draft);
-    setDraft('');
+    const text = draft;
+    phone.guard(() => {
+      onSend(text);
+      setDraft('');
+    });
   };
 
   return (
@@ -416,6 +421,7 @@ function ChatView({
           <Icon name="send" size={20} />
         </button>
       </form>
+      {phone.dialog}
     </section>
   );
 }

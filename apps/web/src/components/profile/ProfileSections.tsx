@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { useAuth } from '@/lib/auth';
 import { removeAvatarFiles, uploadAvatar } from '@/lib/avatar';
-import { PHONE_RE } from '@/lib/contact';
+import { PhoneVerify } from '@/components/PhoneVerify';
 import { AGE_RANGES, GENDERS, type AgeRange, type Gender } from '@/lib/audience';
 import { Avatar } from '@/components/Avatar';
 
@@ -98,7 +98,6 @@ function CameraIcon() {
 /* ---------- Личные данные (имя и почта — из входа, не меняются) ---------- */
 export function ProfileDetails() {
   const { profile, updateProfile } = useAuth();
-  const [phone, setPhone] = useState(profile?.phone ?? '');
   const [about, setAbout] = useState(profile?.about ?? '');
   const [age, setAge] = useState<AgeRange | null>(profile?.age_range ?? null);
   const [gender, setGender] = useState<Gender | null>(profile?.gender ?? null);
@@ -106,15 +105,13 @@ export function ProfileDetails() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   if (!profile) return null;
 
-  const phoneClean = phone.trim();
-  const phoneOk = !phoneClean || PHONE_RE.test(phoneClean);
-  const changed = phoneClean !== (profile.phone ?? '') || about.trim() !== (profile.about ?? '') || age !== (profile.age_range ?? null) || gender !== (profile.gender ?? null);
+  const changed = about.trim() !== (profile.about ?? '') || age !== (profile.age_range ?? null) || gender !== (profile.gender ?? null);
 
   const save = async () => {
-    if (!phoneOk || busy) return;
+    if (busy) return;
     setBusy(true);
     setMsg(null);
-    const r = await updateProfile({ phone: phoneClean || null, about: about.trim() || null, age_range: age, gender });
+    const r = await updateProfile({ about: about.trim() || null, age_range: age, gender });
     setBusy(false);
     setMsg(r.error ? { ok: false, text: r.error } : { ok: true, text: 'Сохранено' });
   };
@@ -139,21 +136,13 @@ export function ProfileDetails() {
       <p className="mt-1 text-xs text-muted">Имя и почта берутся из входа и не меняются</p>
 
       <div className="mt-4 space-y-4 border-t border-line pt-4">
-        <label className="block">
+        <div>
           <span className="text-sm font-semibold">Телефон</span>
-          <span className="ml-2 text-xs text-muted">необязательно</span>
-          <span className="mt-0.5 block text-xs text-muted">Увидит только тот, с кем у вас подтверждена бронь, — чтобы созвониться о заезде. В объявлениях и поиске номера нет.</span>
-          <input
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value.slice(0, 20))}
-            placeholder="+996 555 123 456"
-            className={`mt-1.5 h-12 w-full rounded-btn border bg-white px-4 text-base outline-none focus:border-teal ${phoneOk ? 'border-line' : 'border-coral'}`}
-          />
-          {!phoneOk && <span className="mt-1 block text-xs text-coral-text">Цифры, пробелы и «+», от 6 до 20 символов</span>}
-        </label>
+          <span className="mt-0.5 block text-xs text-muted">Подтверждается через Telegram — без него нельзя писать хозяевам, бронировать и публиковать жильё. Номер увидит только тот, с кем у вас подтверждена бронь.</span>
+          <div className="mt-2">
+            <PhoneVerify />
+          </div>
+        </div>
         <label className="block">
           <span className="text-sm font-semibold">О себе</span>
           <span className="ml-2 text-xs text-muted">необязательно</span>
@@ -177,7 +166,7 @@ export function ProfileDetails() {
 
       {/* одна кнопка на всё — в самом конце */}
       <div className="mt-5 flex items-center gap-3 border-t border-line pt-4">
-        <button type="button" disabled={!changed || !phoneOk || busy} onClick={() => void save()} className="btn-3d h-11 rounded-btn bg-coral px-6 font-semibold text-white disabled:opacity-50">
+        <button type="button" disabled={!changed || busy} onClick={() => void save()} className="btn-3d h-11 rounded-btn bg-coral px-6 font-semibold text-white disabled:opacity-50">
           {busy ? 'Сохраняем…' : 'Сохранить'}
         </button>
         {msg && <span className={`text-sm font-medium ${msg.ok ? 'text-teal-text' : 'text-coral-text'}`}>{msg.ok ? '✓ ' : ''}{msg.text}</span>}

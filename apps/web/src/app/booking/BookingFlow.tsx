@@ -35,6 +35,7 @@ import { TEST_SHOWCASE_BOOKING, isShowcase } from '@/lib/db';
 import { useOfferFor } from '@/lib/offers';
 import { AfterPause } from '@/components/AfterPause';
 import { track } from '@/lib/track';
+import { usePhoneGate } from '@/components/PhoneVerify';
 
 const FLEX = [0, 1, 3, 7];
 
@@ -78,6 +79,7 @@ function BookingForm({
   const host = getHost(p.hostId)!;
   const { addBooking } = useApp();
   const { signedIn, profile } = useAuth();
+  const phone = usePhoneGate('Чтобы отправить запрос хозяину, подтвердите номер телефона.');
   const isHost = useRole() !== 'guest'; // хозяин и администратор не бронируют
   useEffect(() => track('booking_open', { listingId: id }), [id]);
   const router = useRouter();
@@ -130,6 +132,12 @@ function BookingForm({
       });
       return router.push(`/login?next=${encodeURIComponent(routes.booking(p.id, String(back)))}`);
     }
+    phone.guard(request);
+  };
+
+  // сам запрос — после проверки номера (окно подтверждения вызывает его, когда номер подтверждён)
+  const request = () => {
+    if (!q || !range.checkIn || !range.checkOut) return;
     setSending(true);
     setSendError(null);
     void addBooking({
@@ -353,6 +361,7 @@ function BookingForm({
           </div>
         </aside>
       </div>
+      {phone.dialog}
     </div>
   );
 }

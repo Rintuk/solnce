@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AmenityId, ExperienceId, HostListing, RuleId, Scene, SeasonalPrice } from '@solnce/types';
 import { amenities, experiences as catalog, formatMeters, formatPrice, formatRange, HOST_LANGUAGES, houseRules, KGS_PER_USD, regions, settlements, toISODate } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
+import { usePhoneGate } from '@/components/PhoneVerify';
 import { PropertyCard } from '@/components/PropertyCard';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
 import { Stepper } from '@/components/Stepper';
@@ -981,6 +982,7 @@ function SeasonsCard({ l, update }: StepProps) {
 /* ---------- 8. Публикация ---------- */
 function PublishStep({ l, update, issues, go, onSaveDraft }: StepProps & { issues: { step: StepId; text: string }[]; go: (s: StepId) => void; onSaveDraft: () => void }) {
   const ready = issues.length === 0;
+  const phone = usePhoneGate('Чтобы опубликовать объявление, подтвердите номер телефона.');
   return (
     <div className="space-y-6">
       {!ready && (
@@ -1038,7 +1040,7 @@ function PublishStep({ l, update, issues, go, onSaveDraft }: StepProps & { issue
             <button
               type="button"
               disabled={!ready}
-              onClick={() => update({ status: 'published' })}
+              onClick={() => phone.guard(() => update({ status: 'published' }))}
               className="btn-3d h-13 w-full rounded-btn bg-coral py-3.5 text-base font-semibold text-white hover:bg-coral-dark disabled:opacity-50"
             >
               {l.status === 'hidden' ? 'Вернуть в поиск' : 'Опубликовать'}
@@ -1050,6 +1052,7 @@ function PublishStep({ l, update, issues, go, onSaveDraft }: StepProps & { issue
           Посмотреть как гость
         </Link>
       </Card>
+      {phone.dialog}
     </div>
   );
 }

@@ -26,6 +26,8 @@ export interface Profile {
   notify_demand?: boolean;
   /** Телефон и «о себе» (миграция 016) — видит только сам пользователь */
   phone?: string | null;
+  /** Когда номер подтверждён через Telegram (миграция 039). Без него нельзя писать, бронировать и публиковать */
+  phone_verified_at?: string | null;
   about?: string | null;
   /** Тестирует бонусные баллы — ставит администратор (миграция 023) */
   bonus_tester?: boolean;
@@ -43,6 +45,10 @@ interface AuthState {
   signedIn: boolean;
   /** Сохранить изменения профиля (имя, роль, валюта, регистрация завершена) */
   updateProfile: (patch: Partial<Pick<Profile, 'full_name' | 'role' | 'currency' | 'onboarded' | 'travel_style' | 'notify_demand' | 'avatar_url' | 'phone' | 'about' | 'age_range' | 'gender'>>) => Promise<{ error?: string }>;
+  /** Перечитать профиль с сервера (например, после подтверждения номера в боте) */
+  reloadProfile: () => Promise<void>;
+  /** Демо-режим: отметить номер подтверждённым (без бота) */
+  demoVerifyPhone: (phone: string) => void;
   signOut: () => Promise<void>;
   /** Выйти на всех устройствах */
   signOutEverywhere: () => Promise<void>;
@@ -281,6 +287,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setProfile((p) => (p ? { ...p, ...patch } : p));
         return {};
       },
+      reloadProfile: async () => {
+        if (user) await loadProfile(user);
+      },
+      demoVerifyPhone: (phone) => {
+        if (!getSupabaseBrowser() && profile) saveDemo({ ...profile, phone, phone_verified_at: new Date().toISOString() });
+      },
       signOut: async () => {
         const sb = getSupabaseBrowser();
         if (sb) await sb.auth.signOut();
@@ -460,7 +472,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
       },
     }),
-    [loading, user, profile, hasPassword],
+    [loading, user, profile, hasPassword, loadProfile],
   );
 
   return (

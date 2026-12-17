@@ -16,6 +16,7 @@ import { routes } from '@/lib/routes';
 import { useViews } from '@/lib/views';
 import { useApp } from '@/lib/store';
 import { AfterPause } from '@/components/AfterPause';
+import { usePhoneGate } from '@/components/PhoneVerify';
 
 /** Краткое содержимое раздела для списка */
 function summary(l: HostListing, step: StepId): string {
@@ -74,6 +75,7 @@ function ManageListing() {
   const { bookings } = useApp();
   const { saveListing, removeListing } = useOwnListings();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const phone = usePhoneGate('Чтобы объявление появилось в поиске, подтвердите номер телефона.');
 
   if (listing === undefined) return <HostShell bare><p className="py-20 text-center text-muted">Загружаем…</p></HostShell>;
   if (listing === null)
@@ -174,7 +176,7 @@ function ManageListing() {
           {l.status === 'hidden' && (
             <div className="flex flex-wrap items-center gap-2">
               <p className="flex-1 text-sm">Объявление скрыто: гости его не находят, новые запросы не приходят.</p>
-              <button type="button" disabled={issues.length > 0} onClick={() => setStatus('published')} className="btn-3d h-11 rounded-btn bg-coral px-4 text-sm font-semibold text-white disabled:opacity-50">
+              <button type="button" disabled={issues.length > 0} onClick={() => phone.guard(() => setStatus('published'))} className="btn-3d h-11 rounded-btn bg-coral px-4 text-sm font-semibold text-white disabled:opacity-50">
                 Вернуть в поиск
               </button>
             </div>
@@ -228,6 +230,7 @@ function ManageListing() {
           )}
         </div>
       </div>
+      {phone.dialog}
     </HostShell>
   );
 }
