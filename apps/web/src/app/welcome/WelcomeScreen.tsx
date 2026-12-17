@@ -93,8 +93,8 @@ export function WelcomeScreen() {
   const scene: Record<Step, { pose: KapiPose; say: ReactNode }> = {
     name: { pose: 'welcome', say: 'Привет, я Капи! Помогу найти жильё для отдыха или сдать своё — у воды, в горах или в городе. Как тебя зовут?' },
     phone: {
-      pose: 'phone',
-      say: `${firstName}, подтвердим номер? Это защищает от мошенников: у каждого на Uplace настоящий номер. Когда бронь подтвердят, вы с хозяином сможете созвониться`,
+      pose: 'verify',
+      say: `${firstName}, у меня к тебе маленькая просьба: подтверди, пожалуйста, номер телефона через Telegram. Так я защищаю всех от мошенников — за каждым аккаунтом на Uplace стоит настоящий человек. Это займёт полминуты`,
     },
     role: {
       pose: role === 'host' ? 'host' : role === 'guest' ? 'search' : 'map',
@@ -149,7 +149,7 @@ export function WelcomeScreen() {
           <PhoneVerify onDone={() => setStep('role')} />
           <p className="mt-3 flex gap-2 rounded-btn border border-teal/30 bg-white p-3 text-sm font-medium leading-5 text-ink">
             <Icon name="shield" size={18} className="mt-px shrink-0 text-teal-text" />
-            <span>Без подтверждённого номера нельзя писать хозяевам, бронировать и публиковать жильё — так мы отсекаем мошенников. Номер увидит только тот, с кем у тебя подтверждена бронь</span>
+            <span>Номер не показывается в объявлениях и поиске — его увидит только тот, с кем у тебя будет подтверждённая бронь. Без подтверждения можно смотреть жильё, но нельзя писать хозяевам, бронировать и сдавать своё</span>
           </p>
           <button type="button" onClick={() => setStep('role')} className="mt-2 h-11 w-full rounded-full text-sm font-semibold text-ink/70 hover:bg-white/60">
             Позже — пока только посмотрю
