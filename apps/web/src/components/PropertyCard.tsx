@@ -123,10 +123,10 @@ function CardBodyBelow({ property, compact = false, linkQuery = '' }: { property
           {/* цена прижата к низу — у карточек в ряду она на одной линии */}
           <div className="mt-auto pt-2.5">
             <div className="border-t border-line" />
-            <p className="mt-2 text-[13px] leading-tight text-ink">
+            <p className="mt-2 text-right text-[13px] leading-tight text-ink">
               от <span className="text-[20px] font-bold">{formatNumber(property.pricePerNight)}</span> сом
             </p>
-            <p className="text-[12px] text-muted">сутки</p>
+            <p className="text-right text-[12px] text-muted">сутки</p>
           </div>
         </div>
         <span className="sr-only">{placeDistance(property)}</span>
