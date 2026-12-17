@@ -187,7 +187,7 @@ function AdminUsers() {
           ))}
         </ul>
       )}
-      <p className="mt-6 text-xs text-muted">Демо-режим: здесь те, кто входил в этом браузере. После подключения Supabase — все зарегистрированные.</p>
+      {!dbOn() && <p className="mt-6 text-xs text-muted">Демо-режим: здесь те, кто входил в этом браузере. После подключения Supabase — все зарегистрированные.</p>}
       {photo && <PhotoView src={photo.src} name={photo.name} onClose={() => setPhoto(null)} />}
     </AdminShell>
   );

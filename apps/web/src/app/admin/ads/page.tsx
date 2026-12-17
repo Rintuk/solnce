@@ -9,6 +9,7 @@ import { MAX_ADS, adIsLive, safeAdHref, useAds, type AdSlot } from '@/lib/ads';
 import { AD_LEAD_KINDS, useAdLeads } from '@/lib/adLeads';
 import { AGE_RANGES, GENDERS, fetchAudienceStats, type AudienceRow } from '@/lib/audience';
 import { PHOTO_LIMITS, compressImage, deletePhoto, savePhoto } from '@/lib/photos';
+import { dbOn } from '@/lib/db';
 
 const inp = 'h-11 w-full rounded-btn border border-line bg-white px-3 text-sm outline-none focus:border-teal';
 
@@ -90,7 +91,7 @@ export default function AdminAdsPage() {
           <Icon name="plus" size={16} /> Добавить место
         </button>
       )}
-      <p className="mt-6 text-xs text-muted">Демо-режим: реклама хранится в этом браузере. После подключения Supabase — общая для всех.</p>
+      {!dbOn() && <p className="mt-6 text-xs text-muted">Демо-режим: реклама хранится в этом браузере. После подключения Supabase — общая для всех.</p>}
     </AdminShell>
   );
 }
