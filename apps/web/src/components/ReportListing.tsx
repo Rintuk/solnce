@@ -69,15 +69,17 @@ export function ReportListing({ propertyId }: { propertyId: string }) {
 
   if (!open) {
     return (
-      <div className="flex flex-wrap items-center gap-3 rounded-card border border-coral/30 bg-coral-soft/60 p-4">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-coral-text shadow-sm">
-          <Icon name="shield" size={22} />
-        </span>
-        <p className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] text-sm sm:basis-auto">
-          <span className="block font-semibold">Что-то не так с объявлением?</span>
-          <span className="text-ink/80">Обман, чужие фото, неверное место — сообщите модератору.</span>
-        </p>
-        <button type="button" onClick={start} className="btn-3d-light h-11 w-full shrink-0 rounded-btn border border-coral/40 px-4 text-sm font-semibold text-coral-text sm:w-auto">
+      <div className="rounded-card border border-coral/30 bg-coral-soft/60 p-4">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-coral-text shadow-sm">
+            <Icon name="shield" size={20} />
+          </span>
+          <div className="min-w-0 pt-0.5">
+            <p className="text-[15px] font-semibold leading-snug">Что-то не так с объявлением?</p>
+            <p className="mt-1 text-pretty text-[13px] leading-snug text-ink/75">Обман, чужие фото, неверное место — сообщите модератору.</p>
+          </div>
+        </div>
+        <button type="button" onClick={start} className="btn-3d-light mt-3.5 h-11 w-full rounded-btn border border-coral/40 px-4 text-sm font-semibold text-coral-text">
           Пожаловаться
         </button>
       </div>
