@@ -40,10 +40,10 @@ function summary(l: HostListing, step: StepId): string {
     case 'price':
       return l.pricePerNight
         ? [
-            `${formatPrice(l.pricePerNight)} / ночь`,
+            `${formatPrice(l.pricePerNight)} / сутки`,
             l.weekendPrice ? `выходные ${formatPrice(l.weekendPrice)}` : '',
             l.seasonalPrices?.length ? `особых цен: ${l.seasonalPrices.length}` : '',
-            l.minNights && l.minNights > 1 ? `от ${l.minNights} ночей` : '',
+            l.minNights && l.minNights > 1 ? `от ${l.minNights} суток` : '',
           ]
             .filter(Boolean)
             .join(' · ')

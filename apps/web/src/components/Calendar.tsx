@@ -65,7 +65,7 @@ export function Calendar({
     const { checkIn, checkOut } = value;
     if (!checkIn || checkOut || iso <= checkIn) {
       if (blocked.has(iso)) {
-        setHint('Эта ночь занята — выберите другую дату заезда.');
+        setHint('Эти сутки заняты — выберите другую дату заезда.');
         return;
       }
       onChange({ checkIn: iso, checkOut: null });

@@ -28,7 +28,7 @@ export function MapView({
     () =>
       items.map((p) => {
         const loc = approxLocation(p);
-        return { id: p.id, lat: loc.lat, lng: loc.lng, label: formatPricePin(p.pricePerNight), top: !!p.frame, ariaLabel: `${p.title}, ${formatPrice(p.pricePerNight)} за ночь` };
+        return { id: p.id, lat: loc.lat, lng: loc.lng, label: formatPricePin(p.pricePerNight), top: !!p.frame, ariaLabel: `${p.title}, ${formatPrice(p.pricePerNight)} за сутки` };
       }),
     [items],
   );
@@ -53,7 +53,7 @@ export function MapView({
             </span>
             <Rating value={current.rating} count={current.reviewsCount} />
             <span className="font-bold">
-              {formatPrice(current.pricePerNight)} <span className="text-xs font-normal text-muted">/ ночь</span>
+              {formatPrice(current.pricePerNight)} <span className="text-xs font-normal text-muted">/ сутки</span>
             </span>
           </div>
         </Link>

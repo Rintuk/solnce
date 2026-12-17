@@ -814,7 +814,7 @@ function MoneyHint({ id, value, onFix }: { id: string; value: number; onFix: (kg
     return (
       <div id={id} role="status" className="mt-2 rounded-btn bg-coral-soft px-3 py-2.5 text-sm text-ink">
         <p>
-          <b>{value} сом</b> — слишком мало за ночь. Может, вы ввели цену в долларах?
+          <b>{value} сом</b> — слишком мало за сутки. Может, вы ввели цену в долларах?
         </p>
         <button type="button" onClick={() => onFix(kgs)} className="mt-2 h-9 rounded-full bg-white px-3.5 text-sm font-semibold text-coral-text shadow-sm hover:bg-cream">
           Да, это ${value} → {formatPrice(kgs, 'KGS')}
@@ -842,7 +842,7 @@ function PriceStep({ l, update }: StepProps) {
             Все цены вводите <b>в сомах</b>. Гостям, которые выбрали доллары, тенге или рубли, сайт сам пересчитает по курсу Нацбанка.
           </span>
         </p>
-        <Label htmlFor="price">Цена за ночь, в сомах</Label>
+        <Label htmlFor="price">Цена за сутки, в сомах</Label>
         <div className="relative">
           <input id="price" inputMode="numeric" value={p || ''} onChange={(e) => update({ pricePerNight: money(e.target.value, LIMITS.price[1]) })} placeholder="Например, 4500" aria-describedby="price-hint" className={`${inputCls} pr-16 text-xl font-bold`} />
           <span className="absolute right-4 top-1/2 mt-1 -translate-y-1/2 text-muted">сом</span>
@@ -850,7 +850,7 @@ function PriceStep({ l, update }: StepProps) {
         <MoneyHint id="price-hint" value={p} onFix={(v) => update({ pricePerNight: v })} />
         <div className="mt-5">
           <Label htmlFor="weekend" note="необязательно">
-            Цена в выходные — ночь с пятницы и с субботы
+            Цена в выходные — сутки с пятницы и с субботы
           </Label>
           <div className="relative">
             <input id="weekend" inputMode="numeric" value={l.weekendPrice || ''} onChange={(e) => update({ weekendPrice: money(e.target.value, LIMITS.price[1]) || undefined })} placeholder={p ? `Как в будни — ${p}` : 'Как в будни'} aria-describedby="weekend-hint" className={`${inputCls} pr-16`} />
@@ -877,7 +877,7 @@ function PriceStep({ l, update }: StepProps) {
       <Card>
         <Label>Правила</Label>
         <div className="mt-2 divide-y divide-line">
-          <Stepper label="Минимум ночей" value={l.minNights ?? 1} min={1} max={30} onChange={(v) => update({ minNights: v })} />
+          <Stepper label="Минимум суток" value={l.minNights ?? 1} min={1} max={30} onChange={(v) => update({ minNights: v })} />
         </div>
         <label className="mt-4 flex cursor-pointer items-start gap-3">
           <input type="checkbox" checked={l.freeCancellation} onChange={(e) => update({ freeCancellation: e.target.checked })} className="mt-1 h-5 w-5 accent-teal" />
@@ -954,7 +954,7 @@ function SeasonsCard({ l, update }: StepProps) {
                   <input type="date" value={s.to} min={s.from || today} onChange={(e) => patch(s.id, { to: e.target.value })} className="mt-1 h-11 w-full rounded-btn border border-line bg-white px-2 text-sm text-ink outline-none focus:border-teal" />
                 </label>
                 <label className="col-span-2 text-xs text-muted sm:col-span-1">
-                  Цена за ночь, сом
+                  Цена за сутки, сом
                   <input
                     inputMode="numeric"
                     value={s.price || ''}

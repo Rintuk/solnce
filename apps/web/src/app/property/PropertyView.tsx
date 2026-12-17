@@ -340,7 +340,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                 {(p.minNights ?? 1) > 1 && (
                   <li className="flex items-center gap-3 rounded-btn bg-white px-4 py-3">
-                    <Icon name="calendar" className="text-teal-text" /> Минимум {p.minNights} {plural(p.minNights ?? 1, ['ночь', 'ночи', 'ночей'])}
+                    <Icon name="calendar" className="text-teal-text" /> Минимум {p.minNights} {plural(p.minNights ?? 1, ['сутки', 'суток', 'суток'])}
                   </li>
                 )}
                 {houseRules
@@ -434,7 +434,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
         <aside aria-label="Бронирование" className="lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-card bg-white p-5 shadow-soft">
             <p className="text-2xl font-bold">
-              {formatPrice(p.pricePerNight)} <span className="text-base font-normal text-muted">/ ночь</span>
+              {formatPrice(p.pricePerNight)} <span className="text-base font-normal text-muted">/ сутки</span>
             </p>
             <button
               type="button"
@@ -469,7 +469,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
               <dl className="mt-4 space-y-2 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-muted">
-                    Проживание, {q.nights} {plural(q.nights, ['ночь', 'ночи', 'ночей'])}
+                    Проживание, {q.nights} {plural(q.nights, ['сутки', 'суток', 'суток'])}
                   </dt>
                   <dd>{formatPrice(q.accommodation)}</dd>
                 </div>
@@ -489,7 +489,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
                 Забронировать
               </TactileButton>
             ) : (
-              <p className="mt-5 text-center text-sm text-muted">{tooShort ? `Минимум ${minNights} ${plural(minNights, ['ночь', 'ночи', 'ночей'])} — выберите даты подольше` : 'Выберите дату выезда'}</p>
+              <p className="mt-5 text-center text-sm text-muted">{tooShort ? `Минимум ${minNights} ${plural(minNights, ['сутки', 'суток', 'суток'])} — выберите даты подольше` : 'Выберите дату выезда'}</p>
             )}
             <p className="mt-3 text-center text-xs text-muted">
               Бронирование бесплатно · оплата напрямую хозяину
@@ -523,7 +523,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
       <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-line bg-white/95 px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
         <div className="shrink-0">
           <p className="whitespace-nowrap font-bold">{formatPrice(q?.total ?? p.pricePerNight)}</p>
-          <p className="text-xs text-muted">{q ? `за ${q.nights} ${plural(q.nights, ['ночь', 'ночи', 'ночей'])}` : 'за ночь'}</p>
+          <p className="text-xs text-muted">{q ? `за ${q.nights} ${plural(q.nights, ['сутки', 'суток', 'суток'])}` : 'за сутки'}</p>
         </div>
         <Link href={chatHref} aria-label="Вопрос хозяину" className="mb-1.5 flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full border border-line bg-white text-teal-text shadow-[0_4px_10px_rgba(10,47,53,0.1)]">
           <Icon name="chat" />
@@ -569,7 +569,7 @@ function HostAside({ own, price, views, requests }: { own: boolean; price: numbe
   return (
     <div className="rounded-card bg-white p-5 shadow-soft">
       <p className="text-2xl font-bold">
-        {formatPrice(price)} <span className="text-base font-normal text-muted">/ ночь</span>
+        {formatPrice(price)} <span className="text-base font-normal text-muted">/ сутки</span>
       </p>
       <dl className="mt-4 grid grid-cols-2 gap-3">
         <div className="rounded-btn bg-cream p-3">

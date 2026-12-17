@@ -183,11 +183,11 @@ export function stepIssues(l: HostListing, step: StepId): string[] {
       if (!Number.isFinite(l.guestsMax) || l.guestsMax < 1 || l.guestsMax > 30) out.push('Сколько гостей можно разместить? (1–30)');
       break;
     case 'price':
-      if (!l.pricePerNight || l.pricePerNight < LIMITS.price[0]) out.push(`Укажите цену за ночь — от ${LIMITS.price[0]} сом`);
-      if (l.pricePerNight > LIMITS.price[1]) out.push('Цена за ночь слишком большая — проверьте');
+      if (!l.pricePerNight || l.pricePerNight < LIMITS.price[0]) out.push(`Укажите цену за сутки — от ${LIMITS.price[0]} сом`);
+      if (l.pricePerNight > LIMITS.price[1]) out.push('Цена за сутки слишком большая — проверьте');
       if (l.weekendPrice && (l.weekendPrice < LIMITS.price[0] || l.weekendPrice > LIMITS.price[1])) out.push(`Цена в выходные — от ${LIMITS.price[0]} сом или оставьте пустой`);
       if (!Number.isFinite(l.cleaningFee) || l.cleaningFee < 0) out.push('Проверьте сумму за уборку');
-      if (l.minNights != null && (!Number.isFinite(l.minNights) || l.minNights < 1 || l.minNights > 60)) out.push('Минимум ночей — от 1 до 60');
+      if (l.minNights != null && (!Number.isFinite(l.minNights) || l.minNights < 1 || l.minNights > 60)) out.push('Минимум суток — от 1 до 60');
       for (const s of l.seasonalPrices ?? []) {
         const name = s.label.trim() || 'без названия';
         if (!s.from || !s.to || s.to < s.from) out.push(`Период «${name}»: проверьте даты`);

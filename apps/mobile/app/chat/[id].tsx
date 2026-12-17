@@ -92,7 +92,7 @@ export default function ChatScreen() {
               {property.title}
             </Text>
             <Text variant="small" numberOfLines={1}>
-              {property.city} · {formatPrice(property.pricePerNight)} / ночь
+              {property.city} · {formatPrice(property.pricePerNight)} / сутки
             </Text>
           </View>
           <Text variant="label" color={colors.tealText} style={{ fontSize: 13 }}>

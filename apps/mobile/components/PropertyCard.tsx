@@ -135,7 +135,7 @@ export function PropertyCard({ property, width }: { property: Property; width: n
       <Pressable
         onPress={open}
         accessibilityRole="button"
-        accessibilityLabel={`${property.title}. ${formatDistance(property.beachDistanceM)}, рейтинг ${property.rating}. ${formatPrice(property.pricePerNight)} за ночь`}
+        accessibilityLabel={`${property.title}. ${formatDistance(property.beachDistanceM)}, рейтинг ${property.rating}. ${formatPrice(property.pricePerNight)} за сутки`}
         style={styles.panelWrap}
       >
         <Glass radius={18}>
@@ -154,7 +154,7 @@ export function PropertyCard({ property, width }: { property: Property; width: n
               <View style={styles.price}>
                 <Text style={styles.priceText}>
                   {formatPrice(property.pricePerNight)}
-                  <Text style={styles.priceUnit}> / ночь</Text>
+                  <Text style={styles.priceUnit}> / сутки</Text>
                 </Text>
               </View>
             </View>
@@ -194,7 +194,7 @@ export function MiniPropertyCard({ property, onClose }: { property: Property; on
           {property.city} · {formatDistance(property.beachDistanceM)}
         </Text>
         <Text variant="label">
-          {formatPrice(property.pricePerNight)} <Text variant="caption">/ ночь</Text>
+          {formatPrice(property.pricePerNight)} <Text variant="caption">/ сутки</Text>
         </Text>
       </View>
       <View style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>

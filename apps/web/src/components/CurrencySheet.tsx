@@ -112,7 +112,7 @@ export function CurrencySheet({ onClose }: { onClose: () => void }) {
                 <span className="min-w-0">
                   <span className="block font-semibold leading-tight">{info.name}</span>
                   <span className="mt-1 block text-xs text-muted">
-                    ночь ≈ <b className="font-semibold text-ink">{formatPrice(SAMPLE_NIGHT, c)}</b>
+                    сутки ≈ <b className="font-semibold text-ink">{formatPrice(SAMPLE_NIGHT, c)}</b>
                   </span>
                 </span>
                 {on && (

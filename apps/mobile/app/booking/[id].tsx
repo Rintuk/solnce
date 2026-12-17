@@ -134,7 +134,7 @@ export default function BookingScreen() {
               {property.title}
             </Text>
             <Text variant="caption">
-              {property.city} · {formatPrice(property.pricePerNight)} / ночь
+              {property.city} · {formatPrice(property.pricePerNight)} / сутки
             </Text>
           </View>
         </Card>
@@ -148,7 +148,7 @@ export default function BookingScreen() {
               <Text variant="label">{ready ? formatRange(checkIn, checkOut) : checkIn ? 'Выберите дату выезда' : 'Выберите дату заезда'}</Text>
               {q ? (
                 <Text variant="small">
-                  {q.nights} {plural(q.nights, ['ночь', 'ночи', 'ночей'])}
+                  {q.nights} {plural(q.nights, ['сутки', 'суток', 'суток'])}
                 </Text>
               ) : null}
             </View>
@@ -217,7 +217,7 @@ export default function BookingScreen() {
           </Text>
           {q ? (
             <View style={{ gap: 8 }}>
-              <Line label={`${formatPrice(Math.round(q.accommodation / q.nights))} × ${q.nights} ${plural(q.nights, ['ночь', 'ночи', 'ночей'])}`} value={formatPrice(q.accommodation)} hint="средняя цена с учётом тарифов по дням" />
+              <Line label={`${formatPrice(Math.round(q.accommodation / q.nights))} × ${q.nights} ${plural(q.nights, ['сутки', 'суток', 'суток'])}`} value={formatPrice(q.accommodation)} hint="средняя цена с учётом тарифов по дням" />
               <Line label="Уборка" value={formatPrice(q.cleaning)} />
               {q.experiences ? <Line label="Впечатления" value={formatPrice(q.experiences)} /> : null}
               <Divider style={{ marginVertical: 4 }} />

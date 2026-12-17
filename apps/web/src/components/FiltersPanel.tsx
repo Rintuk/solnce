@@ -97,7 +97,7 @@ export function FiltersPanel({
 
         <div className="flex-1 space-y-8 overflow-y-auto px-6 py-6">
           <fieldset>
-            <legend className="text-base font-semibold">Цена за ночь</legend>
+            <legend className="text-base font-semibold">Цена за сутки</legend>
             <p className="mt-1 text-sm text-muted">
               {priceLabel}
             </p>

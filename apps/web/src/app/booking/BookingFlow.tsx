@@ -232,7 +232,7 @@ function BookingForm({
           <section className="rounded-card bg-white p-5 shadow-soft">
             <h2 className="font-display text-xl font-bold">Даты поездки</h2>
             <p className="mt-1 text-sm text-muted">
-              {range.checkIn && range.checkOut ? `${formatRange(range.checkIn, range.checkOut)} · ${q?.nights} ${plural(q?.nights ?? 0, ['ночь', 'ночи', 'ночей'])}` : 'Выберите дату выезда'}
+              {range.checkIn && range.checkOut ? `${formatRange(range.checkIn, range.checkOut)} · ${q?.nights} ${plural(q?.nights ?? 0, ['сутки', 'суток', 'суток'])}` : 'Выберите дату выезда'}
             </p>
             <div className="mt-4">
               <Calendar property={p} value={range} onChange={setRange} />
@@ -305,7 +305,7 @@ function BookingForm({
                 )}
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted">
-                    {formatPrice(Math.round(q.accommodation / Math.max(1, q.nights)))} × {q.nights} {plural(q.nights, ['ночь', 'ночи', 'ночей'])}
+                    {formatPrice(Math.round(q.accommodation / Math.max(1, q.nights)))} × {q.nights} {plural(q.nights, ['сутки', 'суток', 'суток'])}
                   </dt>
                   <dd>{formatPrice(q.accommodation)}</dd>
                 </div>
@@ -351,7 +351,7 @@ function BookingForm({
             )}
             {tooShort && (
               <p role="alert" className="mt-3 rounded-btn bg-coral-soft px-3 py-2 text-sm text-coral-text">
-                Хозяин принимает от {minNights} {plural(minNights, ['ночи', 'ночей', 'ночей'])}. Выберите даты подольше.
+                Хозяин принимает от {minNights} {plural(minNights, ['суток', 'суток', 'суток'])}. Выберите даты подольше.
               </p>
             )}
             <TactileButton onClick={send} disabled={!q || !agree || sending || invalid} className="mt-4">

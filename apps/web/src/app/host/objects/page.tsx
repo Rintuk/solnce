@@ -75,7 +75,7 @@ export default function HostObjectsPage() {
                   <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${st.cls}`}>{it.listing?.moderation?.recheckRequested && it.status === 'blocked' ? 'На проверке у модератора' : st.text}</span>
                   <p className="mt-1 truncate font-semibold">{p.title || 'Без названия'}</p>
                   <p className="text-sm text-muted">
-                    {p.pricePerNight ? `${formatPrice(p.pricePerNight)} / ночь` : 'Цена не указана'}
+                    {p.pricePerNight ? `${formatPrice(p.pricePerNight)} / сутки` : 'Цена не указана'}
                     {p.city ? ` · ${p.city}` : ''}
                   </p>
                   {it.status === 'draft' ? (

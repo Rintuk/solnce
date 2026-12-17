@@ -60,7 +60,7 @@ export default function FiltersScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 140 }}>
-        <Text variant="h2">Цена за ночь</Text>
+        <Text variant="h2">Цена за сутки</Text>
         <Text variant="caption" style={{ marginBottom: 12 }}>
           Распределение цен по всем вариантам
         </Text>

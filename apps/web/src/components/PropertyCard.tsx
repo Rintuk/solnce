@@ -171,7 +171,7 @@ function CardBodyOverlay({ property, compact = false, linkQuery = '', noDistance
                   )}
                 </p>
                 <span className="shrink-0 whitespace-nowrap rounded-full bg-[linear-gradient(var(--act-dir),var(--act-from)_0%,var(--act-to)_100%)] px-3 py-1.5 text-[15px] font-bold shadow-[0_6px_14px_var(--act-glow)]">
-                  {formatPrice(property.pricePerNight)} <span className="text-[12px] font-medium text-white/90">/ ночь</span>
+                  {formatPrice(property.pricePerNight)} <span className="text-[12px] font-medium text-white/90">/ сутки</span>
                 </span>
               </div>
             </div>

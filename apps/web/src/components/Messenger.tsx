@@ -348,7 +348,7 @@ function ChatView({
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold leading-tight">{property.title}</span>
             <span className="block truncate text-xs leading-tight text-muted">
-              {property.city} · {formatPrice(property.pricePerNight)} / ночь
+              {property.city} · {formatPrice(property.pricePerNight)} / сутки
             </span>
           </span>
           <span className="flex shrink-0 items-center gap-0.5 text-xs font-semibold text-teal-text">

@@ -255,7 +255,7 @@ export default function PropertyScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
           <View style={{ flex: 1 }}>
             <Text variant="price">
-              {formatPrice(property.pricePerNight)} <Text variant="caption">/ ночь</Text>
+              {formatPrice(property.pricePerNight)} <Text variant="caption">/ сутки</Text>
             </Text>
             <Text variant="small">+ уборка {formatPrice(property.cleaningFee)}</Text>
           </View>
