@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import type { Period } from '@solnce/types';
 import { formatNumber } from '@solnce/api-client';
 import { computeStats, deltaLabel } from '@/lib/stats';
@@ -25,10 +25,13 @@ export default function HostStatsPage() {
   const { items } = useOwnListings();
   const views = useViews();
   const { bookings } = useApp();
+  // «сейчас» берём уже в браузере (до первой отрисовки): при сборке страницы дата другая, иначе React ругается на несовпадение (#418)
+  const [now, setNow] = useState<number | null>(null);
+  useLayoutEffect(() => setNow(Date.now()), []);
   // настоящие цифры: просмотры объявлений этого хозяина и запросы к ним
   const s = useMemo(
-    () => computeStats(items.map((i) => i.id), views, bookings, period, items.map((i) => i.property.rating)),
-    [items, views, bookings, period],
+    () => computeStats(items.map((i) => i.id), views, bookings, period, items.map((i) => i.property.rating), now ?? 0),
+    [items, views, bookings, period, now],
   );
   const shown = items.filter((i) => i.status !== 'draft');
   const maxViews = Math.max(1, ...shown.map((h) => h.views));
@@ -64,7 +67,7 @@ export default function HostStatsPage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section className="rounded-card bg-white p-5 shadow-soft">
-          <ViewsChart data={s.chart} />
+          {now !== null && <ViewsChart data={s.chart} />}
         </section>
 
         <section className="rounded-card bg-white p-5 shadow-soft">
