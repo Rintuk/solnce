@@ -203,7 +203,7 @@ export function useTickets(scope: 'mine' | 'all') {
     const c = sb();
     if (!c || !me) return;
     const ch = c
-      .channel(`support-tickets-${scope}-${me}`)
+      .channel(`support-tickets-${scope}-${me}-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'support_tickets' }, () => void load())
       .subscribe();
     return () => {
@@ -246,7 +246,7 @@ export function useThread(ticketId: string | null, side: 'user' | 'staff' = 'use
     const c = sb();
     if (!c || !ticketId) return;
     const ch = c
-      .channel(`support-thread-${ticketId}`)
+      .channel(`support-thread-${ticketId}-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_messages', filter: `ticket_id=eq.${ticketId}` }, () => void load())
       .subscribe();
     return () => {

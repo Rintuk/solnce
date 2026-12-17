@@ -122,7 +122,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const c = db ? sb() : null;
     if (!c || !owner) return;
     const ch = c
-      .channel(`bookings-${owner}`)
+      .channel(`bookings-${owner}-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, () => {
         void fetchBookings().then((bs) => setState((s) => ({ ...s, bookings: [...s.bookings.filter(isTestBooking), ...bs] })));
       })
