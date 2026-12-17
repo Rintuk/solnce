@@ -13,10 +13,11 @@ import { Button, Chip, Divider, IconButton, StickyFooter } from '@/components/ui
 import { colors, HIT } from '@/constants/theme';
 import { DEFAULT_FILTERS, useApp } from '@/context/AppState';
 
-const TYPE_ICON: Record<PropertyType, 'villa' | 'bungalow' | 'surf' | 'beachfront'> = {
-  villa: 'villa',
-  bungalow: 'bungalow',
-  eco: 'surf',
+/** Значки из набора мобильного приложения; для остальных типов — домик */
+const TYPE_ICON: Partial<Record<PropertyType, 'villa' | 'bungalow' | 'surf' | 'beachfront'>> = {
+  house: 'villa',
+  townhouse: 'villa',
+  recreation: 'bungalow',
   apartment: 'beachfront',
 };
 
@@ -95,7 +96,7 @@ export default function FiltersScreen() {
                 accessibilityState={{ checked: selected }}
                 style={[styles.typeCard, selected ? styles.typeCardOn : null]}
               >
-                <CategoryIcon id={TYPE_ICON[t.id]} size={26} />
+                <CategoryIcon id={TYPE_ICON[t.id] ?? 'villa'} size={26} />
                 <Text variant="label">{t.label}</Text>
               </Pressable>
             );

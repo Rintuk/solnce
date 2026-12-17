@@ -7,7 +7,18 @@ export type Role = 'guest' | 'host';
 export type CategoryId = 'hot' | 'beachfront' | 'villa' | 'bungalow' | 'overwater' | 'surf' | 'pool';
 
 /** Тип жилья для фильтров */
-export type PropertyType = 'villa' | 'bungalow' | 'eco' | 'apartment' | 'house' | 'guesthouse' | 'yurt';
+export type PropertyType =
+  | 'apartment'
+  | 'townhouse'
+  | 'house'
+  | 'yurt'
+  | 'tent'
+  | 'hotel'
+  | 'guesthouse'
+  | 'aparthotel'
+  | 'pension'
+  | 'recreation'
+  | 'hostel';
 
 export type AmenityId =
   | 'private_pool'

@@ -1,22 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
-import type { AmenityId, Property, PropertyType, SearchFilters } from '@solnce/types';
+import type { AmenityId, Property, SearchFilters } from '@solnce/types';
 import { PRICE_BOUNDS, filterProperties, formatPrice, plural, priceAt, priceHistogram, priceToT, propertyTypes } from '@solnce/api-client';
+import { TYPE_ICON } from '@/lib/listings';
 
 /** Ползунок цены: 0..SLIDER, цена — по логарифмической шкале priceAt */
 const SLIDER = 1000;
 import { Icon, KitIcon } from './Icon';
 
-const TYPE_ICONS: Record<PropertyType, string> = {
-  house: 'icon_villa',
-  apartment: 'icon_apartment',
-  guesthouse: 'icon_hotel',
-  villa: 'icon_pool',
-  yurt: 'icon_yurt',
-  eco: 'icon_eco',
-  bungalow: 'icon_bungalow',
-};
 /** Удобства в фильтре — только главные для гостя (решение 9 декабря 2026); подписи короче, чем у хозяина */
 const FILTER_AMENITIES: { id: AmenityId; label: string }[] = [
   { id: 'parking', label: 'Личная парковка' },
@@ -156,7 +148,7 @@ export function FiltersPanel({
                     onClick={() => onChange({ ...filters, types: toggle(filters.types, t.id) })}
                     className={`flex h-12 items-center gap-2 rounded-btn border px-3 text-sm font-medium transition ${on ? 'border-teal bg-teal-soft' : 'border-line hover:border-muted'}`}
                   >
-                    <KitIcon name={TYPE_ICONS[t.id]} size={22} />
+                    <KitIcon name={TYPE_ICON[t.id]} size={22} />
                     {t.label}
                   </button>
                 );

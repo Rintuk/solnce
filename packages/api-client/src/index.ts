@@ -171,18 +171,22 @@ export function freeSoon(p: Property, days = 7): boolean {
   return false;
 }
 
+/** «Отели» — гостиницы, апарт-отели, пансионаты, гостевые дома, хостелы */
+const HOTEL_TYPES: string[] = ['hotel', 'aparthotel', 'pension', 'guesthouse', 'hostel'];
+/** Жильё целиком: в пансионате оно остаётся в своей подборке, а не в «Отелях» */
+const HOME_TYPES: string[] = ['apartment', 'house', 'townhouse'];
+
 /** Кружки под поиском: Коттеджи, Квартиры, Отели — по типу жилья; остальные — по признакам объявления */
 export function matchesCategory(p: Property, c: CategoryId): boolean {
   switch (c) {
     case 'hot':
       return freeSoon(p);
     case 'villa':
-      return p.type === 'house' || p.type === 'villa';
+      return p.type === 'house' || p.type === 'townhouse';
     case 'bungalow':
       return p.type === 'apartment';
     case 'overwater':
-      // «Отели»: гостевые дома и жильё в пансионате; квартиры и коттеджи в пансионате остаются в своих подборках
-      return p.type === 'guesthouse' || (p.area === 'resort' && !['apartment', 'house', 'villa'].includes(p.type));
+      return HOTEL_TYPES.includes(p.type) || (p.area === 'resort' && !HOME_TYPES.includes(p.type));
     default:
       return p.categories.includes(c);
   }

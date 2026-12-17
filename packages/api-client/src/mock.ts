@@ -24,12 +24,17 @@ export const categories: Category[] = [
 
 /** Типы жилья в фильтре — те же, что хозяин выбирает в объявлении (TYPE_OPTIONS), во множественном числе */
 export const propertyTypes = [
-  { id: 'house', label: 'Коттеджи' },
   { id: 'apartment', label: 'Квартиры' },
-  { id: 'guesthouse', label: 'Гостевые дома' },
-  { id: 'villa', label: 'Виллы' },
+  { id: 'townhouse', label: 'Таунхаусы' },
+  { id: 'house', label: 'Коттеджи и дома' },
   { id: 'yurt', label: 'Юрты' },
-  { id: 'eco', label: 'Эко-дома' },
+  { id: 'tent', label: 'Палатки' },
+  { id: 'hotel', label: 'Гостиницы' },
+  { id: 'guesthouse', label: 'Гостевые дома' },
+  { id: 'aparthotel', label: 'Апарт-отели' },
+  { id: 'pension', label: 'Пансионаты' },
+  { id: 'recreation', label: 'Зоны отдыха' },
+  { id: 'hostel', label: 'Хостелы' },
 ] as const;
 
 /** Правила дома из готового списка (хозяин может добавить свои) */
@@ -135,7 +140,7 @@ export const properties: Property[] = [
     id: 'morskoy-briz',
     frame: 'lake', // ТЕСТ: платная рамка
     title: 'Вилла «Иссык-Куль бриз»',
-    type: 'villa',
+    type: 'house',
     categories: ['beachfront', 'villa', 'pool'],
     city: 'Чолпон-Ата',
     country: 'Кыргызстан',
@@ -164,7 +169,7 @@ export const properties: Property[] = [
     id: 'cabana-ana',
     frame: 'sea', // ТЕСТ: платная рамка
     title: 'Домик «Тихая бухта»',
-    type: 'bungalow',
+    type: 'recreation',
     categories: ['beachfront', 'bungalow'],
     city: 'Бостери',
     country: 'Кыргызстан',
@@ -192,7 +197,7 @@ export const properties: Property[] = [
   {
     id: 'changu-surf',
     title: 'Лодж «Волна» для сапа и кайта',
-    type: 'eco',
+    type: 'recreation',
     categories: ['surf', 'bungalow'],
     city: 'Тамчы',
     country: 'Кыргызстан',
@@ -221,7 +226,7 @@ export const properties: Property[] = [
     id: 'ubud-pool',
     frame: 'horn', // ТЕСТ: платная рамка
     title: 'Вилла с бассейном у яблоневого сада',
-    type: 'villa',
+    type: 'house',
     categories: ['villa', 'pool'],
     city: 'Кара-Ой (Долинка)',
     country: 'Кыргызстан',
@@ -277,7 +282,7 @@ export const properties: Property[] = [
   {
     id: 'phuket-overwater',
     title: 'Дом у воды «Лагуна»',
-    type: 'bungalow',
+    type: 'house',
     categories: ['overwater', 'bungalow', 'beachfront'],
     city: 'Бактуу-Долоноту',
     country: 'Кыргызстан',
@@ -305,7 +310,7 @@ export const properties: Property[] = [
   {
     id: 'weligama-eco',
     title: 'Эко-дом у залива на южном берегу',
-    type: 'eco',
+    type: 'house',
     categories: ['surf', 'beachfront'],
     city: 'Тосор',
     country: 'Кыргызстан',
@@ -333,7 +338,7 @@ export const properties: Property[] = [
   {
     id: 'anapa-house',
     title: 'Семейный дом у озера',
-    type: 'villa',
+    type: 'house',
     categories: ['villa', 'pool'],
     city: 'Сары-Ой',
     country: 'Кыргызстан',
@@ -419,7 +424,7 @@ export const properties: Property[] = [
   {
     id: 'goluboy-resort',
     title: 'Номер в пансионате «Голубой Иссык-Куль»',
-    type: 'bungalow',
+    type: 'pension',
     area: 'resort',
     categories: [],
     city: 'Чолпон-Ата',

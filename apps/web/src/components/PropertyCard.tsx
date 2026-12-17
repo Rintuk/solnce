@@ -79,13 +79,17 @@ function SuperhostBadge() {
 
 /** Тип жилья по-русски для подписи под названием */
 const TYPE_LABEL: Record<PropertyType, string> = {
-  villa: 'Вилла',
-  bungalow: 'Бунгало',
-  eco: 'Эко-дом',
   apartment: 'Квартира',
+  townhouse: 'Таунхаус',
   house: 'Коттедж',
-  guesthouse: 'Гостевой дом',
   yurt: 'Юрта',
+  tent: 'Палатка',
+  hotel: 'Гостиница',
+  guesthouse: 'Гостевой дом',
+  aparthotel: 'Апарт-отель',
+  pension: 'Пансионат',
+  recreation: 'Зона отдыха',
+  hostel: 'Хостел',
 };
 const typeLabel = (t: PropertyType) => TYPE_LABEL[t] ?? 'Жильё';
 

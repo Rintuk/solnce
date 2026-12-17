@@ -34,13 +34,33 @@ export const STEP_TIPS: Record<StepId, string> = {
 };
 
 export const TYPE_OPTIONS: { id: PropertyType; label: string; note: string }[] = [
-  { id: 'house', label: 'Коттедж', note: 'целиком для гостей' },
   { id: 'apartment', label: 'Квартира', note: 'в городе или у озера' },
-  { id: 'guesthouse', label: 'Гостевой дом', note: 'комнаты с хозяином' },
-  { id: 'villa', label: 'Вилла', note: 'большой дом с участком' },
+  { id: 'townhouse', label: 'Таунхаус', note: 'дом в ряду с соседями' },
+  { id: 'house', label: 'Коттедж/Дом', note: 'целиком для гостей' },
   { id: 'yurt', label: 'Юрта', note: 'в горах или на берегу' },
-  { id: 'eco', label: 'Эко-дом', note: 'на природе' },
+  { id: 'tent', label: 'Палатка', note: 'кемпинг, глэмпинг' },
+  { id: 'hotel', label: 'Гостиница', note: 'номера с ресепшеном' },
+  { id: 'guesthouse', label: 'Гостевой дом', note: 'комнаты с хозяином' },
+  { id: 'aparthotel', label: 'Апарт-отель', note: 'квартиры с сервисом' },
+  { id: 'pension', label: 'Пансионат', note: 'корпуса на своей территории' },
+  { id: 'recreation', label: 'Зона отдыха', note: 'домики, пляж, топчаны' },
+  { id: 'hostel', label: 'Хостел', note: 'койко-места и комнаты' },
 ];
+
+/** Значок типа жилья (public/icons) — в редакторе и в фильтре */
+export const TYPE_ICON: Record<PropertyType, string> = {
+  apartment: 'icon_apartment',
+  townhouse: 'icon_townhouse',
+  house: 'icon_villa',
+  yurt: 'icon_yurt',
+  tent: 'icon_tent',
+  hotel: 'icon_hotel',
+  guesthouse: 'icon_guesthouse',
+  aparthotel: 'icon_aparthotel',
+  pension: 'icon_pension',
+  recreation: 'icon_recreation',
+  hostel: 'icon_hostel',
+};
 
 export const SCENE_OPTIONS: { id: Scene; label: string }[] = [
   { id: 'beach', label: 'У озера' },
@@ -158,8 +178,8 @@ export function fromProperty(p: Property, ownerId: string, hostName: string): Ho
 export function deriveCategories(l: HostListing): CategoryId[] {
   const c = new Set<CategoryId>();
   if (l.beachDistanceM <= 100) c.add('beachfront');
-  if (l.type === 'villa' || l.type === 'house') c.add('villa');
-  if (l.type === 'bungalow' || l.type === 'yurt' || l.type === 'eco') c.add('bungalow');
+  if (l.type === 'house' || l.type === 'townhouse') c.add('villa');
+  if (l.type === 'apartment') c.add('bungalow');
   if (l.amenities.includes('private_pool')) c.add('pool');
   return [...c];
 }
@@ -225,6 +245,8 @@ export function normalize(l: HostListing): HostListing {
   const r = regions.find((x) => x.name === l.region);
   return {
     ...l,
+    // прежние типы (вилла, эко-дом, бунгало — до 17.12.2026) в старых черновиках → «Коттедж/Дом»
+    type: TYPE_OPTIONS.some((t) => t.id === l.type) ? l.type : 'house',
     settlement: s?.name ?? name,
     region: s ? s.region : l.region,
     city: s?.name ?? (name || l.city),
