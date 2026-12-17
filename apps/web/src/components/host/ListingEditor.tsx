@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AmenityId, ExperienceId, HostListing, RuleId, Scene, SeasonalPrice } from '@solnce/types';
 import { amenities, experiences as catalog, formatMeters, formatPrice, formatRange, HOST_LANGUAGES, houseRules, KGS_PER_USD, regions, settlements, toISODate } from '@solnce/api-client';
-import { Icon, KitIcon } from '@/components/Icon';
+import { Icon } from '@/components/Icon';
 import { usePhoneGate } from '@/components/PhoneVerify';
 import { PropertyCard } from '@/components/PropertyCard';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
@@ -15,7 +15,7 @@ import { HostCalendar } from '@/components/host/HostCalendar';
 import { PinPicker } from '@/components/host/PinPicker';
 import { CustomExperiencesEditor, CustomOptionsEditor, PaidToggle } from '@/components/host/CustomOptions';
 import { useApp } from '@/lib/store';
-import { AMENITY_ORDER, LANDMARKS, LIMITS, SCENE_OPTIONS, STEPS, STEP_TIPS, TYPE_ICON, TYPE_OPTIONS, isKnownSettlement, normalize, publishIssues, stepIssues, type StepId } from '@/lib/listings';
+import { AMENITY_ORDER, LANDMARKS, LIMITS, SCENE_OPTIONS, STEPS, STEP_TIPS, TYPE_OPTIONS, isKnownSettlement, normalize, publishIssues, stepIssues, type StepId } from '@/lib/listings';
 import { PHOTO_LIMITS, compressImage, deletePhoto, savePhoto } from '@/lib/photos';
 import { routes } from '@/lib/routes';
 
@@ -219,29 +219,19 @@ function PlaceStep({ l, update }: StepProps) {
       <Card>
         <Label>Что вы сдаёте?</Label>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Тип жилья">
-          {TYPE_OPTIONS.map((t) => {
-            const on = l.type === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => update({ type: t.id })}
-                className={`relative flex min-h-[7.5rem] flex-col rounded-btn border-2 p-3 text-left transition ${on ? 'border-teal bg-teal-soft' : 'border-line hover:border-muted'}`}
-              >
-                <KitIcon name={TYPE_ICON[t.id]} size={30} />
-                <span
-                  aria-hidden="true"
-                  className={`absolute right-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-full border-2 transition ${on ? 'border-teal bg-teal text-[#fff]' : 'border-line bg-white'}`}
-                >
-                  {on && <Icon name="check" size={12} strokeWidth={3} />}
-                </span>
-                <span className="mt-auto block pt-3 font-semibold leading-tight">{t.label}</span>
-                <span className="mt-0.5 text-xs leading-snug text-muted">{t.note}</span>
-              </button>
-            );
-          })}
+          {TYPE_OPTIONS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={l.type === t.id}
+              onClick={() => update({ type: t.id })}
+              className={`rounded-btn border-2 p-3 text-left transition ${l.type === t.id ? 'border-teal bg-teal-soft' : 'border-line hover:border-muted'}`}
+            >
+              <span className="block font-semibold">{t.label}</span>
+              <span className="text-xs text-muted">{t.note}</span>
+            </button>
+          ))}
         </div>
       </Card>
 
