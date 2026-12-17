@@ -1,4 +1,4 @@
--- Проверка профиля: телефон/о себе, удаление аккаунта. Ничего не сохраняет (в конце — откат с итогом).
+-- Проверка профиля: о себе, номер (только через бота, миграция 039), удаление аккаунта. Ничего не сохраняет (в конце — откат с итогом).
 do $$
 declare
   g  uuid := '00000000-0000-4000-8000-0000000000a1';
@@ -16,15 +16,19 @@ begin
   insert into public.listings (id, owner_id, status, host_name, title, settlement, price_per_night, guests_max, type, scene, description, images)
   values ('pf-l1', h, 'published', 'Хозяин', 'Дом у озера Тест', 'Бостери', 6000, 4, 'house', 'beach', 'Тестовое объявление для проверки удаления аккаунта, больше сорока символов.', imgs);
   insert into public.radars (user_id, title, filters) values (g, 'r', '{"query": "Бостери"}');
+  -- номер подтверждает бот (сервер), не сам человек
+  update public.profiles set phone = '+996555123456', phone_verified_at = now() where id = g;
 
   -- гость меняет свои поля
   perform set_config('request.jwt.claims', json_build_object('sub', g, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
-  update public.profiles set phone = '+996 555 123 456', about = 'Люблю море' where id = g;
+  update public.profiles set about = 'Люблю море' where id = g;
+  get diagnostics n = row_count;
+  res := res || 'о себе=' || n || ' (ожид. 1); ';
   begin
-    update public.profiles set phone = 'abc' where id = g;
-    res := res || 'кривой телефон=ПРОШЛО(плохо); ';
-  exception when others then res := res || 'кривой телефон=запрет ✓; ';
+    update public.profiles set phone = '+996700000000' where id = g;
+    res := res || 'сам меняет номер=ПРОШЛО(плохо); ';
+  exception when others then res := res || 'сам меняет номер=запрет ✓; ';
   end;
   begin
     update public.profiles set avatar_url = 'javascript:alert(1)' where id = g;

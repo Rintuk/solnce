@@ -31,6 +31,8 @@ begin
   update public.profiles set onboarded = true where id in (g1, g2, h1, h2, ad);
   update public.profiles set role = 'host' where id in (h1, h2);
   update public.profiles set role = 'admin' where id = ad;
+  -- с 17.12.2026 без подтверждённого номера нельзя писать, бронировать и публиковать (миграция 039) — номера ставит бот, здесь служебно
+  update public.profiles set phone = '+9960000000' || translate(right(id::text, 2), 'ab', '12'), phone_verified_at = now() where id in (g1, g2, h1, h2);
   insert into public._rls_test (who, test, ok, info)
   select 'служебно', 'профили созданы триггером', count(*) = 5, count(*)::text from public.profiles where id in (g1, g2, h1, h2, ad);
 end $$;
@@ -63,7 +65,8 @@ select pg_temp.check_as('00000000-0000-4000-8000-0000000000b1', 'хозяин 1'
      images = array['https://x.test/1.jpg', 'https://x.test/2.jpg', 'https://x.test/3.jpg'] where id = 'rls-l1'$q$);
 select pg_temp.check_as('00000000-0000-4000-8000-0000000000b1', 'хозяин 1', 'не может создать объявление сразу «снятым»', 'error',
   $q$insert into public.listings (id, owner_id, status) values ('rls-l2', '00000000-0000-4000-8000-0000000000b1', 'blocked')$q$);
-select pg_temp.check_as('00000000-0000-4000-8000-0000000000b1', 'хозяин 1', 'не может удалить объявление совсем', 'error',
+-- своё объявление хозяин удалять может (миграция 017) — это проверяем в самом конце; чужое — нет
+select pg_temp.check_as('00000000-0000-4000-8000-0000000000b2', 'хозяин 2', 'не удаляет чужое объявление', 'rows:0',
   $q$delete from public.listings where id = 'rls-l1'$q$);
 
 -- Хозяин 2 и чужое объявление
@@ -95,7 +98,7 @@ select pg_temp.check_as('00000000-0000-4000-8000-0000000000a1', 'гость 1', 
   $q$select 1 where public.listing_address('rls-l1') is not null$q$);
 select pg_temp.check_as('00000000-0000-4000-8000-0000000000a1', 'гость 1', 'пишет хозяину', 'ok',
   $q$insert into public.messages (listing_id, guest_id, body) values ('rls-l1', '00000000-0000-4000-8000-0000000000a1', 'Здравствуйте!')$q$);
-select pg_temp.check_as('00000000-0000-4000-8000-0000000000a1', 'гость 1', 'не подтверждает свою бронь сам', 'rows:0',
+select pg_temp.check_as('00000000-0000-4000-8000-0000000000a1', 'гость 1', 'не подтверждает свою бронь сам', 'error',
   $q$update public.bookings set status = 'confirmed' where guest_id = '00000000-0000-4000-8000-0000000000a1'$q$);
 select pg_temp.check_as('00000000-0000-4000-8000-0000000000a1', 'гость 1', 'добавляет в избранное', 'ok', $q$insert into public.favorites (listing_id) values ('rls-l1')$q$);
 select pg_temp.check_as('00000000-0000-4000-8000-0000000000a1', 'гость 1', 'жалуется', 'ok', $q$insert into public.reports (listing_id, reason, text) values ('rls-l1', 'photos', 'тест')$q$);
@@ -148,6 +151,10 @@ select pg_temp.check_as('00000000-0000-4000-8000-0000000000c1', 'админ', '�
 select pg_temp.check_as('00000000-0000-4000-8000-0000000000a2', 'гость 2 (заблокирован)', 'не жалуется', 'error', $q$insert into public.reports (listing_id, reason) values ('rls-l1', 'other')$q$);
 select pg_temp.check_as('00000000-0000-4000-8000-0000000000a2', 'гость 2 (заблокирован)', 'не снимает блокировку сам', 'error',
   $q$update public.profiles set blocked = false where id = '00000000-0000-4000-8000-0000000000a2'$q$);
+
+-- хозяин удаляет своё объявление (миграция 017)
+select pg_temp.check_as('00000000-0000-4000-8000-0000000000b1', 'хозяин 1', 'удаляет своё объявление', 'rows:1',
+  $q$delete from public.listings where id = 'rls-l1'$q$);
 
 -- Итог (уборка — отдельным файлом tests/rls_cleanup.sql)
 select n, who, test, case when ok then '✓' else '✗ ОШИБКА' end as result, info from public._rls_test order by n;
