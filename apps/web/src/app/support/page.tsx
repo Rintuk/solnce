@@ -449,7 +449,7 @@ function NewTicket() {
           <label className="block">
             <span className="font-semibold">Расскажи подробнее</span>
             <span className="block text-xs text-muted">
-              Что делал, что ожидал и что получилось. Чем подробнее — тем
+              Какие были шаги, что должно было произойти и что получилось. Чем подробнее — тем
               быстрее поможем.
             </span>
             <textarea

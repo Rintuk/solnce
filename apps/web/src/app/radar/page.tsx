@@ -43,7 +43,7 @@ export default function RadarPage() {
       </p>
 
       <div className="mt-5">
-        <PushCard compact />
+        <PushCard compact informal />
       </div>
 
       {items.length === 0 ? (

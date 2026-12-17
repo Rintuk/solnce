@@ -201,7 +201,7 @@ function BookingForm({
         <h1 className="mt-6 font-display text-3xl font-bold">Запрос отправлен!</h1>
         <p className="mt-3 text-muted">
           {p.title}, {formatRange(range.checkIn, range.checkOut)}. {guestsLabel(guests.adults, guests.children, guests.pets)}.{' '}
-          Хозяин — {host.name}. Договоритесь в чате о деталях — после этого он подтвердит бронь. Статус запроса будет виден в «Поездках».
+          Хозяин — {host.name}. Договоритесь в чате о деталях — после этого хозяин подтвердит бронь. Статус запроса будет виден в «Поездках».
         </p>
         <p className="mt-4 rounded-btn bg-sand-soft px-4 py-3 text-sm">
           Ориентировочно <span className="font-bold">{formatPrice(q.total)}</span> — оплата напрямую хозяину при заселении.

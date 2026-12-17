@@ -38,6 +38,14 @@ export function HostShell({ title, subtitle, children, bare = false }: { title?:
           </Link>
         </div>
   );
+  // пока вход проверяется — без содержимого: иначе на секунду видны нули и пустые списки
+  if (loading)
+    return bare ? null : (
+      <div className="mx-auto min-h-[60vh] max-w-[1280px] px-4 py-6 md:px-8">
+        {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
+        {title && <h1 className="font-display text-3xl font-bold md:text-4xl">{title}</h1>}
+      </div>
+    );
   // bare — страница со своей раскладкой (редактор объявления)
   if (bare)
     return (

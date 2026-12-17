@@ -8,7 +8,8 @@ import { usePush } from '@/lib/push';
  * Включить уведомления на этом устройстве (пуши). Работают в установленном приложении:
  * на Android и компьютере — сразу, на iPhone — только после «На экран „Домой“» (iOS 16.4+).
  */
-export function PushCard({ compact = false, rest = false }: { compact?: boolean; rest?: boolean }) {
+/** informal — на «ты», для гостевых страниц с голосом Капи (Радар) */
+export function PushCard({ compact = false, rest = false, informal = false }: { compact?: boolean; rest?: boolean; informal?: boolean }) {
   const { state, busy, error, enable, disable } = usePush();
   // rest — только то, что компактная карточка вверху не показывает (включены / недоступны): для настроек внизу страницы
   if (rest && !['unsupported', 'demo', 'on'].includes(state)) return null;
@@ -23,7 +24,7 @@ export function PushCard({ compact = false, rest = false }: { compact?: boolean;
       <Box
         tone="sand"
         title="Чтобы получать уведомления на iPhone"
-        text="Установите приложение: в Safari нажмите «Поделиться» → «На экран „Домой“», откройте его со значка и включите уведомления здесь."
+        text={informal ? 'Установи приложение: в Safari нажми «Поделиться» → «На экран „Домой“», открой его со значка и включи уведомления здесь.' : 'Установите приложение: в Safari нажмите «Поделиться» → «На экран „Домой“», откройте его со значка и включите уведомления здесь.'}
       >
         <Link href="/profile" className="mt-3 inline-flex text-sm font-semibold text-teal-text underline underline-offset-4">
           Как установить
@@ -32,7 +33,7 @@ export function PushCard({ compact = false, rest = false }: { compact?: boolean;
     );
   }
   if (state === 'denied') {
-    return <Box tone="sand" title="Уведомления запрещены" text="Разрешите их в настройках телефона или браузера для Uplace, затем обновите страницу." />;
+    return <Box tone="sand" title="Уведомления запрещены" text={informal ? 'Разреши их в настройках телефона или браузера для Uplace, затем обнови страницу.' : 'Разрешите их в настройках телефона или браузера для Uplace, затем обновите страницу.'} />;
   }
   if (state === 'on') {
     return compact ? null : (
@@ -44,7 +45,7 @@ export function PushCard({ compact = false, rest = false }: { compact?: boolean;
     );
   }
   return (
-    <Box tone="sand" title="Включите уведомления" text="Радар сообщит о подходящем жилье сразу — пока его не забронировали другие. И не пропустите ответ хозяина.">
+    <Box tone="sand" title={informal ? 'Включи уведомления' : 'Включите уведомления'} text={`Радар сообщит о подходящем жилье сразу — пока его не забронировали другие. И не ${informal ? 'пропусти' : 'пропустите'} ответ хозяина.`}>
       <button type="button" disabled={busy} onClick={() => void enable()} className="btn-3d mt-3 flex h-11 items-center gap-2 rounded-full bg-coral px-5 text-sm font-semibold text-white disabled:opacity-50">
         <Icon name="bell" size={18} />
         {busy ? 'Включаем…' : 'Включить уведомления'}

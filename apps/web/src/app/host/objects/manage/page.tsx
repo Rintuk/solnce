@@ -19,7 +19,7 @@ import { AfterPause } from '@/components/AfterPause';
 import { usePhoneGate } from '@/components/PhoneVerify';
 
 /** Краткое содержимое раздела для списка */
-function summary(l: HostListing, step: StepId): string {
+function summary(l: HostListing, step: StepId, booked = 0): string {
   switch (step) {
     case 'place':
       return [TYPE_OPTIONS.find((t) => t.id === l.type)?.label, l.settlement, l.resort?.trim(), l.area === 'private' ? 'Частный сектор' : l.area === 'resort' && !l.resort?.trim() ? 'Пансионат' : ''].filter(Boolean).join(' · ') || '—';
@@ -49,7 +49,14 @@ function summary(l: HostListing, step: StepId): string {
             .join(' · ')
         : '—';
     case 'calendar':
-      return l.blockedDates.length ? `Занято дней: ${l.blockedDates.length}` : 'Все даты свободны';
+    {
+      // закрытые хозяином дни и предстоящие подтверждённые брони гостей
+      const parts = [
+        l.blockedDates.length ? `Закрыто дней: ${l.blockedDates.length}` : '',
+        booked ? `${booked} ${plural(booked, ['бронь', 'брони', 'броней'])} впереди` : '',
+      ].filter(Boolean);
+      return parts.length ? parts.join(' · ') : 'Все даты свободны';
+    }
     default:
       return '';
   }
@@ -100,6 +107,7 @@ function ManageListing() {
   // предстоящие запросы и брони — при удалении объявления база их отменит (миграция 045)
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = bookings.filter((b) => b.propertyId === l.id && (b.status === 'pending' || b.status === 'confirmed') && b.checkOut > today).length;
+  const booked = bookings.filter((b) => b.propertyId === l.id && b.status === 'confirmed' && b.checkOut > today).length;
   const setStatus = (status: HostListing['status']) => saveListing(normalize({ ...l, status }));
 
   const doDelete = () => {
@@ -202,7 +210,7 @@ function ManageListing() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{s.title}</span>
-                    <span className="block truncate text-sm text-muted">{bad.length ? bad[0] : summary(l, s.id)}</span>
+                    <span className="block truncate text-sm text-muted">{bad.length ? bad[0] : summary(l, s.id, booked)}</span>
                   </span>
                   <span className="text-sm font-semibold text-teal-text">Изменить</span>
                 </Link>

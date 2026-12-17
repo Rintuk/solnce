@@ -72,7 +72,7 @@ export default function TripsPage() {
                   </p>
                   <p className="text-sm text-muted">≈ {formatPrice(b.total)} · оплата хозяину</p>
                   <p className={`mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS[b.status].cls}`}>{statusLabel(b)}</p>
-                  {b.status === 'pending' && <p className="mt-1 text-xs text-muted">Договоритесь с хозяином в чате — он подтвердит бронь.</p>}
+                  {b.status === 'pending' && <p className="mt-1 text-xs text-muted">Договоритесь в чате — после этого хозяин подтвердит бронь.</p>}
                   {b.status === 'confirmed' && (
                     <>
                       <p className="mt-1 text-xs text-muted">Оплата — напрямую хозяину, как договоритесь.</p>
@@ -167,7 +167,7 @@ function TripCancel({ b }: { b: Booking }) {
         <p>Бронь отменится, когда хозяин подтвердит. До этого даты остаются за вами.</p>
         {b.cancelReason && <p className="mt-1 text-xs text-muted">Ваша причина: «{b.cancelReason}»</p>}
         <button type="button" disabled={busy} onClick={() => void run('takeBack')} className="mt-2 h-9 text-sm font-semibold text-teal-text underline underline-offset-2 disabled:opacity-50">
-          Передумал — оставить бронь
+          Не отменять — оставить бронь
         </button>
         {error}
       </div>

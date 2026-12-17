@@ -40,6 +40,8 @@ interface AuthState {
   /** Подключён ли настоящий вход (Supabase). false — демо-режим */
   configured: boolean;
   loading: boolean;
+  /** Роль с прошлого визита (из браузера) — пока вход проверяется, чтобы не мелькало чужое меню */
+  roleHint: Profile['role'] | null;
   user: User | null;
   profile: Profile | null;
   signedIn: boolean;
@@ -75,6 +77,8 @@ interface AuthState {
 }
 
 const DEMO_KEY = 'solnce-demo-profile';
+/** Роль с прошлого визита — только для вида меню, права решает база */
+const ROLE_HINT_KEY = 'uplace-role-hint';
 /** Демо-режим: все, кто входил в этом браузере (для раздела «Люди» в админке) — ключ: почта или @telegram */
 export const DEMO_USERS_KEY = 'solnce-demo-users';
 export type DemoUsers = Record<string, Profile & { lastSeen?: string }>;
@@ -268,10 +272,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ? user?.user_metadata?.has_password === true
     : Boolean(profile?.email && typeof window !== 'undefined' && readDemoAccounts()[profile.email]);
 
+  // Роль с прошлого визита: читаем после гидрации (иначе HTML сборки не совпал бы), запоминаем при каждом входе
+  const [roleHint, setRoleHint] = useState<Profile['role'] | null>(null);
+  useEffect(() => {
+    try {
+      const r = localStorage.getItem(ROLE_HINT_KEY);
+      if (r === 'host' || r === 'admin' || r === 'guest') setRoleHint(r);
+    } catch {
+      /* нет доступа к хранилищу */
+    }
+  }, []);
+  useEffect(() => {
+    if (loading) return;
+    try {
+      if (profile?.role) localStorage.setItem(ROLE_HINT_KEY, profile.role);
+      else localStorage.removeItem(ROLE_HINT_KEY);
+    } catch {
+      /* нет доступа к хранилищу */
+    }
+    setRoleHint(profile?.role ?? null);
+  }, [loading, profile?.role]);
+
+  // Заблокированный: перечитываем профиль — после разблокировки экран снимается сам, без обновления страницы
+  const blocked = Boolean(profile?.blocked);
+  useEffect(() => {
+    if (!blocked || !user) return;
+    const check = () => void loadProfile(user);
+    const t = setInterval(check, 20_000);
+    const onVisible = () => document.visibilityState === 'visible' && check();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [blocked, user, loadProfile]);
+
   const value = useMemo<AuthState>(
     () => ({
       configured: supabaseConfigured,
       loading,
+      roleHint,
       user,
       profile,
       signedIn: supabaseConfigured ? !!user : !!profile,
@@ -472,7 +512,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
       },
     }),
-    [loading, user, profile, hasPassword, loadProfile],
+    [loading, roleHint, user, profile, hasPassword, loadProfile],
   );
 
   return (
@@ -506,7 +546,9 @@ export function useAuth(): AuthState {
  * Не вошёл — считаем гостем (ищет жильё).
  */
 export function useRole(): Profile['role'] {
-  const { signedIn, profile } = useAuth();
+  const { signedIn, profile, loading, roleHint } = useAuth();
+  // пока вход проверяется — роль с прошлого визита (хозяин сразу видит своё меню, а не гостевое)
+  if (loading && roleHint) return roleHint;
   return signedIn && (profile?.role === 'host' || profile?.role === 'admin') ? profile.role : 'guest';
 }
 

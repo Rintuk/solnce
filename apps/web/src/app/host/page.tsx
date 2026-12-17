@@ -9,7 +9,9 @@ import { RequestCard, type RequestView } from '@/components/host/HostCards';
 import { useApp } from '@/lib/store';
 import { useOwnListings } from '@/lib/useOwnListings';
 import { routes } from '@/lib/routes';
-import { propertyOwner } from '@/lib/listings';
+import { newDraft, propertyOwner } from '@/lib/listings';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { useViews } from '@/lib/views';
 import { useDemand } from '@/lib/offers';
 import { canWrite, useGuestRatings, useReviewTasks } from '@/lib/reviews';
@@ -17,7 +19,18 @@ import { canWrite, useGuestRatings, useReviewTasks } from '@/lib/reviews';
 /** Панель хозяина: то, что нужно каждый день — запросы на бронь и календарь */
 export default function HostPage() {
   const { bookings, updateBookingStatus, cancelBooking, listings } = useApp();
-  const { items, ownerId } = useOwnListings();
+  const { items, ownerId, hostName, saveListing } = useOwnListings();
+  const router = useRouter();
+  const [adding, setAdding] = useState(false);
+  // «Добавить объект» — сразу в редактор нового черновика, без промежуточного списка
+  const add = () => {
+    if (!ownerId) return router.push('/login?next=/host');
+    if (adding) return;
+    setAdding(true);
+    const d = newDraft(ownerId, hostName);
+    saveListing(d);
+    router.push(routes.edit(d.id, 'place'));
+  };
   const views = useViews();
   const monthAgo = new Date(Date.now() - 30 * 864e5).toISOString();
   const monthViews = items.reduce((s, i) => s + (views[i.id] ?? []).filter((t) => t >= monthAgo).length, 0);
@@ -107,9 +120,10 @@ export default function HostPage() {
               ))}
           </ul>
           {items.length === 0 && (
-            <Link href="/host/objects" className="btn-3d-light flex h-11 items-center justify-center rounded-btn border border-line text-sm font-semibold hover:border-muted">
+            <button type="button" onClick={add} className="btn-3d-light flex h-11 w-full items-center justify-center gap-2 rounded-btn border border-line text-sm font-semibold hover:border-muted">
+              {adding && <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" />}
               Добавить объект
-            </Link>
+            </button>
           )}
         </section>
       </div>
