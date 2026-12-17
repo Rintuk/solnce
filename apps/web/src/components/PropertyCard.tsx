@@ -37,10 +37,10 @@ export function PropertyCard(props: { property: Property; compact?: boolean; lin
   if (!frame) return <CardBody {...props} />;
   // Платное выделение: узорная полоса вокруг карточки и подпись «Спецпредложение» на нижнем краю (честно: выделил хозяин, а не «лучший» по нашей оценке)
   return (
-    <div className="relative rounded-[30px] p-[7px] shadow-[0_8px_22px_rgba(10,47,53,0.22)] ring-1 ring-black/10" style={frameStyle(frame)}>
+    <div className="relative h-full rounded-[30px] p-[7px] shadow-[0_8px_22px_rgba(10,47,53,0.22)] ring-1 ring-black/10" style={frameStyle(frame)}>
       {/* в рамке места меньше — расстояние не показываем, чтобы не обрезалось («5…») */}
       {/* тонкий светлый зазор (~1 мм) между узором и фото — как паспарту у картины */}
-      <div className="rounded-[23px] bg-[#FFFDF8] p-[3px] [&>article]:rounded-[20px] [&>article]:shadow-none">
+      <div className="h-full rounded-[23px] bg-[#FFFDF8] p-[3px] [&>article]:rounded-[20px] [&>article]:shadow-none">
         <CardBody {...props} noDistance />
       </div>
       <span
@@ -93,24 +93,24 @@ const typeLabel = (t: PropertyType) => TYPE_LABEL[t] ?? 'Жильё';
 function CardBodyBelow({ property, compact = false, linkQuery = '' }: { property: Property; compact?: boolean; linkQuery?: string; noDistance?: boolean }) {
   const host = getHost(property.hostId);
   return (
-    <article className="group relative overflow-hidden rounded-[24px] bg-white shadow-soft transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(10,47,53,0.16)]">
-      <Link href={routes.property(property.id, linkQuery)} className="block focus-visible:outline-2 focus-visible:outline-teal">
-        <div className={`relative overflow-hidden ${compact ? 'aspect-[16/10]' : 'aspect-[4/3]'}`}>
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-[24px] bg-white shadow-soft transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(10,47,53,0.16)]">
+      <Link href={routes.property(property.id, linkQuery)} className="flex flex-1 flex-col focus-visible:outline-2 focus-visible:outline-teal">
+        <div className={`relative shrink-0 overflow-hidden ${compact ? 'aspect-[16/10]' : 'aspect-[4/3]'}`}>
           <CardPhotos listingId={property.id} images={property.images} tones={property.photos} variant={property.title.length} title={property.title} />
           {host?.superhost && <SuperhostBadge />}
         </div>
-        <div className="px-4 pb-3.5 pt-3">
-          <h3 className="truncate text-[17px] font-bold leading-snug text-ink">{property.title}</h3>
-          <p className="mt-0.5 truncate text-[15px] leading-snug text-muted">
+        <div className="flex flex-1 flex-col px-3.5 pb-3 pt-2.5">
+          <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-ink">{property.title}</h3>
+          <p className="mt-0.5 truncate text-[13px] leading-snug text-muted">
             {typeLabel(property.type)} · {property.city}
           </p>
-          <p className="truncate text-[15px] leading-snug text-muted">
+          <p className="truncate text-[13px] leading-snug text-muted">
             {[property.areaM2 > 0 && `${property.areaM2} м²`, property.guestsMax > 0 && `до ${property.guestsMax} ${plural(property.guestsMax, ['гостя', 'гостей', 'гостей'])}`]
               .filter(Boolean)
               .join(' · ')}
           </p>
-          <p className="mt-0.5 flex items-center gap-1 text-[15px] leading-snug text-muted">
-            <Icon name="star" size={16} filled className="shrink-0 text-[#F4BE4B]" />
+          <p className="mt-0.5 flex items-center gap-1 text-[13px] leading-snug text-muted">
+            <Icon name="star" size={14} filled className="shrink-0 text-[#F4BE4B]" />
             {property.rating > 0 ? (
               <>
                 <span className="font-semibold text-ink">{property.rating.toFixed(1).replace('.', ',')}</span>
@@ -120,11 +120,13 @@ function CardBodyBelow({ property, compact = false, linkQuery = '' }: { property
               <span className="font-semibold text-ink">Новое</span>
             )}
           </p>
-          <div className="mt-2.5 border-t border-line pt-2">
-            <p className="text-[15px] leading-tight text-ink">
-              от <span className="text-[26px] font-bold">{formatNumber(property.pricePerNight)}</span> сом
+          {/* цена прижата к низу — у карточек в ряду она на одной линии */}
+          <div className="mt-auto pt-2.5">
+            <div className="border-t border-line" />
+            <p className="mt-2 text-[13px] leading-tight text-ink">
+              от <span className="text-[20px] font-bold">{formatNumber(property.pricePerNight)}</span> сом
             </p>
-            <p className="text-[13px] text-muted">сутки</p>
+            <p className="text-[12px] text-muted">сутки</p>
           </div>
         </div>
         <span className="sr-only">{placeDistance(property)}</span>
