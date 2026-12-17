@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Property } from '@solnce/types';
-import { formatMeters, formatPrice, getHost, placeDistance } from '@solnce/api-client';
+import { formatMeters, formatNumber, formatPrice, getHost, placeDistance, plural } from '@solnce/api-client';
+import type { PropertyType } from '@solnce/types';
 import { CardPhotos } from './CardPhotos';
 import { FavoriteButton } from './FavoriteButton';
 import { Icon } from './Icon';
@@ -76,22 +77,20 @@ function SuperhostBadge() {
   );
 }
 
-/** Значок расстояния: волны (до воды) или метка (до ориентира) */
-function DistanceIcon({ property }: { property: Property }) {
-  return property.landmark && property.landmarkM != null ? (
-    <Icon name="pin" size={15} className="shrink-0" />
-  ) : (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="shrink-0">
-      <path d="M2 10c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0M2 16c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0" />
-    </svg>
-  );
-}
-
-const PRICE_PILL =
-  'shrink-0 whitespace-nowrap rounded-full bg-[linear-gradient(var(--act-dir),var(--act-from)_0%,var(--act-to)_100%)] px-3 py-1.5 text-[15px] font-bold text-[#fff] shadow-[0_6px_14px_var(--act-glow)]';
+/** Тип жилья по-русски для подписи под названием */
+const TYPE_LABEL: Record<PropertyType, string> = {
+  villa: 'Вилла',
+  bungalow: 'Бунгало',
+  eco: 'Эко-дом',
+  apartment: 'Квартира',
+  house: 'Коттедж',
+  guesthouse: 'Гостевой дом',
+  yurt: 'Юрта',
+};
+const typeLabel = (t: PropertyType) => TYPE_LABEL[t] ?? 'Жильё';
 
 /** Новый вид: фото сверху (ниже по высоте), подпись под ним — фото ничем не перекрыто */
-function CardBodyBelow({ property, compact = false, linkQuery = '', noDistance = false }: { property: Property; compact?: boolean; linkQuery?: string; noDistance?: boolean }) {
+function CardBodyBelow({ property, compact = false, linkQuery = '' }: { property: Property; compact?: boolean; linkQuery?: string; noDistance?: boolean }) {
   const host = getHost(property.hostId);
   return (
     <article className="group relative overflow-hidden rounded-[24px] bg-white shadow-soft transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(10,47,53,0.16)]">
@@ -100,28 +99,35 @@ function CardBodyBelow({ property, compact = false, linkQuery = '', noDistance =
           <CardPhotos listingId={property.id} images={property.images} tones={property.photos} variant={property.title.length} title={property.title} />
           {host?.superhost && <SuperhostBadge />}
         </div>
-        <div className="flex flex-col gap-1.5 px-4 pb-3.5 pt-3">
-          <h3 className="truncate font-display text-[18px] font-semibold leading-snug text-ink">{property.title}</h3>
-          <div className="flex items-center justify-between gap-2">
-            {/* справа налево: оценка всегда видна; расстояние, которое не помещается целиком, уходит на скрытую вторую строку */}
-            <p className="flex h-6 min-w-0 flex-1 flex-row-reverse flex-wrap items-center justify-end gap-x-1 overflow-hidden text-[13px] text-muted" title={placeDistance(property)}>
-              <span className="sr-only">{placeDistance(property)}</span>
-              <span className="flex h-6 shrink-0 items-center gap-1 text-ink">
-                <span className="text-[16px] font-semibold">{property.rating > 0 ? property.rating.toFixed(2).replace('.', ',') : 'новое'}</span>
-                <Icon name="star" size={17} filled className="shrink-0 text-[#F4BE4B]" />
-              </span>
-              {!noDistance && (
-                <span className="flex h-6 shrink-0 items-center gap-1 whitespace-nowrap" aria-hidden="true">
-                  <DistanceIcon property={property} />
-                  {shortDistance(property)} ·
-                </span>
-              )}
+        <div className="px-4 pb-3.5 pt-3">
+          <h3 className="truncate text-[17px] font-bold leading-snug text-ink">{property.title}</h3>
+          <p className="mt-0.5 truncate text-[15px] leading-snug text-muted">
+            {typeLabel(property.type)} · {property.city}
+          </p>
+          <p className="truncate text-[15px] leading-snug text-muted">
+            {[property.areaM2 > 0 && `${property.areaM2} м²`, property.guestsMax > 0 && `до ${property.guestsMax} ${plural(property.guestsMax, ['гостя', 'гостей', 'гостей'])}`]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+          <p className="mt-0.5 flex items-center gap-1 text-[15px] leading-snug text-muted">
+            <Icon name="star" size={16} filled className="shrink-0 text-[#F4BE4B]" />
+            {property.rating > 0 ? (
+              <>
+                <span className="font-semibold text-ink">{property.rating.toFixed(1).replace('.', ',')}</span>
+                {property.reviewsCount > 0 && <span>· {property.reviewsCount} {plural(property.reviewsCount, ['отзыв', 'отзыва', 'отзывов'])}</span>}
+              </>
+            ) : (
+              <span className="font-semibold text-ink">Новое</span>
+            )}
+          </p>
+          <div className="mt-2.5 border-t border-line pt-2">
+            <p className="text-[15px] leading-tight text-ink">
+              от <span className="text-[26px] font-bold">{formatNumber(property.pricePerNight)}</span> сом
             </p>
-            <span className={PRICE_PILL}>
-              {formatPrice(property.pricePerNight)} <span className="text-[12px] font-medium text-[#fff]/90">/ ночь</span>
-            </span>
+            <p className="text-[13px] text-muted">сутки</p>
           </div>
         </div>
+        <span className="sr-only">{placeDistance(property)}</span>
         <span className="sr-only">
           {property.city}, {property.country}. {property.tags.join(', ')}.
         </span>
