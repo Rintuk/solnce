@@ -8,7 +8,6 @@ import { CardPhotos } from '@/components/CardPhotos';
 import { RoomDetails } from './RoomDetails';
 import { Stepper } from '@/components/Stepper';
 import { DORM_LABEL, MEALS_LABEL } from '@/lib/listings';
-import { formatRating, roomRatings, useListingReviews } from '@/lib/reviews';
 
 export type RoomPick = { id: string; units: number };
 
@@ -54,9 +53,6 @@ export function RoomsList({
   const rooms = p.rooms ?? [];
   // «Подробнее о номере»: какая категория и с какого фото открыть
   const [details, setDetails] = useState<{ id: string; start: number } | null>(null);
-  // оценки гостей по номерам — из отзывов тех, кто жил в этой категории
-  const { items: reviews } = useListingReviews(p.id);
-  const ratings = roomRatings(reviews);
   return (
     <section id="nomera" className="scroll-mt-24">
       <h2 className="font-display text-2xl font-bold">{rooms.every((r) => r.kind === 'bed') ? 'Места' : 'Номера'}</h2>
@@ -87,15 +83,6 @@ export function RoomsList({
                   <button type="button" onClick={() => setDetails({ id: r.id, start: 0 })} className="text-left font-display text-lg font-bold leading-tight hover:underline">
                     {r.name}
                   </button>
-                  {ratings[r.id] && (
-                    <button type="button" onClick={() => setDetails({ id: r.id, start: 0 })} className="mt-1 flex items-center gap-1 text-sm hover:underline">
-                      <Icon name="star" size={14} filled className="text-[#E8A33D]" />
-                      <b>{formatRating(ratings[r.id].rating, 1)}</b>
-                      <span className="text-muted">
-                        · {ratings[r.id].count} {plural(ratings[r.id].count, ['отзыв', 'отзыва', 'отзывов'])} об этом номере
-                      </span>
-                    </button>
-                  )}
                   <p className="mt-1 text-sm text-muted">{roomFacts(r).join(' · ')}</p>
                   {roomHighlights(r, 4).length > 0 && (
                     <ul className="mt-2 flex flex-wrap gap-1.5">
@@ -184,7 +171,6 @@ export function RoomsList({
             selectable={selectable}
             onPick={(u) => onPick(u === null ? null : { id: r.id, units: u })}
             onClose={() => setDetails(null)}
-            reviews={reviews.filter((x) => x.room_id === r.id)}
           />
         );
       })()}
