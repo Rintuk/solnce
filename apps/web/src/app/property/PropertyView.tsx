@@ -307,7 +307,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
               {(withRooms
                 ? ([
                     { icon: 'users', value: roomsGuests(p), label: plural(roomsGuests(p), ['гость', 'гостя', 'гостей']) },
-                    { icon: 'door', value: roomsUnits(p), label: plural(roomsUnits(p), rooms.every((r) => r.kind === 'bed') ? ['место', 'места', 'мест'] : ['номер', 'номера', 'номеров']) },
+                    { icon: 'door', value: roomsUnits(p), label: rooms.every((r) => r.kind === 'bed') ? plural(roomsUnits(p), ['место', 'места', 'мест']) : rooms.some((r) => r.kind === 'bed') ? 'мест и номеров' : plural(roomsUnits(p), ['номер', 'номера', 'номеров']) },
                     { icon: 'list', value: rooms.length, label: plural(rooms.length, ['категория', 'категории', 'категорий']) },
                     { icon: 'area', value: p.areaM2, label: 'м²' },
                   ] as const)
@@ -480,7 +480,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
           </aside>
         ) : isHost ? (
           <aside aria-label="Для хозяина" className="lg:sticky lg:top-24 lg:self-start">
-            <HostAside own={own} price={p.pricePerNight} views={perf?.views} requests={perf?.requests} />
+            <HostAside own={own} price={p.pricePerNight} from={withRooms} views={perf?.views} requests={perf?.requests} />
           </aside>
         ) : (
         <aside aria-label="Бронирование" className="lg:sticky lg:top-24 lg:self-start">
@@ -634,7 +634,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
 }
 
 /** Правая колонка для хозяина: своё объявление — сводка и ссылки, чужое — пояснение */
-function HostAside({ own, price, views, requests }: { own: boolean; price: number; views?: number; requests?: number }) {
+function HostAside({ own, price, from, views, requests }: { own: boolean; price: number; from?: boolean; views?: number; requests?: number }) {
   if (!own) {
     return (
       <div className="flex flex-col items-center rounded-card bg-white p-5 text-center shadow-soft">
@@ -650,6 +650,7 @@ function HostAside({ own, price, views, requests }: { own: boolean; price: numbe
   return (
     <div className="rounded-card bg-white p-5 shadow-soft">
       <p className="text-2xl font-bold">
+        {from && <span className="text-base font-normal text-muted">от </span>}
         {formatPrice(price)} <span className="text-base font-normal text-muted">/ сутки</span>
       </p>
       <dl className="mt-4 grid grid-cols-2 gap-3">
