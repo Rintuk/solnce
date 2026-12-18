@@ -11,7 +11,7 @@ import { cleanPath } from '@/lib/routes';
  * Общая рамка раздела хозяина (Панель, Объекты, Статистика):
  * гостю — «это раздел для хозяев», без входа — пример с кнопкой «Войти».
  */
-export function HostShell({ title, subtitle, children, bare = false }: { title?: string; subtitle?: string; children: ReactNode; bare?: boolean }) {
+export function HostShell({ title, subtitle, children, bare = false, showTitle = false }: { title?: string; subtitle?: string; children: ReactNode; bare?: boolean; showTitle?: boolean }) {
   const { signedIn, loading } = useAuth();
   const role = useRole();
   const pathname = cleanPath(usePathname());
@@ -30,6 +30,15 @@ export function HostShell({ title, subtitle, children, bare = false }: { title?:
     );
   }
 
+  // Крупный заголовок разделов не показываем: раздел и так виден в меню. Для экранного диктора — скрытый h1
+  const heading = showTitle ? (
+    <>
+      {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
+      {title && <h1 className="font-display text-3xl font-bold md:text-4xl">{title}</h1>}
+    </>
+  ) : (
+    title && <h1 className="sr-only">{title}</h1>
+  );
   const banner = !loading && !signedIn && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-sand-soft p-4">
           <p className="text-sm">Это пример раздела хозяина. Войдите, чтобы разместить своё жильё и получать запросы от гостей.</p>
@@ -42,8 +51,7 @@ export function HostShell({ title, subtitle, children, bare = false }: { title?:
   if (loading)
     return bare ? null : (
       <div className="mx-auto min-h-[60vh] max-w-[1280px] px-4 py-6 md:px-8">
-        {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
-        {title && <h1 className="font-display text-3xl font-bold md:text-4xl">{title}</h1>}
+        {heading}
       </div>
     );
   // bare — страница со своей раскладкой (редактор объявления)
@@ -57,8 +65,7 @@ export function HostShell({ title, subtitle, children, bare = false }: { title?:
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-6 md:px-8">
       {banner}
-      {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
-      {title && <h1 className="font-display text-3xl font-bold md:text-4xl">{title}</h1>}
+      {heading}
       {children}
     </div>
   );

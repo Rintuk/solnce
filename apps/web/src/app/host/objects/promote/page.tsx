@@ -52,7 +52,7 @@ function Promote() {
   if (!ready) return <HostShell bare><p className="py-20 text-center text-muted">Загружаем…</p></HostShell>;
   if (!item || item.status === 'draft')
     return (
-      <HostShell title="Продвинуть">
+      <HostShell title="Продвинуть" showTitle>
         <div className="mt-10 flex flex-col items-center text-center">
           <Kapi pose="happy" height={120} />
           <p className="mt-3 font-semibold">{item ? 'Сначала опубликуйте объявление' : 'Объявление не найдено'}</p>
@@ -64,7 +64,7 @@ function Promote() {
   const p = item.property;
   const shown = frame ?? p.frame ?? 'lake';
   return (
-    <HostShell title="Продвинуть">
+    <HostShell title="Продвинуть" showTitle>
       <Link href="/host/objects" className="mt-2 inline-block text-sm font-semibold text-teal-text underline underline-offset-4">← Мои объекты</Link>
       <p className="mt-2 text-muted">
         {p.title || 'Без названия'} — как сделать, чтобы его заметили больше гостей.
