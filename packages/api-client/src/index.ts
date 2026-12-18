@@ -3,7 +3,7 @@
  * Сейчас работает на моковых данных; при подключении бэкенда (этап 3)
  * реализация функций заменится запросами к API, сигнатуры останутся.
  */
-import type { AmenityId, CategoryId, Guests, Host, HostListing, Property, PropertyType, RoomType, SearchFilters, Trip } from '@solnce/types';
+import type { AmenityId, BedKind, CategoryId, RoomFeatureId, Guests, Host, HostListing, Property, PropertyType, RoomType, SearchFilters, Trip } from '@solnce/types';
 import * as mock from './mock';
 import { addDays, diffDays, fromISODate, plural, startOfToday, toISODate } from './format';
 
@@ -386,6 +386,88 @@ export function roomFree(propertyId: string, r: RoomType, checkIn: string, check
   let free = r.count;
   for (let i = 0; i < n; i++) free = Math.min(free, roomFreeOn(propertyId, r, toISODate(addDays(fromISODate(checkIn), i))));
   return free;
+}
+
+/* ---------- Номер: кровати, санузел, что есть в номере ---------- */
+
+export const BED_KINDS: { id: BedKind; one: [string, string, string]; short: string }[] = [
+  { id: 'double', one: ['двуспальная кровать', 'двуспальные кровати', 'двуспальных кроватей'], short: 'двуспальная' },
+  { id: 'single', one: ['односпальная кровать', 'односпальные кровати', 'односпальных кроватей'], short: 'односпальная' },
+  { id: 'bunk', one: ['двухъярусная кровать', 'двухъярусные кровати', 'двухъярусных кроватей'], short: 'двухъярусная' },
+  { id: 'sofa', one: ['диван-кровать', 'диван-кровати', 'диван-кроватей'], short: 'диван-кровать' },
+];
+
+/** «1 двуспальная кровать · 1 диван-кровать»; без разбивки — «2 кровати» */
+export function bedsLabel(r: Pick<RoomType, 'beds' | 'bedding'>): string {
+  const parts = BED_KINDS.filter((b) => (r.bedding?.[b.id] ?? 0) > 0).map((b) => `${r.bedding![b.id]} ${plural(r.bedding![b.id]!, b.one)}`);
+  if (parts.length) return parts.join(' · ');
+  return r.beds > 0 ? `${r.beds} ${plural(r.beds, ['кровать', 'кровати', 'кроватей'])}` : '';
+}
+export const beddingTotal = (b?: Partial<Record<BedKind, number>>) => BED_KINDS.reduce((s, k) => s + (b?.[k.id] ?? 0), 0);
+
+export type RoomFeatureGroup = 'bath' | 'view' | 'room' | 'hostel';
+export const ROOM_FEATURE_GROUPS: { id: RoomFeatureGroup; title: string }[] = [
+  { id: 'bath', title: 'Санузел' },
+  { id: 'view', title: 'Вид и балкон' },
+  { id: 'room', title: 'В номере' },
+  { id: 'hostel', title: 'У кровати и для хостела' },
+];
+/** Порядок важен: первые отмеченные попадают в карточку номера */
+export const ROOM_FEATURES: { id: RoomFeatureId; label: string; group: RoomFeatureGroup }[] = [
+  { id: 'view_lake', label: 'Вид на озеро', group: 'view' },
+  { id: 'view_mountains', label: 'Вид на горы', group: 'view' },
+  { id: 'ac', label: 'Кондиционер', group: 'room' },
+  { id: 'balcony', label: 'Балкон', group: 'view' },
+  { id: 'terrace', label: 'Терраса', group: 'view' },
+  { id: 'kitchenette', label: 'Своя кухня', group: 'room' },
+  { id: 'wifi', label: 'Wi-Fi', group: 'room' },
+  { id: 'tv', label: 'Телевизор', group: 'room' },
+  { id: 'fridge', label: 'Холодильник', group: 'room' },
+  { id: 'locker', label: 'Шкафчик с замком', group: 'hostel' },
+  { id: 'bed_curtain', label: 'Шторка у кровати', group: 'hostel' },
+  { id: 'bed_socket', label: 'Розетка у кровати', group: 'hostel' },
+  { id: 'bed_lamp', label: 'Лампа у кровати', group: 'hostel' },
+  { id: 'view_garden', label: 'Вид во двор или сад', group: 'view' },
+  { id: 'heating', label: 'Отопление', group: 'room' },
+  { id: 'fan', label: 'Вентилятор', group: 'room' },
+  { id: 'kettle', label: 'Чайник', group: 'room' },
+  { id: 'safe', label: 'Сейф', group: 'room' },
+  { id: 'desk', label: 'Рабочий стол', group: 'room' },
+  { id: 'wardrobe', label: 'Шкаф для одежды', group: 'room' },
+  { id: 'mosquito_net', label: 'Москитная сетка', group: 'room' },
+  { id: 'washer', label: 'Стиральная машина', group: 'room' },
+  { id: 'shower', label: 'Душ', group: 'bath' },
+  { id: 'bathtub', label: 'Ванна', group: 'bath' },
+  { id: 'hairdryer', label: 'Фен', group: 'bath' },
+  { id: 'towels', label: 'Полотенца', group: 'bath' },
+  { id: 'toiletries', label: 'Шампунь и мыло', group: 'bath' },
+  { id: 'private_entrance', label: 'Отдельный вход', group: 'hostel' },
+];
+export const BATH_LABEL: Record<'private' | 'shared', string> = { private: 'Санузел в номере', shared: 'Санузел на этаже' };
+
+/** Удобства объекта, которые раньше отмечали у номера, → пункты номера */
+const LEGACY_ROOM: Partial<Record<AmenityId, RoomFeatureId>> = { fast_wifi: 'wifi', air_conditioning: 'ac', tv: 'tv', heating: 'heating', kitchen: 'kitchenette', washer: 'washer' };
+
+/** Что есть в номере, в порядке важности (с учётом старого поля amenities) */
+export function roomFeatures(r: Pick<RoomType, 'features' | 'amenities'>): RoomFeatureId[] {
+  const set = new Set<RoomFeatureId>(r.features ?? []);
+  for (const a of r.amenities ?? []) {
+    const f = LEGACY_ROOM[a];
+    if (f) set.add(f);
+  }
+  return ROOM_FEATURES.map((f) => f.id).filter((id) => set.has(id));
+}
+export const roomFeatureLabel = (id: RoomFeatureId) => ROOM_FEATURES.find((f) => f.id === id)?.label ?? id;
+
+/** Главное для карточки номера: санузел, вид, кондиционер… (до n пунктов) */
+export function roomHighlights(r: Pick<RoomType, 'features' | 'amenities' | 'bath'>, n = 4): string[] {
+  const out: string[] = [];
+  if (r.bath) out.push(BATH_LABEL[r.bath]);
+  for (const id of roomFeatures(r)) {
+    if (out.length >= n) break;
+    out.push(roomFeatureLabel(id));
+  }
+  return out.slice(0, n);
 }
 
 /** «2 номера», «3 места» */

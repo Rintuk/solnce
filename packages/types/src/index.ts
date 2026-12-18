@@ -166,6 +166,16 @@ export type RoomKind = 'room' | 'bed';
 export type DormGender = 'mixed' | 'female' | 'male';
 /** Питание, включённое в цену категории */
 export type RoomMeals = 'none' | 'breakfast' | 'half' | 'full';
+/** Кровать в номере: двуспальная, односпальная, двухъярусная, диван-кровать */
+export type BedKind = 'double' | 'single' | 'bunk' | 'sofa';
+/** Санузел: в номере или общий на этаже */
+export type RoomBath = 'private' | 'shared';
+/** Что есть в номере (свой список, не удобства объекта) */
+export type RoomFeatureId =
+  | 'shower' | 'bathtub' | 'hairdryer' | 'towels' | 'toiletries'
+  | 'view_lake' | 'view_mountains' | 'view_garden' | 'balcony' | 'terrace'
+  | 'ac' | 'heating' | 'fan' | 'wifi' | 'tv' | 'fridge' | 'kettle' | 'safe' | 'desk' | 'wardrobe' | 'mosquito_net' | 'kitchenette' | 'washer'
+  | 'locker' | 'bed_socket' | 'bed_lamp' | 'bed_curtain' | 'private_entrance';
 
 /** Хозяин закрыл часть номеров категории на даты (ремонт, гости не через Uplace) */
 export interface RoomClosure {
@@ -187,15 +197,23 @@ export interface RoomType {
   count: number;
   /** Гостей в одном номере (для места — 1) */
   guests: number;
+  /** Всего кроватей (сумма bedding, если он задан) */
   beds: number;
+  /** Какие кровати: { double: 1 } — «1 двуспальная», { single: 2 } — «2 односпальные» */
+  bedding?: Partial<Record<BedKind, number>>;
+  /** Санузел в номере или на этаже */
+  bath?: RoomBath;
+  /** Что есть в номере */
+  features?: RoomFeatureId[];
   areaM2?: number;
   /** Цена за сутки — за номер целиком или за одно место */
   price: number;
   weekendPrice?: number;
   seasonalPrices?: SeasonalPrice[];
   meals: RoomMeals;
-  /** Фото категории — адреса из фото объекта */
+  /** Фото категории: загруженные в категории или выбранные из фото объекта */
   images: string[];
+  /** Старое поле: удобства объекта, отмеченные у номера (новые номера — features) */
   amenities: AmenityId[];
   description?: string;
   closures?: RoomClosure[];

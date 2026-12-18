@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import type { Property, RoomType } from '@solnce/types';
-import { formatPrice, getAmenity, plural, quote, unitsLabel } from '@solnce/api-client';
+import { bedsLabel, formatPrice, plural, quote, roomHighlights, unitsLabel } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
 import { CardPhotos } from '@/components/CardPhotos';
-import { PhotoViewer } from '@/components/PhotoViewer';
+import { RoomDetails } from './RoomDetails';
 import { Stepper } from '@/components/Stepper';
 import { DORM_LABEL, MEALS_LABEL } from '@/lib/listings';
 
@@ -17,10 +17,14 @@ export const roomGuestsMax = (r: RoomType, units: number) => (r.kind === 'bed' ?
 /** Короткое описание категории: «2 гостя · 1 кровать · 18 м² · Завтрак» */
 function roomFacts(r: RoomType): string[] {
   const out: string[] = [];
-  if (r.kind === 'bed') out.push(DORM_LABEL[r.dorm ?? 'mixed']);
+  if (r.kind === 'bed') {
+    out.push(DORM_LABEL[r.dorm ?? 'mixed']);
+    if ((r.bedding?.bunk ?? 0) > 0) out.push('двухъярусная кровать');
+  }
   else {
     out.push(`${r.guests} ${plural(r.guests, ['гость', 'гостя', 'гостей'])}`);
-    out.push(`${r.beds} ${plural(r.beds, ['кровать', 'кровати', 'кроватей'])}`);
+    const beds = bedsLabel(r);
+    if (beds) out.push(beds);
     if (r.areaM2) out.push(`${r.areaM2} м²`);
   }
   out.push(MEALS_LABEL[r.meals]);
@@ -47,7 +51,8 @@ export function RoomsList({
   selectable: boolean;
 }) {
   const rooms = p.rooms ?? [];
-  const [viewer, setViewer] = useState<{ images: string[]; start: number; title: string } | null>(null);
+  // «Подробнее о номере»: какая категория и с какого фото открыть
+  const [details, setDetails] = useState<{ id: string; start: number } | null>(null);
   return (
     <section id="nomera" className="scroll-mt-24">
       <h2 className="font-display text-2xl font-bold">{rooms.every((r) => r.kind === 'bed') ? 'Места' : 'Номера'}</h2>
@@ -69,18 +74,30 @@ export function RoomsList({
                   onClick={(e) => {
                     const strip = (e.currentTarget.firstElementChild as HTMLElement | null) ?? null;
                     const at = strip && strip.clientWidth ? Math.round(strip.scrollLeft / strip.clientWidth) : 0;
-                    setViewer({ images: r.images.length ? r.images : (p.images ?? []).slice(0, 1), start: at, title: r.name });
+                    setDetails({ id: r.id, start: at });
                   }}
                 >
                   <CardPhotos images={r.images.length ? r.images : (p.images ?? []).slice(0, 1)} tones={p.photos} variant={r.name.length} title={r.name} listingId={p.id} />
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col p-4">
-                  <p className="font-display text-lg font-bold leading-tight">{r.name}</p>
+                  <button type="button" onClick={() => setDetails({ id: r.id, start: 0 })} className="text-left font-display text-lg font-bold leading-tight hover:underline">
+                    {r.name}
+                  </button>
                   <p className="mt-1 text-sm text-muted">{roomFacts(r).join(' · ')}</p>
-                  {r.amenities.length > 0 && (
-                    <p className="mt-1 text-sm text-ink/80">{r.amenities.map((a) => getAmenity(a)?.label).filter(Boolean).slice(0, 6).join(' · ')}</p>
+                  {roomHighlights(r, 4).length > 0 && (
+                    <ul className="mt-2 flex flex-wrap gap-1.5">
+                      {roomHighlights(r, 4).map((h) => (
+                        <li key={h} className="rounded-full border border-line px-2.5 py-0.5 text-xs font-semibold text-ink/85">
+                          {h}
+                        </li>
+                      ))}
+                    </ul>
                   )}
-                  {r.description && <p className="mt-2 text-sm leading-relaxed text-ink/90 [overflow-wrap:anywhere]">{r.description}</p>}
+                  <p className="mt-2">
+                    <button type="button" onClick={() => setDetails({ id: r.id, start: 0 })} className="text-sm font-semibold text-teal-text hover:underline">
+                      Все фото и удобства
+                    </button>
+                  </p>
 
                   <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
                     <div>
@@ -135,9 +152,28 @@ export function RoomsList({
           );
         })}
       </ul>
-      {viewer && viewer.images.length > 0 && (
-        <PhotoViewer images={viewer.images} tones={p.photos} title={viewer.title} start={viewer.start} onClose={() => setViewer(null)} />
-      )}
+      {(() => {
+        const r = details && rooms.find((x) => x.id === details.id);
+        if (!r || !details) return null;
+        const left = dates ? free(r) : null;
+        const q = dates ? quote(p, dates.checkIn, dates.checkOut, { room: r, units: 1 }) : null;
+        const chosen = pick?.id === r.id;
+        return (
+          <RoomDetails
+            p={p}
+            r={r}
+            start={details.start}
+            nights={q && q.nights > 0 ? q.nights : null}
+            total={q && q.nights > 0 ? q.accommodation : null}
+            left={left}
+            chosen={chosen}
+            units={chosen ? Math.min(pick!.units, Math.max(1, left ?? r.count)) : 1}
+            selectable={selectable}
+            onPick={(u) => onPick(u === null ? null : { id: r.id, units: u })}
+            onClose={() => setDetails(null)}
+          />
+        );
+      })()}
     </section>
   );
 }

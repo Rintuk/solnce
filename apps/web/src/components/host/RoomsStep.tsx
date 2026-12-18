@@ -1,14 +1,14 @@
 'use client';
 
 import { useRef, useState, type ReactNode } from 'react';
-import type { AmenityId, DormGender, HostListing, RoomClosure, RoomMeals, RoomType } from '@solnce/types';
-import { amenities, formatPrice, formatRange, toISODate, unitsLabel } from '@solnce/api-client';
+import type { BedKind, DormGender, HostListing, RoomBath, RoomClosure, RoomFeatureId, RoomMeals, RoomType } from '@solnce/types';
+import { BATH_LABEL, BED_KINDS, ROOM_FEATURE_GROUPS, ROOM_FEATURES, beddingTotal, formatPrice, formatRange, roomFeatures, toISODate, unitsLabel } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
 import { Stepper } from '@/components/Stepper';
 import { hintsFor } from '@/lib/typeHints';
 import { PHOTO_LIMITS, compressImage, deletePhoto, savePhoto } from '@/lib/photos';
-import { AMENITY_ORDER, DORM_LABEL, LIMITS, MEALS_LABEL, newRoom, roomIssues } from '@/lib/listings';
+import { DORM_LABEL, LIMITS, MEALS_LABEL, newRoom, roomIssues } from '@/lib/listings';
 
 type Props = { l: HostListing; update: (p: Partial<HostListing>) => void };
 
@@ -152,8 +152,14 @@ function RoomForm({ l, r, onPatch, onRemove, issues }: { l: HostListing; r: Room
     if (!imgs.includes(src)) void deletePhoto(src);
   };
   const shared = imgs.filter((src) => !r.images.includes(src));
-  const roomAm = AMENITY_ORDER.filter((id) => l.amenities.includes(id) || r.amenities.includes(id));
-  const toggleAm = (id: AmenityId) => onPatch({ amenities: r.amenities.includes(id) ? r.amenities.filter((a) => a !== id) : [...r.amenities, id] });
+  // что есть в номере: свой список; старые отметки (удобства объекта) переносим при первом изменении
+  const feats = roomFeatures(r);
+  const toggleFeat = (id: RoomFeatureId) => onPatch({ features: feats.includes(id) ? feats.filter((x) => x !== id) : [...feats, id], amenities: [] });
+  const setBed = (k: BedKind, v: number) => {
+    const bedding = { ...r.bedding, [k]: v };
+    onPatch({ bedding, beds: Math.max(1, beddingTotal(bedding)) });
+  };
+  const groups = ROOM_FEATURE_GROUPS.filter((g) => g.id !== 'hostel' || bed || l.type === 'hostel');
 
   return (
     <div className="space-y-5 border-t border-line p-4">
@@ -189,7 +195,32 @@ function RoomForm({ l, r, onPatch, onRemove, issues }: { l: HostListing; r: Room
           onChange={(count) => onPatch({ count })}
         />
         {!bed && <Stepper label="Гостей в номере" value={r.guests} min={1} max={30} onChange={(guests) => onPatch({ guests })} />}
-        {!bed && <Stepper label="Кроватей в номере" value={r.beds} min={1} max={20} onChange={(beds) => onPatch({ beds })} />}
+      </div>
+
+      {bed ? (
+        <div>
+          <span className="block font-semibold">Какая кровать</span>
+          <Chips<'single' | 'bunk'>
+            value={(r.bedding?.bunk ?? 0) > 0 ? 'bunk' : 'single'}
+            options={{ single: 'Обычная', bunk: 'Двухъярусная (верх или низ)' }}
+            onChange={(k) => onPatch({ bedding: { [k]: 1 }, beds: 1 })}
+          />
+        </div>
+      ) : (
+        <div>
+          <span className="block font-semibold">Кровати в номере</span>
+          <p className="text-sm text-muted">Гости смотрят на это в первую очередь: паре нужна двуспальная, друзьям — две отдельные.</p>
+          <div className="mt-2 divide-y divide-line rounded-btn border border-line px-3">
+            {BED_KINDS.map((b) => (
+              <Stepper key={b.id} label={b.short[0].toUpperCase() + b.short.slice(1)} value={r.bedding?.[b.id] ?? 0} min={0} max={20} onChange={(v) => setBed(b.id, v)} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div>
+        <span className="block font-semibold">Санузел</span>
+        <Chips<RoomBath> value={r.bath ?? ('' as RoomBath)} options={BATH_LABEL} onChange={(bath) => onPatch({ bath })} />
       </div>
 
       {!bed && (
@@ -264,25 +295,24 @@ function RoomForm({ l, r, onPatch, onRemove, issues }: { l: HostListing; r: Room
 
       <div>
         <span className="block font-semibold">
-          В номере <span className="font-normal text-muted">необязательно</span>
+          Что есть {bed ? 'у места и в номере' : 'в номере'} <span className="font-normal text-muted">необязательно</span>
         </span>
-        {roomAm.length === 0 ? (
-          <p className="mt-1 text-sm text-muted">Сначала отметьте удобства объекта на шаге «Удобства» — потом здесь можно выбрать, что есть именно в этом номере.</p>
-        ) : (
-        <>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {roomAm.map((id) => {
-            const on = r.amenities.includes(id);
-            return (
-              <button key={id} type="button" aria-pressed={on} onClick={() => toggleAm(id)} className={`h-9 rounded-full border-2 px-3 text-sm font-semibold ${on ? 'border-teal bg-teal-soft' : 'border-line bg-white hover:border-muted'}`}>
-                {amenities.find((a) => a.id === id)?.label}
-              </button>
-            );
-          })}
-        </div>
-        <p className="mt-1 text-xs text-muted">Список — из удобств объекта. Отметьте, что есть именно в этом номере.</p>
-        </>
-        )}
+        <p className="text-sm text-muted">Первые отмеченные гость увидит прямо в карточке, остальное — в «Подробнее о номере».</p>
+        {groups.map((g) => (
+          <div key={g.id} className="mt-3">
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted">{g.title}</span>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {ROOM_FEATURES.filter((f) => f.group === g.id).map((f) => {
+                const on = feats.includes(f.id);
+                return (
+                  <button key={f.id} type="button" aria-pressed={on} onClick={() => toggleFeat(f.id)} className={`h-9 rounded-full border-2 px-3 text-sm font-semibold ${on ? 'border-teal bg-teal-soft' : 'border-line bg-white hover:border-muted'}`}>
+                    {f.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
 
       <Field label="Описание" note="необязательно">
