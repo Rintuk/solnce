@@ -27,14 +27,15 @@ export default function AdminUsersPage() {
   );
 }
 
-/** Люди: кто зарегистрирован, роль, способ входа; блокировка */
+/** Люди: кто зарегистрирован, роль, способ входа; блокировка и удаление */
 function AdminUsers() {
   const params = useSearchParams();
   const router = useRouter();
   const f = params.get('f') ?? 'all';
   const [q, setQ] = useState('');
-  const { users, me, patch } = useUsers();
+  const { users, me, patch, remove } = useUsers();
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [del, setDel] = useState<{ key: string; busy?: boolean; error?: string } | null>(null);
   const [photo, setPhoto] = useState<{ src: string; name: string } | null>(null);
 
   const list = useMemo(
@@ -62,6 +63,13 @@ function AdminUsers() {
   const setBlocked = (key: string, blocked: boolean) => {
     void patch(key, { blocked });
     setConfirm(null);
+  };
+
+  /** Удалить навсегда: после подтверждения; пока идёт — кнопки неактивны */
+  const doDelete = async (key: string) => {
+    setDel({ key, busy: true });
+    const { error } = await remove(key);
+    setDel(error ? { key, error } : null);
   };
 
   return (
@@ -158,6 +166,30 @@ function AdminUsers() {
                   ) : (
                     <button type="button" onClick={() => setConfirm(key)} className="btn-3d-light h-10 rounded-btn border border-line px-4 text-sm font-semibold text-coral-text">
                       Заблокировать
+                    </button>
+                  )}
+                </div>
+              )}
+              {key !== me && u.role !== 'admin' && (
+                <div className="mt-2">
+                  {del?.key === key ? (
+                    <div role="alertdialog" aria-label={`Удалить ${u.full_name || 'пользователя'}?`} className="rounded-btn bg-coral-soft p-3">
+                      <p className="text-sm font-semibold">
+                        Удалить {u.full_name || 'пользователя'} навсегда? Пропадут профиль, объявления, брони, переписка и фото. Вернуть будет нельзя.
+                      </p>
+                      {del.error && <p className="mt-1 text-sm text-coral-text">{del.error}</p>}
+                      <div className="mt-2 flex gap-2">
+                        <button type="button" disabled={del.busy} onClick={() => void doDelete(key)} className="btn-3d-danger h-10 flex-1 rounded-btn bg-coral-text text-sm font-semibold text-white disabled:opacity-60">
+                          {del.busy ? 'Удаляем…' : 'Удалить навсегда'}
+                        </button>
+                        <button type="button" disabled={del.busy} onClick={() => setDel(null)} className="btn-3d-light h-10 rounded-btn border border-line px-4 text-sm font-semibold disabled:opacity-60">
+                          Отмена
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => setDel({ key })} className="h-10 px-1 text-sm font-semibold text-coral-text underline-offset-2 hover:underline">
+                      Удалить пользователя
                     </button>
                   )}
                 </div>

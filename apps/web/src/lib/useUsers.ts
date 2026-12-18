@@ -54,5 +54,42 @@ export function useUsers() {
     [db, load],
   );
 
-  return { users, ready, me, patch };
+  /** Удалить пользователя навсегда (со всеми объявлениями, бронями, сообщениями и фото) */
+  const remove = useCallback(
+    async (key: string): Promise<{ error?: string }> => {
+      if (!db) {
+        const next = { ...readDemoUsers() };
+        delete next[key];
+        writeDemoUsers(next);
+        setUsers(next);
+        return {};
+      }
+      const c = sb()!;
+      // фото человека — пока аккаунт ещё есть (папка = id пользователя)
+      for (const bucket of ['avatars', 'listing-photos']) {
+        try {
+          const { data } = await c.storage.from(bucket).list(key, { limit: 1000 });
+          const paths = (data ?? []).map((f) => `${key}/${f.name}`);
+          if (paths.length) await c.storage.from(bucket).remove(paths);
+        } catch {
+          /* не мешает удалению */
+        }
+      }
+      const { error } = await c.rpc('admin_delete_user', { p_user: key });
+      if (error) {
+        console.warn('[db] удаление пользователя:', error.message);
+        const known = ['Сначала снимите', 'Себя удалить', 'не найден'].some((s) => error.message.includes(s));
+        return { error: known ? error.message : 'Не удалось удалить. Попробуйте ещё раз' };
+      }
+      setUsers((u) => {
+        const next = { ...u };
+        delete next[key];
+        return next;
+      });
+      return {};
+    },
+    [db],
+  );
+
+  return { users, ready, me, patch, remove };
 }
