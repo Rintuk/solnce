@@ -14,8 +14,8 @@ export type FrameLayer = {
   size: [number, number];
   /** сдвиг от средней линии полосы наружу (+) или внутрь (−), px: от и до */
   off: [number, number];
-  /** 'out' — верх элемента смотрит наружу (вершины, лампочки), 'any' — любой поворот */
-  orient: 'out' | 'any';
+  /** 'out' — верх элемента смотрит наружу (вершины, лампочки), 'up' — всегда стоит прямо (снеговики), 'any' — любой поворот */
+  orient: 'out' | 'up' | 'any';
   /** контур у каждого элемента отдельно (иначе — вокруг слоя целиком) */
   each?: boolean;
 };
@@ -63,9 +63,16 @@ const foam = '<circle r="4" fill="#E6FFFB"/><circle cx="5" cy="3" r="2.4" fill="
 const peak = (fill: string) => `<path d="M-10 8 L0 -10 L10 8 Z" fill="${fill}" stroke-linejoin="round"/><path d="M-4.4 -2 L0 -10 L4.4 -2 L2.1 -3.6 L0 -1.3 L-2.1 -3.6 Z" fill="#fff"/>`;
 const fir = '<path d="M0 -10 L5.5 -2 L2.8 -2 L7.5 5 L-7.5 5 L-2.8 -2 L-5.5 -2 Z" fill="#2F7A56" stroke-linejoin="round"/><rect x="-1.3" y="5" width="2.6" height="3.5" fill="#6B4A2B"/><path d="M0 -10 L2.4 -6.5 L-2.4 -6.5Z" fill="#fff"/>';
 
-/* ---------- Кыргызский узор: бараний рог, ромбы ---------- */
-const horn = '<path d="M-9 8 C-9 -5 -1 -9 -1 -1.5 C-1 2.8 -5.2 2.8 -5.2 -0.4 M9 8 C9 -5 1 -9 1 -1.5 C1 2.8 5.2 2.8 5.2 -0.4" fill="none" stroke="#F4CB68" stroke-width="2.4" stroke-linecap="round"/><path d="M0 2 L1.6 5 L0 8 L-1.6 5Z" fill="#F4CB68"/>';
-const rhomb = '<path d="M0 -8 L6 0 L0 8 L-6 0Z" fill="#C9973A"/><path d="M0 -4 L3 0 L0 4 L-3 0Z" fill="#7A5216"/>';
+/* ---------- Новогодние снеговики на сугробах ---------- */
+const topHat = '<rect x="-3" y="-13" width="6" height="4.4" rx="0.6" fill="#1F2A44"/><rect x="-3" y="-10.2" width="6" height="1.1" fill="#E23B3B"/><rect x="-4.7" y="-9.2" width="9.4" height="1.4" rx="0.7" fill="#1F2A44"/>';
+const bobble = '<path d="M-4 -8.4 Q-4 -13 0 -13 Q4 -13 4 -8.4Z" fill="#E23B3B"/><rect x="-4.4" y="-9.2" width="8.8" height="1.8" rx="0.9" fill="#fff"/><circle cy="-13.4" r="1.5" fill="#fff"/>';
+const snowman = (hat: string, scarf: string) =>
+  `<circle cy="4.4" r="5.8" fill="#fff"/><ellipse cx="2.2" cy="6.4" rx="3" ry="2.6" fill="#DDE9F7"/><circle cy="-4.4" r="4" fill="#fff"/>${hat}` +
+  '<circle cx="-1.4" cy="-5.2" r="0.6" fill="#1F2A44"/><circle cx="1.4" cy="-5.2" r="0.6" fill="#1F2A44"/><path d="M0 -4.2 L3.8 -3.6 L0 -3.1Z" fill="#F28C28"/>' +
+  `<path d="M-3.8 -1.4 Q0 0.3 3.8 -1.4 L3.8 0.1 Q0 1.8 -3.8 0.1Z" fill="${scarf}"/><rect x="1.5" y="-0.4" width="1.9" height="4.4" rx="0.7" fill="${scarf}"/>` +
+  '<circle cx="-0.4" cy="3.2" r="0.65" fill="#1F2A44"/><circle cx="-0.4" cy="6" r="0.65" fill="#1F2A44"/>';
+const drift = '<circle r="5.5" fill="#fff"/><circle cx="-6" cy="2.6" r="4" fill="#fff"/><circle cx="6" cy="2.2" r="4.4" fill="#F1F6FD"/>';
+const snowball = '<circle r="3.4" fill="#fff"/><circle cx="-1" cy="-1" r="1" fill="#F7FBFF"/>';
 
 /* ---------- Эдельвейс ---------- */
 const edelweiss = rotN(8, '<ellipse cy="-5.4" rx="2.6" ry="5" fill="#FFFFFF" stroke="#C4D3BA" stroke-width="0.6"/>') + '<circle r="2.6" fill="#E9C46A"/><circle cx="-1" cy="-0.8" r="0.8" fill="#F7DE95"/><circle cx="1.1" cy="0.6" r="0.8" fill="#C99A3A"/>';
@@ -113,12 +120,12 @@ export const FRAME_KITS: Record<FrameId, FrameKit> = {
       { items: [fir, peak('#C4D9F0'), fir], step: 23, size: [7, 10], off: [-2, 2], orient: 'out' },
     ],
   },
-  horn: {
-    base: ['#8A5E1C', '#5A3A0E', '#3E2708'],
-    outline: '#2A1A05',
+  snowman: {
+    base: ['#D8423A', '#B3261E', '#7E1A14'],
+    outline: '#5A100C',
     layers: [
-      { items: [rhomb], step: 21, size: [8, 10], off: [-1, 3], orient: 'out' },
-      { items: [horn], step: 20, size: [9, 11], off: [-1, 2], orient: 'out' },
+      { items: [drift, snowball, drift], step: 13, size: [8, 11], off: [-1, 3], orient: 'any' },
+      { items: [snowman(topHat, '#2E8B57'), snowman(bobble, '#F4C06A'), snowman(topHat, '#E23B3B')], step: 34, size: [12.5, 14.5], off: [0, 2.5], orient: 'up', each: true },
     ],
   },
   edel: {

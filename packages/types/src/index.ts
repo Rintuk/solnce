@@ -92,7 +92,7 @@ export interface Host {
 }
 
 /** Платная рамка с узором вокруг карточки (apps/web/src/lib/frames.ts) */
-export type FrameId = 'sea' | 'lake' | 'mount' | 'horn' | 'edel' | 'sun' | 'snow' | 'ny';
+export type FrameId = 'sea' | 'lake' | 'mount' | 'snowman' | 'edel' | 'sun' | 'snow' | 'ny';
 
 export interface Property {
   id: string;

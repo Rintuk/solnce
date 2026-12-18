@@ -65,7 +65,7 @@ function layout(kit: FrameKit, w: number, h: number, seed: number): Piece[][] {
       const off = ly.off[0] + next() * (ly.off[1] - ly.off[0]);
       const size = ly.size[0] + next() * (ly.size[1] - ly.size[0]);
       // 'out': верх элемента (−y) — по нормали наружу, с лёгким покачиванием
-      const rot = ly.orient === 'out' ? (nAng * 180) / Math.PI + 90 + (next() - 0.5) * 24 : next() * 360;
+      const rot = ly.orient === 'out' ? (nAng * 180) / Math.PI + 90 + (next() - 0.5) * 24 : ly.orient === 'up' ? (next() - 0.5) * 16 : next() * 360;
       out.push({ x: x + Math.cos(nAng) * off, y: y + Math.sin(nAng) * off, scale: size / 10, rot, item: Math.floor(next() * ly.items.length) });
     }
     return out;

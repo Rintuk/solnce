@@ -224,7 +224,7 @@ export const properties: Property[] = [
   },
   {
     id: 'ubud-pool',
-    frame: 'horn', // ТЕСТ: платная рамка
+    frame: 'snowman', // ТЕСТ: платная рамка
     title: 'Вилла с бассейном у яблоневого сада',
     type: 'house',
     categories: ['villa', 'pool'],
