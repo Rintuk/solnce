@@ -6,12 +6,14 @@ import { Marck_Script } from 'next/font/google';
 import type { PropertyType } from '@solnce/types';
 import { Kapi, type KapiPose } from '@/components/kapi/Kapi';
 import { Wordmark } from '@/components/Logo';
+import { PROMO_SEEN_KEY } from '@/lib/promoBoot';
 import { DoorScene } from './DoorScene';
 import './open.css';
 
-// Промо открывают по адресу ветки (там демо без базы) — кнопки ведут на боевой сайт
-const LIVE = 'https://uplace.kg';
-const search = (types: PropertyType[]) => `${LIVE}/?radar=${encodeURIComponent(JSON.stringify({ types }))}`;
+/** Поиск по типам жилья (адрес — от корня сайта) */
+const search = (types: PropertyType[]) => `/?radar=${encodeURIComponent(JSON.stringify({ types }))}`;
+/** На адресе ветки (демо без базы) кнопки ведут на боевой сайт; на самом сайте — по своим адресам */
+const liveBase = () => (/^promo-[\w-]+\.solnce\.pages\.dev$/.test(location.hostname) ? 'https://uplace.kg' : '');
 
 /**
  * ПРОБА (ветка promo-open): промо к открытию «Открыто — двери Uplace».
@@ -40,7 +42,7 @@ const ACTS: Act[] = [
   { door: 'flat', word: 'КВАРТИРА', label: 'Дверь квартиры', title: 'Квартира в городе', text: 'На сутки, на месяц или надолго. Ключи — напрямую у хозяина, без посредников.', pose: 'city', href: search(['apartment']), btn: 'Квартиры', sky: ['#161D33', '#3A4874'], light: '#FFC98A', inside: ['#FFEACB', '#F29E5C'] },
   { door: 'hotel', word: 'ПАНСИОНАТ', label: 'Двери пансионата', title: 'Номер с завтраком', text: 'Пансионаты, отели и гостевые дома: бассейн, пляж и всё уже включено.', pose: 'beach', href: search(['pension', 'recreation', 'hotel', 'guesthouse', 'aparthotel', 'hostel']), btn: 'Пансионаты и отели', sky: ['#0C3536', '#1D6A66'], light: '#8FF2E2', inside: ['#EFFFFC', '#5ED6E0'] },
   { door: 'tent', word: 'ПАЛАТКА', label: 'Полог палатки', title: 'Под открытым небом', text: 'Палатки и глэмпинги — когда хочется уснуть под шум реки и треск костра.', pose: 'discovery', href: search(['tent']), btn: 'Палатки и глэмпинги', sky: ['#0B1726', '#21423A'], light: '#FF9F45', inside: ['#FFD08A', '#C2410C'] },
-  { door: 'host', word: 'ХОЗЯЕВАМ', label: 'Твоя дверь', title: 'Открой свою дверь', text: 'Сдаёшь жильё? Гости пишут напрямую, а мы не берём ни сома с брони — 0% комиссии.', pose: 'success', href: `${LIVE}/host`, btn: 'Сдать жильё', sky: ['#271A3A', '#86485C'], light: '#FFD27A', inside: ['#FFF6E0', '#FFC46B'] },
+  { door: 'host', word: 'ХОЗЯЕВАМ', label: 'Твоя дверь', title: 'Открой свою дверь', text: 'Сдаёшь жильё? Гости пишут напрямую, а мы не берём ни сома с брони — 0% комиссии.', pose: 'success', href: '/host', btn: 'Сдать жильё', sky: ['#271A3A', '#86485C'], light: '#FFD27A', inside: ['#FFF6E0', '#FFC46B'] },
 ];
 
 /** Детали, разлетающиеся вокруг Капи (позиции — в % от центра) */
@@ -75,6 +77,16 @@ export default function OpenPage() {
   const [act, setAct] = useState(0);
   const [reduced, setReduced] = useState(false);
   const [narrow, setNarrow] = useState(false);
+  const [LIVE, setLive] = useState('');
+  // промо показываем гостю один раз: открыл — больше не перекидываем с главной
+  useEffect(() => {
+    setLive(liveBase());
+    try {
+      localStorage.setItem(PROMO_SEEN_KEY, '1');
+    } catch {
+      /* приватный режим — не страшно */
+    }
+  }, []);
   const wishRef = useRef<HTMLHeadingElement>(null);
   const [wishOn, setWishOn] = useState(false);
   // финал: касание зажигает окошко чьего-то дома
@@ -151,6 +163,9 @@ export default function OpenPage() {
 
   return (
     <div className="op">
+      <Link href={`${LIVE}/`} className="op-skip">
+        Пропустить
+      </Link>
       {/* Первый экран: дверь посреди гор, за ней — летний день */}
       <section className="op-intro">
         <DoorScene rest={0.3} />
@@ -224,7 +239,7 @@ export default function OpenPage() {
             </p>
             <h2 className="op-title">{a.title}</h2>
             <p className="op-text">{a.text}</p>
-            <Link href={a.href} className="op-glass">
+            <Link href={LIVE + a.href} className="op-glass">
               {a.btn}
               <span aria-hidden="true">→</span>
             </Link>

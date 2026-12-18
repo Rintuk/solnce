@@ -10,6 +10,7 @@ import './globals.css';
 import { BRAND } from '@/lib/brand';
 import { asset } from '@/lib/routes';
 import { THEME_BOOT, ThemeWatcher } from '@/lib/theme';
+import { PROMO_BOOT } from '@/lib/promoBoot';
 import { PageTracker } from '@/components/PageTracker';
 
 const inter = Inter({ subsets: ['latin', 'cyrillic'], variable: '--font-inter', display: 'swap' });
@@ -56,6 +57,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         {/* ночная тема — до отрисовки, без мигания */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        {/* новый гость впервые на главной — сразу промо к открытию (один раз) */}
+        <script dangerouslySetInnerHTML={{ __html: PROMO_BOOT }} />
         {/* iPhone в Safari не слушает userScalable — гасим жест масштабирования страницы */}
         <script dangerouslySetInnerHTML={{ __html: "document.addEventListener('gesturestart',function(e){e.preventDefault()},{passive:false})" }} />
       </head>
