@@ -1,9 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import type { Property, RoomType } from '@solnce/types';
 import { formatPrice, getAmenity, plural, quote, unitsLabel } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
-import { PropertyPhoto } from '@/components/PropertyPhoto';
+import { CardPhotos } from '@/components/CardPhotos';
+import { PhotoViewer } from '@/components/PhotoViewer';
 import { Stepper } from '@/components/Stepper';
 import { DORM_LABEL, MEALS_LABEL } from '@/lib/listings';
 
@@ -45,6 +47,7 @@ export function RoomsList({
   selectable: boolean;
 }) {
   const rooms = p.rooms ?? [];
+  const [viewer, setViewer] = useState<{ images: string[]; start: number; title: string } | null>(null);
   return (
     <section id="nomera" className="scroll-mt-24">
       <h2 className="font-display text-2xl font-bold">{rooms.every((r) => r.kind === 'bed') ? 'Места' : 'Номера'}</h2>
@@ -56,17 +59,20 @@ export function RoomsList({
           const units = chosen ? Math.min(pick!.units, Math.max(1, left)) : 1;
           const q = dates ? quote(p, dates.checkIn, dates.checkOut, { room: r, units: 1 }) : null;
           const none = !!dates && left <= 0;
-          const photo = r.images[0];
           const unitWord = r.kind === 'bed' ? 'за место' : 'за номер';
           return (
             <li key={r.id} className={`overflow-hidden rounded-card border-2 bg-white shadow-soft transition ${chosen ? 'border-teal' : 'border-transparent'} ${none ? 'opacity-70' : ''}`}>
               <div className="flex flex-col sm:flex-row">
-                <div className="sm:w-56 sm:shrink-0">
-                  {photo ? (
-                    <PropertyPhoto src={photo} label={r.name} className="aspect-[16/9] h-full w-full sm:aspect-auto sm:min-h-[150px]" />
-                  ) : (
-                    <PropertyPhoto src={p.images?.[0]} tone={p.photos[0]} label={r.name} className="aspect-[16/9] h-full w-full sm:aspect-auto sm:min-h-[150px]" />
-                  )}
+                {/* фото номера листаются пальцем или стрелками; нажатие — на весь экран */}
+                <div
+                  className="group relative aspect-[16/9] w-full cursor-zoom-in overflow-hidden sm:aspect-auto sm:min-h-[150px] sm:w-56 sm:shrink-0"
+                  onClick={(e) => {
+                    const strip = (e.currentTarget.firstElementChild as HTMLElement | null) ?? null;
+                    const at = strip && strip.clientWidth ? Math.round(strip.scrollLeft / strip.clientWidth) : 0;
+                    setViewer({ images: r.images.length ? r.images : (p.images ?? []).slice(0, 1), start: at, title: r.name });
+                  }}
+                >
+                  <CardPhotos images={r.images.length ? r.images : (p.images ?? []).slice(0, 1)} tones={p.photos} variant={r.name.length} title={r.name} listingId={p.id} />
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col p-4">
                   <p className="font-display text-lg font-bold leading-tight">{r.name}</p>
@@ -129,6 +135,9 @@ export function RoomsList({
           );
         })}
       </ul>
+      {viewer && viewer.images.length > 0 && (
+        <PhotoViewer images={viewer.images} tones={p.photos} title={viewer.title} start={viewer.start} onClose={() => setViewer(null)} />
+      )}
     </section>
   );
 }
