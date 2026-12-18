@@ -78,8 +78,8 @@ export default function HostPage() {
   return (
     <HostShell>
       {/* Короткая сводка — подробности во вкладках «Объекты» и «Статистика» */}
-      <div className="grid grid-cols-3 gap-3">
-        <Summary icon="chat" value={String(pending)} label={plural(pending, ['новый запрос', 'новых запроса', 'новых запросов'])} href="#zaprosy" />
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <Summary icon="chat" value={String(pending)} label={plural(pending, ['новый запрос', 'новых запроса', 'новых запросов'])} href="#zaprosy" accent={pending > 0} />
         <Summary icon="home" value={String(items.length)} label={drafts ? `${plural(items.length, ['объект', 'объекта', 'объектов'])}, черновиков: ${drafts}` : plural(items.length, ['объект', 'объекта', 'объектов'])} href="/host/objects" />
         <Summary icon="search" value={formatNumber(monthViews)} label="просмотров за 30 дней" href="/host/stats" />
       </div>
@@ -152,14 +152,21 @@ export default function HostPage() {
   );
 }
 
-function Summary({ icon, value, label, href }: { icon: IconName; value: string; label: string; href: string }) {
+function Summary({ icon, value, label, href, accent = false }: { icon: IconName; value: string; label: string; href: string; accent?: boolean }) {
+  // компактно: на телефоне — столбиком, на компьютере — в строку (значок · число и подпись · стрелка)
   return (
-    <Link href={href} className="flex flex-col gap-1 rounded-card bg-white p-3 shadow-soft transition hover:shadow-md sm:p-4">
-      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-teal-soft text-teal-text">
-        <Icon name={icon} size={16} />
+    <Link
+      href={href}
+      className={`group flex min-w-0 flex-col items-start gap-1.5 rounded-card px-3 py-2.5 shadow-soft transition hover:shadow-md sm:flex-row sm:items-center sm:gap-3 sm:px-4 sm:py-3 ${accent ? 'bg-coral-soft' : 'bg-white'}`}
+    >
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full sm:h-10 sm:w-10 ${accent ? 'bg-coral text-white' : 'bg-teal-soft text-teal-text'}`}>
+        <Icon name={icon} size={18} />
       </span>
-      <span className="text-2xl font-bold tabular-nums">{value}</span>
-      <span className="text-xs leading-tight text-muted">{label}</span>
+      <span className="min-w-0 flex-1">
+        <span className={`block text-xl font-bold leading-none tabular-nums sm:text-2xl ${accent ? 'text-coral-text' : ''}`}>{value}</span>
+        <span className="mt-1 block text-xs leading-tight text-muted">{label}</span>
+      </span>
+      <Icon name="chevron" size={16} className="hidden shrink-0 text-muted transition group-hover:translate-x-0.5 sm:block" />
     </Link>
   );
 }
