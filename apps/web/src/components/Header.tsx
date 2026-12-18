@@ -69,6 +69,7 @@ export function Header() {
             <>
               <HeaderLink href="/host" icon="panel" label="Панель" />
               <HeaderLink href="/host/objects" icon="home" label="Объекты" />
+              <HeaderLink href="/host/occupancy" icon="calendar" label="Занятость" />
               <HeaderLink href="/host/stats" icon="chart" label="Статистика" />
               <HeaderLink href="/host/demand" icon="radar" label="Спрос рядом" />
             </>

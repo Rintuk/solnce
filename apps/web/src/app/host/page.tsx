@@ -107,6 +107,11 @@ export default function HostPage() {
         <section className="flex h-fit flex-col gap-3 rounded-card bg-white p-5 shadow-soft">
           <h2 className="font-display text-xl font-bold">Календарь занятости</h2>
           <p className="text-sm text-muted">Отмечайте занятые даты, чтобы гости не присылали запросы на них. Календарь у каждого объекта свой.</p>
+          {items.some((i) => i.status !== 'draft') && (
+            <Link href="/host/occupancy" className="btn-3d-ink flex h-12 items-center justify-center gap-2 rounded-btn bg-ink font-semibold text-white">
+              <Icon name="calendar" size={18} /> Вся занятость на одном экране
+            </Link>
+          )}
           <ul className="space-y-2">
             {items
               .filter((i) => i.status !== 'draft')

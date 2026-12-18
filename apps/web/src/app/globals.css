@@ -375,3 +375,8 @@ html.dark .adm {
 }
 .adm-grad { background: linear-gradient(135deg, #7C3AED 0%, #0EA5E9 100%); }
 .adm-grad-text { background: linear-gradient(90deg, var(--adm-violet), var(--adm-blue)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Косая штриховка: «закрыто хозяином» в шахматке занятости */
+@utility stripes {
+  background-image: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--color-ink) 22%, transparent) 4px 7px);
+}
