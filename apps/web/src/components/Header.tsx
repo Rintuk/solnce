@@ -18,7 +18,7 @@ export function Header() {
   const role = useRole();
   const { signedIn } = useAuth();
   const chatUnread = useChatUnread();
-  if (pathname === '/login' || pathname === '/welcome') return null;
+  if (pathname === '/login' || pathname === '/welcome' || pathname === '/otkrytie') return null;
   const isHost = role === 'host';
   const isAdmin = role === 'admin';
   // раздел для рекламодателей — своя простая шапка: логотип и «Оставить заявку», без поиска жилья и меню гостя
@@ -388,7 +388,7 @@ export function BottomNav() {
   const tabs = role === 'host' ? HOST_TABS : role === 'admin' ? ADMIN_TABS : signedIn || loading ? GUEST_TABS : GUEST_OUT_TABS;
   const chatUnread = useChatUnread();
   // на экранах со своей нижней панелью (бронь, объект, редактор объявления) меню не показываем
-  if (pathname === '/login' || pathname === '/welcome' || pathname === '/business' || pathname.startsWith('/business/') || pathname.startsWith('/booking') || pathname === '/c' || pathname === '/promo' || pathname.startsWith('/property') || pathname.startsWith('/host/objects/edit')) return null;
+  if (pathname === '/login' || pathname === '/welcome' || pathname === '/otkrytie' || pathname === '/business' || pathname.startsWith('/business/') || pathname.startsWith('/booking') || pathname === '/c' || pathname === '/promo' || pathname.startsWith('/property') || pathname.startsWith('/host/objects/edit')) return null;
   return (
     <nav
       aria-label="Навигация"

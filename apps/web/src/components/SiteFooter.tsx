@@ -10,7 +10,7 @@ import { HomeLogo } from './HomeLogo';
 /** Подвал сайта — только на компьютере (на телефоне внизу меню вкладок) */
 export function SiteFooter() {
   const pathname = cleanPath(usePathname());
-  if (pathname === '/login' || pathname === '/welcome' || pathname.startsWith('/messages')) return null;
+  if (pathname === '/login' || pathname === '/welcome' || pathname === '/otkrytie' || pathname.startsWith('/messages')) return null;
   const year = new Date().getFullYear();
   return (
     <footer className="mt-16 hidden border-t border-line bg-white/60 md:block">
