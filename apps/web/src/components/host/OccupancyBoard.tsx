@@ -7,7 +7,7 @@ import { bookingRoomLabel, formatRange, hasRooms, plural, roomsUnits, roomsUnits
 import { Icon } from '@/components/Icon';
 import { Stepper } from '@/components/Stepper';
 import { routes } from '@/lib/routes';
-import { covers, isBusy, nightsFrom, roomCell, setClosedOn, shiftDate, todaySummary, wholeCell, type RoomCell } from '@/lib/occupancy';
+import { covers, isBusy, nightsFrom, roomCell, setClosedOn, shiftDate, shortTitle, todaySummary, wholeCell, type RoomCell } from '@/lib/occupancy';
 
 /** Сколько ночей в шахматке и на сколько листают стрелки */
 const DAYS = 14;
@@ -38,7 +38,7 @@ export function OccupancyBoard({ all, bookings, ready, saveListing }: { all: Hos
   const days = start ? nightsFrom(start, DAYS) : [];
   const sum = today ? todaySummary(bookings, ids, today) : null;
   const stayingGuests = sum ? sum.staying.reduce((n, b) => n + b.guests.adults + b.guests.children, 0) : 0;
-  const titleOf = (id: string) => all.find((l) => l.id === id)?.title ?? 'Объект';
+  const titleOf = (id: string) => shortTitle(all.find((l) => l.id === id)?.title ?? 'Объект');
   // открытое окно — по свежим данным объекта (после правки)
   const live = pick && { ...pick, l: all.find((l) => l.id === pick.l.id) ?? pick.l, ...(pick.kind === 'room' ? { r: all.find((l) => l.id === pick.l.id)?.rooms?.find((r) => r.id === pick.r.id) ?? pick.r } : {}) } as DayPick;
 
@@ -95,7 +95,7 @@ export function OccupancyBoard({ all, bookings, ready, saveListing }: { all: Hos
                 <option value="all">Все объекты ({all.length})</option>
                 {all.map((l) => (
                   <option key={l.id} value={l.id}>
-                    {l.title || 'Без названия'}
+                    {shortTitle(l.title)}
                   </option>
                 ))}
               </select>
@@ -191,8 +191,8 @@ function TodayTile({ icon, value, label, list, titleOf }: { icon: 'door' | 'back
 function NameCell({ l, sub, strong = true }: { l: HostListing; sub?: string; strong?: boolean }) {
   return (
     <th scope="row" className="sticky left-0 z-10 w-36 min-w-36 border-b border-r border-line bg-white px-3 py-2 text-left font-normal sm:w-56 sm:min-w-56">
-      <Link href={routes.object(l.id)} className={`line-clamp-2 leading-tight hover:underline ${strong ? 'font-semibold' : ''}`}>
-        {l.title || 'Без названия'}
+      <Link href={routes.object(l.id)} title={l.title} className={`line-clamp-2 leading-tight hover:underline ${strong ? 'font-semibold' : ''}`}>
+        {shortTitle(l.title)}
       </Link>
       {sub && <span className="block truncate text-xs text-muted">{sub}</span>}
     </th>
@@ -243,8 +243,8 @@ function RoomRows({ l, days, bookings, onPick }: { l: HostListing; days: string[
               <Icon name="down" size={14} className={open ? '' : '-rotate-90'} />
             </button>
             <span className="min-w-0">
-              <Link href={routes.object(l.id)} className="line-clamp-2 font-semibold leading-tight hover:underline">
-                {l.title || 'Без названия'}
+              <Link href={routes.object(l.id)} title={l.title} className="line-clamp-2 font-semibold leading-tight hover:underline">
+                {shortTitle(l.title)}
               </Link>
               <span className="block truncate text-xs text-muted">
                 {roomsUnits(l)} {roomsUnitsWord(l)} · своб. по дням
@@ -376,7 +376,7 @@ function DaySheet({ p, bookings, onSave, onClose }: { p: DayPick; bookings: Book
               {dayLong(date)}
             </h2>
             <p className="truncate text-sm text-muted">
-              {l.title}
+              {shortTitle(l.title)}
               {p.kind === 'room' && ` · ${p.r.name}`}
             </p>
           </div>

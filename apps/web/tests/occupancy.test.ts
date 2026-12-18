@@ -56,3 +56,12 @@ test('сегодня: заезды, выезды, живут, ждут отве�
   const s = todaySummary(bs, new Set(['p']), '2026-12-18');
   assert.deepEqual([s.arrivals.length, s.departures.length, s.staying.length, s.pending.length], [1, 1, 1, 1]);
 });
+
+test('короткое название в шахматке — без расположения', async () => {
+  const { shortTitle } = await import('../src/lib/occupancy.ts');
+  assert.equal(shortTitle('ТЕСТ Пансионат «Аврора» на первой линии · Чолпон-Ата'), 'ТЕСТ Пансионат «Аврора»');
+  assert.equal(shortTitle('Хостел «Номад» у Ошского базара'), 'Хостел «Номад»');
+  assert.equal(shortTitle('Дом у озера · Бостери'), 'Дом у озера');
+  assert.equal(shortTitle('Квартира в центре, 2 комнаты'), 'Квартира в центре');
+  assert.equal(shortTitle('  '), 'Без названия');
+});

@@ -90,3 +90,15 @@ export function todaySummary(bookings: Booking[], ids: Set<string>, today: strin
     pending: own.filter((b) => b.status === 'pending' && b.checkOut > today),
   };
 }
+
+/**
+ * Короткое название для шахматки — без расположения:
+ * «Пансионат «Аврора» на первой линии · Чолпон-Ата» → «Пансионат «Аврора»»; без кавычек — до « · » или запятой
+ */
+export function shortTitle(title: string): string {
+  const t = title.trim();
+  if (!t) return 'Без названия';
+  const q = t.match(/^[^«]*«[^»]+»/);
+  if (q) return q[0].trim();
+  return t.split(/\s+·\s+|,\s*/)[0].trim() || t;
+}
