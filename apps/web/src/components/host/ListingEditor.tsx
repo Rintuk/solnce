@@ -61,7 +61,6 @@ export function ListingEditor({ initial }: { initial: HostListing }) {
   saveRef.current = saveListing;
   useEffect(() => {
     if (!dirty.current) return;
-    setSaved('saving');
     const t = setTimeout(() => {
       dirty.current = false;
       saveRef.current(normalize(l));
@@ -73,6 +72,9 @@ export function ListingEditor({ initial }: { initial: HostListing }) {
   const update = (patch: Partial<HostListing>) => {
     dirty.current = true;
     setL((x) => ({ ...x, ...patch }));
+    // статус ставим здесь, в том же событии: из эффекта он давал лишнюю перерисовку на каждую букву,
+    // и при очень быстром вводе React терял символы («Maximum update depth exceeded»)
+    setSaved('saving');
   };
   const go = (s: StepId) => router.replace(routes.edit(l.id, s), { scroll: true });
   // «Сохранить черновик»: сохраняем сразу (не ждём автосохранения) и возвращаемся к списку объектов
