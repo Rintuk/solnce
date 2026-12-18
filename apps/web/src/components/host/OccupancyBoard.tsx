@@ -37,6 +37,7 @@ export function OccupancyBoard({ all, bookings, ready, saveListing }: { all: Hos
   const ids = useMemo(() => new Set(all.map((l) => l.id)), [all]);
   const days = start ? nightsFrom(start, DAYS) : [];
   const sum = today ? todaySummary(bookings, ids, today) : null;
+  const stayingGuests = sum ? sum.staying.reduce((n, b) => n + b.guests.adults + b.guests.children, 0) : 0;
   const titleOf = (id: string) => all.find((l) => l.id === id)?.title ?? 'Объект';
   // открытое окно — по свежим данным объекта (после правки)
   const live = pick && { ...pick, l: all.find((l) => l.id === pick.l.id) ?? pick.l, ...(pick.kind === 'room' ? { r: all.find((l) => l.id === pick.l.id)?.rooms?.find((r) => r.id === pick.r.id) ?? pick.r } : {}) } as DayPick;
@@ -56,7 +57,14 @@ export function OccupancyBoard({ all, bookings, ready, saveListing }: { all: Hos
           <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
             <TodayTile icon="door" value={sum!.arrivals.length} label={plural(sum!.arrivals.length, ['заезд сегодня', 'заезда сегодня', 'заездов сегодня'])} list={sum!.arrivals} titleOf={titleOf} />
             <TodayTile icon="back" value={sum!.departures.length} label={plural(sum!.departures.length, ['выезд сегодня', 'выезда сегодня', 'выездов сегодня'])} list={sum!.departures} titleOf={titleOf} />
-            <TodayTile icon="home" value={sum!.staying.length} label={plural(sum!.staying.length, ['бронь живёт сейчас', 'брони живут сейчас', 'броней живут сейчас'])} list={sum!.staying} titleOf={titleOf} />
+            {/* считаем гостей, а не брони: «5 гостей проживают сейчас» */}
+            <TodayTile
+              icon="home"
+              value={stayingGuests || null}
+              label={stayingGuests ? plural(stayingGuests, ['гость проживает сейчас', 'гостя проживают сейчас', 'гостей проживают сейчас']) : 'Сейчас никто не проживает'}
+              list={sum!.staying}
+              titleOf={titleOf}
+            />
             <Link href="/host" className="rounded-2xl bg-white p-3 shadow-[0_4px_14px_rgba(10,47,53,0.06)] hover:ring-2 hover:ring-coral/40 sm:p-4">
               <span className="flex items-center gap-2">
                 <span className={`font-display text-2xl font-bold ${sum!.pending.length ? 'text-coral-text' : ''}`}>{sum!.pending.length}</span>
@@ -156,14 +164,14 @@ function Legend({ cls, text }: { cls: string; text: string }) {
   );
 }
 
-function TodayTile({ icon, value, label, list, titleOf }: { icon: 'door' | 'back' | 'home'; value: number; label: string; list: Booking[]; titleOf: (id: string) => string }) {
+function TodayTile({ icon, value, label, list, titleOf }: { icon: 'door' | 'back' | 'home'; value: number | null; label: string; list: Booking[]; titleOf: (id: string) => string }) {
   return (
     <div className="rounded-2xl bg-white p-3 shadow-[0_4px_14px_rgba(10,47,53,0.06)] sm:p-4">
       <span className="flex items-center gap-2">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-soft text-teal-text">
           <Icon name={icon} size={16} />
         </span>
-        <span className="font-display text-2xl font-bold">{value}</span>
+        {value !== null && <span className="font-display text-2xl font-bold">{value}</span>}
         <span className="text-sm leading-tight text-muted">{label}</span>
       </span>
       {list.length > 0 && (
