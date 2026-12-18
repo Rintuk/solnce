@@ -7,7 +7,7 @@ import { FavoriteButton } from './FavoriteButton';
 import { Icon } from './Icon';
 import { ShowcaseBadge } from './ShowcaseBadge';
 import { routes } from '@/lib/routes';
-import { FRAMES } from '@/lib/frames';
+import { FRAMES, FRAMES_ON } from '@/lib/frames';
 import { FramedCard } from './FramedCard';
 
 export function Rating({ value, count }: { value: number; count?: number }) {
@@ -36,7 +36,7 @@ const GLASS = 'border border-white/35 bg-[rgba(10,47,53,0.38)] backdrop-blur-md'
 /** linkQuery — даты и гости из поиска, чтобы объявление открылось с ними */
 export function PropertyCard(props: { property: Property; compact?: boolean; linkQuery?: string }) {
   const frame = props.property.frame;
-  if (!frame) return <CardBody {...props} />;
+  if (!frame || !FRAMES_ON) return <CardBody {...props} />;
   // Платное выделение: узорная полоса вокруг карточки и подпись «Спецпредложение» на нижнем краю (честно: выделил хозяин, а не «лучший» по нашей оценке)
   return (
     <FramedCard

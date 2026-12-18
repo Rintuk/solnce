@@ -8,6 +8,9 @@ import type { FrameId } from '@solnce/types';
 
 export type { FrameId };
 
+/** Рамки временно выключены для всех (чтобы не приелись до запуска продвижения): в ленте и на странице «Продвинуть» их нет. Включить — true */
+export const FRAMES_ON = false;
+
 export const FRAMES: Record<FrameId, { label: string; bg: string; tile: string }> = {
   sea: { label: "Морские звёзды", bg: '#E8673F', tile: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"44\" height=\"44\" viewBox=\"0 0 44 44\"><path transform=\"translate(11 12)\" d=\"M0 -7 L2.03 -2.8000000000000003 L6.6499999999999995 -2.17 L3.29 1.05 L4.13 5.67 L0 3.5 L-4.13 5.67 L-3.29 1.05 L-6.6499999999999995 -2.17 L-2.03 -2.8000000000000003 Z\" fill=\"#FFE7C7\" stroke=\"#B23A1A\" stroke-width=\"0.8\" stroke-linejoin=\"round\"/><g transform=\"translate(32 31)\"><path d=\"M0 7 L-7 -2 Q0 -9 7 -2 Z\" fill=\"#FFF4E3\" stroke=\"#B5835A\" stroke-width=\"0.8\"/><path d=\"M0 7 L-3.5 -4 M0 7 L0 -5.5 M0 7 L3.5 -4\" stroke=\"#B5835A\" stroke-width=\"0.7\"/></g><circle cx=\"33\" cy=\"9\" r=\"1.6\" fill=\"#FFD9B8\"/><circle cx=\"8\" cy=\"34\" r=\"1.4\" fill=\"#FFD9B8\"/><circle cx=\"20\" cy=\"40\" r=\"1.2\" fill=\"#FFD9B8\"/></svg>" },
   lake: { label: "Волны и чайки", bg: '#00897B', tile: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"40\" viewBox=\"0 0 48 40\"><path d=\"M0 30 q6 -6 12 0 t12 0 t12 0 t12 0\" fill=\"none\" stroke=\"#BFF3EA\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M6 12 q4 -4 8 0 q4 -4 8 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.6\" stroke-linecap=\"round\"/><path d=\"M31 19 q2.5 -2.5 5 0 q2.5 -2.5 5 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.3\" stroke-linecap=\"round\"/></svg>" },

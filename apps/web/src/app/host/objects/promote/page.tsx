@@ -8,7 +8,7 @@ import { formatNumber, plural } from '@solnce/api-client';
 import { HostShell } from '@/components/host/HostShell';
 import { PropertyCard } from '@/components/PropertyCard';
 import { Kapi } from '@/components/kapi/Kapi';
-import { FRAMES, frameStyle } from '@/lib/frames';
+import { FRAMES, FRAMES_ON, frameStyle } from '@/lib/frames';
 import { useOwnListings } from '@/lib/useOwnListings';
 import { routes } from '@/lib/routes';
 
@@ -71,7 +71,7 @@ function Promote() {
       </p>
 
       <div className="mt-4 rounded-card bg-teal-soft p-4 text-sm leading-snug">
-        Сейчас всё в стадии запуска: способы ниже скоро заработают. Пока можно примерить рамку — так объявление будет выглядеть в ленте.
+        {FRAMES_ON ? 'Сейчас всё в стадии запуска: способы ниже скоро заработают. Пока можно примерить рамку — так объявление будет выглядеть в ленте.' : 'Сейчас всё в стадии запуска: способы ниже скоро заработают.'}
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -82,6 +82,7 @@ function Promote() {
             extra={<p className="mt-1 text-sm font-medium text-teal-text">Можно оплатить баллами</p>}
           />
 
+          {FRAMES_ON && (
           <Option title="Рамка с узором" text="Яркая рамка и надпись «Спецпредложение!» — карточку видно издалека.">
             <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Узор рамки">
               {FRAME_IDS.map((f) => (
@@ -104,6 +105,7 @@ function Promote() {
               <PropertyCard property={{ ...p, frame: shown }} />
             </div>
           </Option>
+          )}
 
           <p className="pt-2 font-display text-lg font-bold">Другие способы</p>
           <Option title="ТОП в поиске" text="Объявление показывается первым, когда гости ищут жильё в вашем месте." />
@@ -114,10 +116,14 @@ function Promote() {
         </div>
 
         <div className="lg:sticky lg:top-24 lg:self-start">
-          <p className="mb-3 hidden text-sm font-semibold text-muted lg:block">Так увидят гости</p>
-          <div className="pointer-events-none mx-auto hidden max-w-sm pb-3 lg:block">
-            <PropertyCard property={{ ...p, frame: shown }} />
-          </div>
+          {FRAMES_ON && (
+            <>
+              <p className="mb-3 hidden text-sm font-semibold text-muted lg:block">Так увидят гости</p>
+              <div className="pointer-events-none mx-auto hidden max-w-sm pb-3 lg:block">
+                <PropertyCard property={{ ...p, frame: shown }} />
+              </div>
+            </>
+          )}
           <div className="mt-4 rounded-card bg-white p-4 text-sm shadow-soft">
             <p className="font-semibold">Сейчас у объявления</p>
             <p className="mt-1 text-muted">
