@@ -38,8 +38,8 @@
    - ✅ **Site URL** = `https://uplace.kg` (18.12);
    - ✅ **Redirect URLs**: добавлен `https://uplace.kg/**`, а `https://solnce.pages.dev/**` и `http://localhost:3100/**` оставить для разработки.
 2. Edge Functions → Secrets:
-   - `ALLOWED_ORIGINS` = `https://uplace.kg,https://solnce.pages.dev`;
-   - `VAPID_SUBJECT` = `https://uplace.kg`.
+   - ✅ `ALLOWED_ORIGINS` = `https://uplace.kg,https://solnce.pages.dev`;
+   - ✅ `VAPID_SUBJECT` = `https://uplace.kg`.
 3. Пересобрать функцию `push-send`: в ней теперь новый адрес по умолчанию. 🤖 Подготовлю код.
 4. Письма:
    - отправитель вида `Uplace <noreply@uplace.kg>` вместо Gmail;
@@ -54,7 +54,8 @@
   - добавить `https://uplace.kg` в Authorized JavaScript origins;
   - на экране согласия указать домен `uplace.kg`, ссылки на `/privacy` и `/terms`, логотип;
   - Redirect URI (адрес Supabase) не меняется.
-- **Telegram:**
+- ✅ **Telegram (18.12):** новый бот @uplace_kg_bot (имя Uplace, описание, домен uplace.kg); токен в секретах Supabase, функция telegram-bot подключена (`?setup=1`), номер бота в Cloudflare Pages → `NEXT_PUBLIC_TELEGRAM_BOT_ID`. Старый @solnce_kg_bot больше не используется.
+- **Telegram (как было задумано):**
   - в @BotFather → `/setdomain` → `uplace.kg`;
   - вход через Telegram работает только на одном домене, поэтому после этого шага на solnce.pages.dev он отключится, а почта и Google продолжат работать.
 
