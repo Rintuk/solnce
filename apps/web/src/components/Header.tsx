@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth, useRole } from '@/lib/auth';
 import { Logo } from './Logo';
@@ -186,10 +187,39 @@ function isActive(pathname: string, href: string): boolean {
   return href === '/' || href === '/host' || href === '/admin' ? pathname === href : pathname.startsWith(href);
 }
 
+const AVATAR_CACHE = 'uplace-avatar-v1';
+
 /** Аватар в шапке: инициалы после входа, иначе кнопка «Войти» */
 function Avatar({ className }: { className: string }) {
   const { signedIn, profile, loading } = useAuth();
-  if (loading) return <span className={`h-11 w-11 rounded-full bg-sand/60 ${className}`} aria-hidden="true" />;
+  // последний аватар — чтобы пока проверяется вход, в кружке была буква, а не пусто
+  const [last, setLast] = useState<{ src: string | null; name: string | null } | null>(null);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(AVATAR_CACHE);
+      if (raw) setLast(JSON.parse(raw));
+    } catch {
+      /* нет доступа к хранилищу */
+    }
+  }, []);
+  const name = profile?.full_name || profile?.email || profile?.telegram_username || null;
+  useEffect(() => {
+    if (loading) return;
+    try {
+      if (signedIn && name) localStorage.setItem(AVATAR_CACHE, JSON.stringify({ src: profile?.avatar_url ?? null, name }));
+      else if (!signedIn) localStorage.removeItem(AVATAR_CACHE);
+    } catch {
+      /* нет доступа к хранилищу */
+    }
+  }, [loading, signedIn, name, profile?.avatar_url]);
+  if (loading || (signedIn && !profile))
+    return last ? (
+      <span className={`flex h-11 w-11 items-center justify-center rounded-full ${className}`} aria-hidden="true">
+        <AvatarPic src={last.src} name={last.name} className="h-full w-full bg-sand font-display text-lg font-bold" />
+      </span>
+    ) : (
+      <span className={`h-11 w-11 rounded-full bg-sand/60 ${className}`} aria-hidden="true" />
+    );
   if (!signedIn)
     return (
       <Link href="/login" className={`btn-3d flex h-11 items-center rounded-full bg-coral px-4 text-sm font-semibold text-white ${className}`}>
