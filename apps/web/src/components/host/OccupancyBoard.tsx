@@ -136,8 +136,8 @@ export function OccupancyBoard({ all, bookings, ready, saveListing }: { all: Hos
             <Legend cls="bg-coral-soft ring-1 ring-coral/40" text="Есть запрос" />
             <Legend cls="stripes bg-line" text="Закрыто вами" />
             <Legend cls="bg-teal-soft" text="Свободно" />
-            <Legend cls="bg-sand-soft" text="Мало свободных" />
-            <Legend cls="bg-coral-soft" text="Мест нет" />
+            <Legend cls="bg-[#F4BE4B]/60" text="Мало свободных" />
+            <Legend cls="bg-[#E5484D]" text="Мест нет" />
           </ul>
           <p className="mt-2 text-xs text-muted">Нажмите на день, чтобы увидеть брони, закрыть или открыть даты. В номерах число — сколько свободно.</p>
         </>
@@ -218,8 +218,8 @@ function WholeTd({ c, weekend, first, onClick }: { c: ReturnType<typeof wholeCel
 
 /** Цвет клетки номеров по тому, сколько свободно */
 function roomTone(c: RoomCell) {
-  if (c.free === 0) return 'bg-coral-soft text-coral-text';
-  if (c.free < c.count && c.free <= c.count / 3) return 'bg-sand-soft text-ink';
+  if (c.free === 0) return 'bg-[#E5484D] text-[#fff] font-bold';
+  if (c.free < c.count && c.free <= c.count / 3) return 'bg-[#F4BE4B]/35 text-ink font-bold';
   return 'bg-teal-soft text-teal-text';
 }
 
@@ -252,9 +252,9 @@ function RoomRows({ l, days, bookings, onPick }: { l: HostListing; days: string[
           return (
             <td key={d} className={`${cellBase} text-center`}>
               {/* итог объекта — без заливки, чтобы не спорить с категориями; нет мест — красным */}
-              <span className={`relative flex h-full w-full flex-col items-center justify-center rounded-md text-sm font-bold ${free === 0 ? 'bg-coral-soft text-coral-text' : 'text-ink'}`} title={`Свободно ${free} из ${total}`}>
+              <span className={`relative flex h-full w-full flex-col items-center justify-center rounded-md text-sm font-bold ${free === 0 ? 'bg-[#E5484D] text-[#fff]' : 'text-ink'}`} title={`Свободно ${free} из ${total}`}>
                 {free}
-                {req && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-coral" aria-label="есть запрос" />}
+                {req && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-coral ring-1 ring-[#fff]" aria-label="есть запрос" />}
               </span>
             </td>
           );
@@ -278,7 +278,7 @@ function RoomRows({ l, days, bookings, onPick }: { l: HostListing; days: string[
                     className={`relative flex h-full w-full items-center justify-center rounded-md text-[13px] font-semibold hover:ring-2 hover:ring-ink/30 ${roomTone(c)} ${c.closed ? 'stripes' : ''}`}
                   >
                     {c.free}
-                    {c.requested > 0 && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-coral" />}
+                    {c.requested > 0 && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-coral ring-1 ring-[#fff]" />}
                   </button>
                 </td>
               );
