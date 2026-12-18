@@ -12,12 +12,14 @@ import { STATUS_LABEL, newDraft, publishIssues } from '@/lib/listings';
 import { useOwnListings } from '@/lib/useOwnListings';
 import { routes } from '@/lib/routes';
 import { AfterPause } from '@/components/AfterPause';
+import { ShareListing } from '@/components/ShareListing';
 
 /** Мои объекты: объявления хозяина, добавление и переход к редактированию */
 export default function HostObjectsPage() {
   const router = useRouter();
   const { items: live, ready, ownerId, hostName, saveListing, removeListing } = useOwnListings();
   const [confirm, setConfirm] = useState<string | null>(null);
+  const [share, setShare] = useState<string | null>(null);
   // Пока открывается редактор, список «замораживаем»: иначе новый пустой черновик успевал мелькнуть карточкой
   const [frozen, setFrozen] = useState<typeof live | null>(null);
   const items = frozen ?? live;
@@ -89,10 +91,18 @@ export default function HostObjectsPage() {
                 <Icon name="chevron" size={18} className="mt-1 shrink-0 text-muted" />
               </Link>
               {it.status === 'published' && (
-                <div className="border-t border-line p-3">
+                <div className="flex gap-2 border-t border-line p-3">
+                  <button
+                    type="button"
+                    onClick={() => setShare(it.id)}
+                    className="btn-3d-light flex h-10 flex-1 items-center justify-center gap-2 rounded-btn border border-line bg-white text-sm font-semibold hover:bg-cream"
+                  >
+                    <Icon name="share" size={16} />
+                    Поделиться · QR
+                  </button>
                   <Link
                     href={routes.promote(it.id)}
-                    className="btn-3d flex h-10 w-full items-center justify-center gap-2 rounded-btn bg-coral text-sm font-semibold text-white hover:bg-coral-dark"
+                    className="btn-3d flex h-10 flex-1 items-center justify-center gap-2 rounded-btn bg-coral text-sm font-semibold text-white hover:bg-coral-dark"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M12 19V5M5 12l7-7 7 7" />
@@ -137,6 +147,10 @@ export default function HostObjectsPage() {
           );
         })}
       </ul>
+      {(() => {
+        const it = share ? items.find((x) => x.id === share) : null;
+        return it ? <ShareListing property={it.property} onClose={() => setShare(null)} /> : null;
+      })()}
     </HostShell>
   );
 }

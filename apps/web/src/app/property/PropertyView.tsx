@@ -58,6 +58,7 @@ import { Stars } from '@/components/reviews/Reviews';
 import { ListingReviews } from '@/components/reviews/ListingReviews';
 import { formatRating } from '@/lib/reviews';
 import { AfterPause } from '@/components/AfterPause';
+import { ShareListing } from '@/components/ShareListing';
 
 const AMENITY_ICON: Partial<Record<AmenityId, string>> = {
   private_pool: 'icon_pool',
@@ -120,6 +121,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
   const swipe = useRef<number | null>(null);
   // фото на весь экран: номер открытого фото или null
   const [viewer, setViewer] = useState<number | null>(null);
+  const [share, setShare] = useState(false);
   // даты из поиска, если они свободны, в будущем и не короче минимума; иначе — ближайшие свободные
   const [range, setRange] = useState<Range>(() => {
     const ci = search?.checkIn;
@@ -219,7 +221,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
           <button
             type="button"
             aria-label="Поделиться"
-            onClick={() => navigator.share?.({ title: p.title, url: location.href }).catch(() => {})}
+            onClick={() => setShare(true)}
             className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm"
           >
             <Icon name="share" size={20} />
@@ -227,6 +229,8 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
           {!isHost && <FavoriteButton id={p.id} />}
         </div>
       </div>
+
+      {share && <ShareListing property={p} onClose={() => setShare(false)} />}
 
       {own && (
         <p className="mb-4 flex items-center gap-2 rounded-btn bg-teal-soft px-4 py-3 text-sm font-semibold text-teal-text">

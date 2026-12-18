@@ -385,3 +385,12 @@ html.dark .adm {
 .truncate {
   min-width: 0;
 }
+
+/* Печать карточки «Поделиться объявлением»: на бумаге только картинка с QR */
+.share-print { display: none; }
+@media print {
+  body.printing-card > *:not(.share-print) { display: none !important; }
+  body.printing-card .share-print { display: flex !important; justify-content: center; padding-top: 1cm; }
+  body.printing-card .share-print img { width: 13cm; height: auto; }
+  @page { margin: 1cm; }
+}
