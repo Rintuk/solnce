@@ -201,7 +201,8 @@ export async function saveListingDb(l: HostListing): Promise<string | null> {
 export async function deleteListingDb(l: HostListing): Promise<string | null> {
   const c = sb();
   if (!c) return null;
-  for (const img of l.images ?? []) {
+  // фото объекта и свои фото категорий номеров
+  for (const img of new Set([...(l.images ?? []), ...(l.rooms ?? []).flatMap((r) => r.images)])) {
     if (img.startsWith('http')) await removeImage(img).catch(() => undefined);
   }
   const { error } = await c.from('listings').delete().eq('id', l.id);

@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { AmenityId, DormGender, HostListing, RoomClosure, RoomMeals, RoomType } from '@solnce/types';
 import { amenities, formatPrice, formatRange, toISODate, unitsLabel } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
 import { Stepper } from '@/components/Stepper';
 import { hintsFor } from '@/lib/typeHints';
+import { PHOTO_LIMITS, compressImage, deletePhoto, savePhoto } from '@/lib/photos';
 import { AMENITY_ORDER, DORM_LABEL, LIMITS, MEALS_LABEL, newRoom, roomIssues } from '@/lib/listings';
 
 type Props = { l: HostListing; update: (p: Partial<HostListing>) => void };
@@ -56,7 +57,10 @@ export function RoomsStep({ l, update }: Props) {
     setOpen(r.id);
   };
   const remove = (id: string) => {
+    const gone = rooms.find((r) => r.id === id);
     set(rooms.filter((r) => r.id !== id));
+    // свои фото категории (не общие фото объекта) удаляем из хранилища
+    for (const img of gone?.images ?? []) if (!(l.images ?? []).includes(img)) void deletePhoto(img);
     if (open === id) setOpen(null);
   };
   const hints = hintsFor(l.type).rooms ?? { intro: 'Добавьте номера категориями: «Стандарт 2-местный — 8 номеров», «Семейный — 3 номера».', room: 'Например: Стандарт 2-местный', add: 'Добавить категорию номеров' };
@@ -119,7 +123,37 @@ function RoomForm({ l, r, onPatch, onRemove, issues }: { l: HostListing; r: Room
   const bed = r.kind === 'bed';
   const canBeds = l.type === 'hostel' || bed;
   const imgs = l.images ?? [];
-  const toggleImg = (src: string) => onPatch({ images: r.images.includes(src) ? r.images.filter((x) => x !== src) : [...r.images, src].slice(0, 12) });
+  const toggleImg = (src: string) => onPatch({ images: r.images.includes(src) ? r.images.filter((x) => x !== src) : [...r.images, src].slice(0, LIMITS.roomPhotos) });
+  const [busy, setBusy] = useState(0);
+  const [err, setErr] = useState<string | null>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const full = r.images.length >= LIMITS.roomPhotos;
+  const upload = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setErr(null);
+    const room = Math.max(0, LIMITS.roomPhotos - r.images.length);
+    const list = [...files].slice(0, room);
+    if (files.length > room) setErr(`В категории — до ${LIMITS.roomPhotos} фото`);
+    setBusy(list.length);
+    const refs: string[] = [];
+    for (const f of list) {
+      try {
+        if (!f.type.startsWith('image/')) throw new Error(`«${f.name}» — не фото`);
+        if (f.size > PHOTO_LIMITS.maxBytes) throw new Error(`«${f.name}» больше 15 МБ`);
+        refs.push(await savePhoto(await compressImage(f)));
+      } catch (e) {
+        setErr(e instanceof Error && e.message.includes('«') ? e.message : `Не получилось добавить «${f.name}»`);
+      }
+      setBusy((b) => b - 1);
+    }
+    if (refs.length) onPatch({ images: [...r.images, ...refs] });
+    if (file.current) file.current.value = '';
+  };
+  const dropImg = (src: string) => {
+    onPatch({ images: r.images.filter((x) => x !== src) });
+    if (!imgs.includes(src)) void deletePhoto(src);
+  };
+  const shared = imgs.filter((src) => !r.images.includes(src));
   const roomAm = AMENITY_ORDER.filter((id) => l.amenities.includes(id) || r.amenities.includes(id));
   const toggleAm = (id: AmenityId) => onPatch({ amenities: r.amenities.includes(id) ? r.amenities.filter((a) => a !== id) : [...r.amenities, id] });
 
@@ -189,28 +223,44 @@ function RoomForm({ l, r, onPatch, onRemove, issues }: { l: HostListing; r: Room
 
       <div>
         <span className="block font-semibold">
-          Фото категории <span className="font-normal text-muted">выберите из фото объекта</span>
+          Фото {bed ? 'номера и кроватей' : 'номера'} <span className="font-normal text-muted">{r.images.length} из {LIMITS.roomPhotos} · первое — главное</span>
         </span>
-        {imgs.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">Сначала добавьте фото на шаге «Фото».</p>
-        ) : (
-          <ul className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-6">
-            {imgs.map((src, i) => {
-              const on = r.images.includes(src);
-              return (
+        <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
+          {r.images.map((src, i) => (
+            <li key={src} className="relative">
+              <PropertyPhoto src={src} label={`Фото ${i + 1}`} className="aspect-square rounded-btn" />
+              <button type="button" onClick={() => dropImg(src)} aria-label={`Убрать фото ${i + 1}`} className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-ink/70 text-white hover:bg-ink">
+                <Icon name="close" size={14} />
+              </button>
+            </li>
+          ))}
+          {Array.from({ length: busy }, (_, i) => (
+            <li key={`b${i}`} className="flex aspect-square items-center justify-center rounded-btn bg-cream text-xs text-muted">Загрузка…</li>
+          ))}
+          {!full && busy === 0 && (
+            <li>
+              <button type="button" onClick={() => file.current?.click()} className="flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-btn border-2 border-dashed border-teal text-sm font-semibold text-teal-text hover:bg-teal-soft">
+                <Icon name="plus" size={20} /> Добавить
+              </button>
+            </li>
+          )}
+        </ul>
+        <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => void upload(e.target.files)} />
+        {err && <p className="mt-1 text-sm text-coral-text">{err}</p>}
+        <p className="mt-1 text-xs text-muted">Покажите {bed ? 'номер, кровати, шкафчики' : 'комнату, кровати, санузел'} и вид из окна — гости выбирают по фото.</p>
+        {shared.length > 0 && !full && (
+          <details className="mt-2">
+            <summary className="cursor-pointer text-sm font-semibold text-teal-text">Или выбрать из общих фото объекта</summary>
+            <ul className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-6">
+              {shared.map((src, i) => (
                 <li key={src}>
-                  <button type="button" aria-pressed={on} aria-label={`Фото ${i + 1}`} onClick={() => toggleImg(src)} className={`relative block w-full overflow-hidden rounded-btn border-2 ${on ? 'border-teal' : 'border-transparent opacity-70 hover:opacity-100'}`}>
+                  <button type="button" aria-label={`Добавить общее фото ${i + 1}`} onClick={() => toggleImg(src)} className="block w-full overflow-hidden rounded-btn border-2 border-transparent opacity-80 hover:border-teal hover:opacity-100">
                     <PropertyPhoto src={src} label={`Фото ${i + 1}`} className="aspect-square" />
-                    {on && (
-                      <span className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-teal text-white">
-                        <Icon name="check" size={14} />
-                      </span>
-                    )}
                   </button>
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          </details>
         )}
       </div>
 
