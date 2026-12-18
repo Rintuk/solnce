@@ -19,7 +19,7 @@
 - Пример QR на странице купонов и адрес по умолчанию для пушей (`push-send`) ведут на uplace.kg.
 - Вход через почту и Google, ссылки купонов и пуши берут адрес из браузера, поэтому работают на любом домене без правок.
 
-## 1. Домен 👤
+## 1. Домен ✅ (18.12.2026)
 
 1. Дождаться регистрации uplace.kg. Регистрационные данные проверить сразу: владелец — вы, почта — ваша.
 2. Cloudflare → **Add a site** → `uplace.kg`, тариф Free. Cloudflare выдаст два адреса серверов имён (NS).
@@ -30,13 +30,13 @@
    - www перенаправить на uplace.kg: Rules → Redirect Rules, код 301.
 5. SSL/TLS: режим **Full (strict)**, включить «Always Use HTTPS».
 
-> 🤖 Как только NS переключатся, проверю: DNS, HTTPS, перенаправление www и заголовки.
+> ✅ 18.12: зона активна, uplace.kg и www привязаны к Pages, Always Use HTTPS включён, www → uplace.kg (301, путь и параметры сохраняются). Проверено: https://uplace.kg — 200 без noindex, http → https. Режим SSL — Full (автоматический), для Pages этого достаточно.
 
 ## 2. Вход и база (Supabase) 👤 + 🤖
 
 1. Authentication → URL Configuration:
-   - **Site URL** = `https://uplace.kg`;
-   - **Redirect URLs**: добавить `https://uplace.kg/**`, а `https://solnce.pages.dev/**` и `http://localhost:3100/**` оставить для разработки.
+   - ✅ **Site URL** = `https://uplace.kg` (18.12);
+   - ✅ **Redirect URLs**: добавлен `https://uplace.kg/**`, а `https://solnce.pages.dev/**` и `http://localhost:3100/**` оставить для разработки.
 2. Edge Functions → Secrets:
    - `ALLOWED_ORIGINS` = `https://uplace.kg,https://solnce.pages.dev`;
    - `VAPID_SUBJECT` = `https://uplace.kg`.
@@ -65,8 +65,8 @@
 
 ## 5. Убрать перед открытием 🤖 (по вашему «да»)
 
-- `TEST_SHOWCASE_BOOKING` в `lib/db.ts` — бронирование примеров жилья.
-- Строки «Тест: подарок на шариках» и «Тест: уведомления радара» в профиле, `/gift-boxes`, `GiftTest`, `RadarPushTest`.
+- ✅ `TEST_SHOWCASE_BOOKING = false` — примеры жилья только для просмотра (18.12).
+- ✅ Строки «Тест: подарок на шариках» и «Тест: уведомления радара», `/gift-boxes`, `GiftTest`, `RadarPushTest` — удалены (18.12).
 - Включить CSP полностью: в `_headers` заменить `Content-Security-Policy-Report-Only` на `Content-Security-Policy`, предварительно проверив консоль.
 - Open-Meteo (погода): бесплатный тариф только для некоммерческого использования. Нужен платный тариф или другой источник.
 - Политика конфиденциальности: проверка юристом (закон КР о персональных данных).

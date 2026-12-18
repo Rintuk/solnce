@@ -25,7 +25,7 @@ const str = (v: unknown, d = '') => (typeof v === 'string' ? v : d);
  * ВРЕМЕННО для тестов: примеры из витрины можно бронировать.
  * Такая бронь — тестовая: хранится только в этом браузере, хозяину не уходит. Выключить — false.
  */
-export const TEST_SHOWCASE_BOOKING = true;
+export const TEST_SHOWCASE_BOOKING = false;
 
 /** Тестовая бронь примера (см. TEST_SHOWCASE_BOOKING) */
 export const isTestBooking = (b: { id: string }) => b.id.startsWith('test-');

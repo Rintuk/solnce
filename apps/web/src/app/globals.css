@@ -206,10 +206,6 @@ button:not(:is(.btn-3d, .btn-3d-ink, .btn-3d-teal, .btn-3d-danger, .btn-3d-light
   .radar-ping { opacity: 0; }
 }
 
-/* тестовые уведомления радара (RadarPushTest) */
-.push-in { animation: push-in 420ms cubic-bezier(.2,1.3,.4,1) both; }
-@keyframes push-in { from { transform: translateY(-24px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
-
 /* ================= Ночная тема =================
  * Те же токены, другие значения: «белые» карточки становятся тёмно-бирюзовыми, фон — почти чёрным морем,
  * текст — светлым. Акценты (коралл, бирюза) остаются, но текстовые оттенки светлее — для контраста на тёмном.

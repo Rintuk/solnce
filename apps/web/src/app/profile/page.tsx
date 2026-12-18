@@ -1,7 +1,6 @@
 'use client';
 
 import { IconBubble, type Tone } from '@/components/PageTitle';
-import { startRadarPushTest } from '@/components/RadarPushTest';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
@@ -158,9 +157,6 @@ export default function ProfilePage() {
         <Row href="/business" icon="megaphone" tone="coral" label="Рекламодателям" note="Реклама кафе, проката, пансионата" />
         <Row href="/terms" icon="file" tone="violet" label="Условия использования" note="Правила сервиса" />
         <Row href="/privacy" icon="file" tone="violet" label="Политика конфиденциальности" note="Как мы обрабатываем данные" />
-        {/* ВРЕМЕННО: визуальные проверки — убрать перед запуском вместе с GiftTest и RadarPushTest */}
-        <Row href="/gift-boxes" icon="gift" tone="sand" label="Тест: подарок на шариках" note="12 коробок — нажми любую, ничего не начисляется" />
-        <Row icon="radar" tone="sand" label="Тест: уведомления радара" note="3 примера: новое жильё, скидка, свободные даты" onClick={startRadarPushTest} />
       </ul>
 
       {signedIn && (

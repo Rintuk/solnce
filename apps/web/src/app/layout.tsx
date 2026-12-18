@@ -1,6 +1,4 @@
 import { BonusNotifier } from '@/components/bonus/BonusNotifier';
-import { GiftTest } from '@/components/gift/GiftTest';
-import { RadarPushTest } from '@/components/RadarPushTest';
 import type { Metadata, Viewport } from 'next';
 import { Inter, Lora, Noto_Color_Emoji, Outfit } from 'next/font/google';
 import { AppProvider } from '@/lib/store';
@@ -71,9 +69,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <main className="pb-24 md:pb-0">{children}</main>
             <SiteFooter />
             <BottomNav />
-            <GiftTest />
             <BonusNotifier />
-            <RadarPushTest />
           </AppProvider>
         </AuthProvider>
       </body>
