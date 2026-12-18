@@ -36,6 +36,15 @@ export interface TrackEvent {
 }
 
 export const LOCAL_EVENTS = 'uplace-events-v1';
+/** В этом браузере входил администратор — его визиты не считаем (и после выхода из аккаунта) */
+export const STAFF_KEY = 'uplace-staff';
+export const isStaffBrowser = () => {
+  try {
+    return localStorage.getItem(STAFF_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 const VID = 'uplace-vid';
 const SID = 'uplace-sid';
 /** Визит заканчивается после 30 минут тишины */
@@ -106,7 +115,7 @@ export function track(kind: EventKind, opts: { listingId?: string | null; props?
     if (typeof window === 'undefined') return;
     const path = (opts.path ?? location.pathname).slice(0, 200);
     // действия в админке не считаем — это не посетители
-    if (path.startsWith('/admin')) return;
+    if (path.startsWith('/admin') || isStaffBrowser()) return;
     const { sid, source } = session();
     const ev: TrackEvent = {
       at: new Date().toISOString(),

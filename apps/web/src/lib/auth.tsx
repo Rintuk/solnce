@@ -5,6 +5,7 @@ import { PROMO_ALWAYS_KEY, PROMO_SESSION_KEY, promoAlwaysFor } from './promoBoot
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseBrowser } from './supabase/client';
 import { supabaseConfigured } from './supabase/config';
+import { STAFF_KEY } from './track';
 import type { AgeRange, Gender } from './audience';
 
 /** Профиль из таблицы public.profiles (см. supabase/migrations/001_profiles.sql) */
@@ -287,6 +288,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (loading) return;
     try {
       if (profile?.role) localStorage.setItem(ROLE_HINT_KEY, profile.role);
+      // администратора не считаем в статистике в этом браузере и после выхода из аккаунта
+      if (profile?.role === 'admin') localStorage.setItem(STAFF_KEY, '1');
       else localStorage.removeItem(ROLE_HINT_KEY);
     } catch {
       /* нет доступа к хранилищу */

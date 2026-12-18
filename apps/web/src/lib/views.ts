@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { addViewDb, dbOn, fetchViews } from './db';
-import { track } from './track';
+import { isStaffBrowser, track } from './track';
 
 /**
  * Просмотры объявлений для статистики хозяина: даты просмотров по объявлению.
@@ -23,6 +23,7 @@ function read(): Views {
 /** Засчитать просмотр (не чаще раза в 30 минут на объявление в этой вкладке) */
 export function recordView(propertyId: string) {
   try {
+    if (isStaffBrowser()) return; // администратор — не посетитель
     const mark = `solnce-viewed-${propertyId}`;
     const last = Number(sessionStorage.getItem(mark) ?? 0);
     if (Date.now() - last < 30 * 60 * 1000) return;
