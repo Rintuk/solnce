@@ -3,9 +3,9 @@
  * Сейчас работает на моковых данных; при подключении бэкенда (этап 3)
  * реализация функций заменится запросами к API, сигнатуры останутся.
  */
-import type { AmenityId, CategoryId, Guests, Host, HostListing, Property, SearchFilters, Trip } from '@solnce/types';
+import type { AmenityId, CategoryId, Guests, Host, HostListing, Property, PropertyType, RoomType, SearchFilters, Trip } from '@solnce/types';
 import * as mock from './mock';
-import { addDays, diffDays, fromISODate, startOfToday, toISODate } from './format';
+import { addDays, diffDays, fromISODate, plural, startOfToday, toISODate } from './format';
 
 export * from './format';
 export {
@@ -318,17 +318,83 @@ export interface PriceQuote {
   total: number;
 }
 
-export function quote(p: Property, checkIn: string, checkOut: string, opts: { experienceIds?: string[]; guests?: Guests; nightlyPrice?: number } = {}): PriceQuote {
+export function quote(
+  p: Property,
+  checkIn: string,
+  checkOut: string,
+  opts: { experienceIds?: string[]; guests?: Guests; nightlyPrice?: number; room?: RoomType; units?: number } = {},
+): PriceQuote {
   const nights = Math.max(0, diffDays(checkIn, checkOut));
+  const units = opts.room ? Math.max(1, opts.units ?? 1) : 1;
   const nightly = Array.from({ length: nights }, (_, i) => {
     const date = toISODate(addDays(fromISODate(checkIn), i));
-    // персональная цена хозяина (предложение) — одна на все ночи
-    return { date, price: opts.nightlyPrice ?? priceForDate(p, date) };
+    // персональная цена хозяина (предложение) — одна на все ночи; у категории номеров — её цена × число номеров
+    const one = opts.nightlyPrice ?? (opts.room ? roomPriceForDate(opts.room, date) : priceForDate(p, date));
+    return { date, price: one * units };
   });
   const accommodation = nightly.reduce((s, n) => s + n.price, 0);
   const cleaning = nights ? p.cleaningFee : 0;
   // Занятия рядом — только прайс, оплачиваются на месте: в сумму брони не входят
   return { nights, nightly, accommodation, cleaning, experiences: 0, total: accommodation + cleaning };
+}
+
+/* ---------- Номера: пансионаты, гостевые дома, хостелы ---------- */
+
+/** Типы жилья, у которых могут быть категории номеров */
+export const ROOM_PROPERTY_TYPES: PropertyType[] = ['pension', 'guesthouse', 'hostel', 'hotel', 'aparthotel', 'recreation'];
+export const canHaveRooms = (t: PropertyType) => ROOM_PROPERTY_TYPES.includes(t);
+/** Объявление продаётся по номерам */
+export const hasRooms = (p: Pick<Property, 'rooms'>) => (p.rooms?.length ?? 0) > 0;
+
+/** Цена суток категории: особый период → выходные → обычная */
+export function roomPriceForDate(r: RoomType, date: string): number {
+  const s = r.seasonalPrices?.find((x) => x.from <= date && date <= x.to && x.price > 0);
+  if (s) return s.price;
+  const wd = fromISODate(date).getDay();
+  if (r.weekendPrice && (wd === 5 || wd === 6)) return r.weekendPrice;
+  return r.price;
+}
+
+/** Самая низкая цена по категориям — для «от N сом» */
+export function roomsMinPrice(p: Pick<Property, 'rooms'>): number {
+  const prices = (p.rooms ?? []).map((r) => r.price).filter((x) => x > 0);
+  return prices.length ? Math.min(...prices) : 0;
+}
+
+/* Сколько номеров категории занято подтверждёнными бронями по ночам (из базы, функция listing_room_busy) */
+const roomBusyById = new Map<string, Record<string, Record<string, number>>>();
+export function setRoomBusy(propertyId: string, busy: Record<string, Record<string, number>>) {
+  roomBusyById.set(propertyId, busy);
+}
+
+/** Свободно номеров (мест) категории в ночь date: всего − подтверждённые брони − закрытые хозяином */
+export function roomFreeOn(propertyId: string, r: RoomType, date: string): number {
+  const booked = roomBusyById.get(propertyId)?.[r.id]?.[date] ?? 0;
+  const closed = (r.closures ?? []).reduce((s, c) => (c.from <= date && date <= c.to ? s + c.units : s), 0);
+  return Math.max(0, r.count - booked - closed);
+}
+
+/** Свободно номеров на весь срок — минимум по ночам */
+export function roomFree(propertyId: string, r: RoomType, checkIn: string, checkOut: string): number {
+  const n = diffDays(checkIn, checkOut);
+  if (n <= 0) return r.count;
+  let free = r.count;
+  for (let i = 0; i < n; i++) free = Math.min(free, roomFreeOn(propertyId, r, toISODate(addDays(fromISODate(checkIn), i))));
+  return free;
+}
+
+/** «2 номера», «3 места» */
+export function unitsLabel(r: Pick<RoomType, 'kind'>, n: number): string {
+  return r.kind === 'bed' ? `${n} ${plural(n, ['место', 'места', 'мест'])}` : `${n} ${plural(n, ['номер', 'номера', 'номеров'])}`;
+}
+
+/** Что забронировано в объекте с номерами: «Стандарт × 2 номера»; пусто — объект целиком */
+export function bookingRoomLabel(b: { propertyId: string; roomId?: string; units?: number }): string {
+  if (!b.roomId) return '';
+  const r = getProperty(b.propertyId)?.rooms?.find((x) => x.id === b.roomId);
+  const n = Math.max(1, b.units ?? 1);
+  if (!r) return n > 1 ? `${n} номера` : 'Номер';
+  return n > 1 || r.kind === 'bed' ? `${r.name} × ${unitsLabel(r, n)}` : r.name;
 }
 
 /** Есть ли в диапазоне занятые даты */

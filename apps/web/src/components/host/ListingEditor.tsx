@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { RoomsStep } from './RoomsStep';
 import type { AmenityId, ExperienceId, HostListing, RuleId, Scene, SeasonalPrice } from '@solnce/types';
 import { amenities, experiences as catalog, formatMeters, formatPrice, formatRange, HOST_LANGUAGES, houseRules, KGS_PER_USD, regions, settlements, toISODate } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
@@ -15,7 +16,7 @@ import { HostCalendar } from '@/components/host/HostCalendar';
 import { PinPicker } from '@/components/host/PinPicker';
 import { CustomExperiencesEditor, CustomOptionsEditor, PaidToggle } from '@/components/host/CustomOptions';
 import { useApp } from '@/lib/store';
-import { AMENITY_ORDER, LANDMARKS, LIMITS, SCENE_OPTIONS, STEPS, STEP_TIPS, TYPE_OPTIONS, isKnownSettlement, normalize, publishIssues, stepIssues, type StepId } from '@/lib/listings';
+import { AMENITY_ORDER, LANDMARKS, LIMITS, SCENE_OPTIONS, STEP_TIPS, stepsFor, TYPE_OPTIONS, isKnownSettlement, normalize, publishIssues, stepIssues, type StepId } from '@/lib/listings';
 import { PHOTO_LIMITS, compressImage, deletePhoto, savePhoto } from '@/lib/photos';
 import { routes } from '@/lib/routes';
 
@@ -40,17 +41,19 @@ export function ListingEditor({ initial }: { initial: HostListing }) {
   const router = useRouter();
   const params = useSearchParams();
   const { saveListing } = useApp();
-  const stepId = (STEPS.find((s) => s.id === params.get('step'))?.id ?? 'place') as StepId;
-  const idx = STEPS.findIndex((s) => s.id === stepId);
   // текущий шаг всегда виден: лента шагов на телефоне сама подкручивается к нему
   const stepsNav = useRef<HTMLElement>(null);
+  const [l, setL] = useState<HostListing>(initial);
+  // «Номера» — только у пансионатов, гостевых домов, хостелов, гостиниц
+  const STEPS = stepsFor(l);
+  const stepId = (STEPS.find((s) => s.id === params.get('step'))?.id ?? 'place') as StepId;
+  const idx = STEPS.findIndex((s) => s.id === stepId);
   useEffect(() => {
     const nav = stepsNav.current;
     const el = nav?.querySelector<HTMLElement>(`[data-step="${stepId}"]`);
     if (!nav || !el || nav.scrollWidth <= nav.clientWidth) return;
     nav.scrollTo({ left: el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' });
   }, [stepId]);
-  const [l, setL] = useState<HostListing>(initial);
   const [saved, setSaved] = useState<'idle' | 'saving' | 'saved'>('idle');
   const dirty = useRef(false);
   const isNew = initial.status === 'draft';
@@ -157,6 +160,7 @@ export function ListingEditor({ initial }: { initial: HostListing }) {
         {stepId === 'place' && <PlaceStep l={l} update={update} />}
         {stepId === 'photos' && <PhotosStep l={l} update={update} />}
         {stepId === 'about' && <AboutStep l={l} update={update} />}
+        {stepId === 'rooms' && <RoomsStep l={l} update={update} />}
         {stepId === 'amenities' && <AmenitiesStep l={l} update={update} />}
         {stepId === 'activities' && <ActivitiesStep l={l} update={update} />}
         {stepId === 'price' && <PriceStep l={l} update={update} />}
@@ -995,7 +999,7 @@ function PublishStep({ l, update, issues, go, onSaveDraft }: StepProps & { issue
               <li key={i.text}>
                 <button type="button" onClick={() => go(i.step)} className="flex w-full items-center justify-between gap-3 rounded-btn bg-sand-soft px-4 py-3 text-left text-sm hover:bg-sand">
                   <span>
-                    <span className="block text-xs font-semibold text-muted">{STEPS.find((s) => s.id === i.step)?.title}</span>
+                    <span className="block text-xs font-semibold text-muted">{stepsFor(l).find((s) => s.id === i.step)?.title}</span>
                     {i.text}
                   </span>
                   <Icon name="chevron" size={16} />

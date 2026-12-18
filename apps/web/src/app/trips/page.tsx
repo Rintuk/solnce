@@ -3,7 +3,7 @@
 import { PageTitle } from '@/components/PageTitle';
 import Link from 'next/link';
 import { useState } from 'react';
-import { formatPrice, formatRange, getProperty, guestsLabel } from '@solnce/api-client';
+import { bookingRoomLabel, formatPrice, formatRange, getProperty, guestsLabel } from '@solnce/api-client';
 import type { Booking, BookingStatus } from '@solnce/types';
 import { Icon } from '@/components/Icon';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
@@ -68,7 +68,7 @@ export default function TripsPage() {
                     <p className="font-display font-semibold text-muted">Объявление снято</p>
                   )}
                   <p className="text-sm text-muted">
-                    {formatRange(b.checkIn, b.checkOut)} · {guestsLabel(b.guests.adults, b.guests.children)}
+                    {formatRange(b.checkIn, b.checkOut)} · {[bookingRoomLabel(b), guestsLabel(b.guests.adults, b.guests.children)].filter(Boolean).join(' · ')}
                   </p>
                   <p className="text-sm text-muted">≈ {formatPrice(b.total)} · оплата хозяину</p>
                   <p className={`mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS[b.status].cls}`}>{statusLabel(b)}</p>

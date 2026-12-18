@@ -25,8 +25,11 @@ import {
   getLocalListing,
   plural,
   quote,
+  roomFree,
   suggestDates,
+  unitsLabel,
 } from '@solnce/api-client';
+import { RoomsList, roomGuestsMax, type RoomPick } from './RoomsList';
 import { BrandMap } from '@/components/BrandMap';
 import { Calendar, type Range } from '@/components/Calendar';
 import { FavoriteButton } from '@/components/FavoriteButton';
@@ -129,6 +132,29 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busyV]);
   const [guests, setGuests] = useState(() => ({ adults: Math.max(1, Math.min(search?.guests ?? 2, p.guestsMax)), children: 0, pets: 0 }));
+  // Номера (пансионат, гостевой дом, хостел): выбранная категория и сколько номеров
+  const rooms = p.rooms ?? [];
+  const withRooms = rooms.length > 0;
+  const [pick, setPick] = useState<RoomPick | null>(() => (rooms.length === 1 ? { id: rooms[0].id, units: 1 } : null));
+  const room = withRooms ? rooms.find((r) => r.id === pick?.id) : undefined;
+  const dates = range.checkIn && range.checkOut ? { checkIn: range.checkIn, checkOut: range.checkOut } : null;
+  // busyV в зависимостях: занятость номеров приходит из базы позже
+  const freeOf = useMemo(() => {
+    const cache = new Map<string, number>();
+    return (r: NonNullable<typeof room>) => {
+      if (!dates) return r.count;
+      if (!cache.has(r.id)) cache.set(r.id, roomFree(p.id, r, dates.checkIn, dates.checkOut));
+      return cache.get(r.id)!;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.id, dates?.checkIn, dates?.checkOut, busyV]);
+  const roomLeft = room ? freeOf(room) : 0;
+  const units = room ? Math.max(1, Math.min(pick!.units, roomLeft || 1)) : 1;
+  const guestsCap = room ? roomGuestsMax(room, units) : p.guestsMax;
+  // меньше номеров — меньше гостей
+  useEffect(() => {
+    if (guests.adults > guestsCap) setGuests((g) => ({ ...g, adults: Math.max(1, guestsCap) }));
+  }, [guestsCap, guests.adults]);
   // Хозяин не бронирует: своё объявление он смотрит «глазами гостя», чужое — только для просмотра
   const isHost = useRole() !== 'guest'; // хозяин и администратор смотрят без брони
   // пример из витрины (боевая версия): только просмотр
@@ -153,18 +179,29 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
   }, [p]);
 
   const q = useMemo(
-    () => (range.checkIn && range.checkOut ? quote(p, range.checkIn, range.checkOut, { guests }) : null),
-    [p, range, guests],
+    () => (range.checkIn && range.checkOut && (!withRooms || room) ? quote(p, range.checkIn, range.checkOut, { guests, room, units }) : null),
+    [p, range, guests, withRooms, room, units],
   );
 
   // сколько фото: загруженные хозяином, иначе цветные заглушки
   const count = Math.max(1, p.images?.length || p.photos.length);
   const minNights = p.minNights ?? 1;
   const tooShort = !!q && q.nights < minNights;
+  const roomOk = !withRooms || (!!room && roomLeft >= units);
   const bookHref =
-    range.checkIn && range.checkOut && !tooShort
-      ? routes.booking(p.id, `checkIn=${range.checkIn}&checkOut=${range.checkOut}&adults=${guests.adults}&children=${guests.children}&pets=${guests.pets}`)
+    range.checkIn && range.checkOut && !tooShort && roomOk
+      ? routes.booking(p.id, `checkIn=${range.checkIn}&checkOut=${range.checkOut}&adults=${guests.adults}&children=${guests.children}&pets=${guests.pets}${room ? `&room=${encodeURIComponent(room.id)}&units=${units}` : ''}`)
       : null;
+  // почему нельзя забронировать — подсказка под кнопкой
+  const whyNot = !range.checkOut
+    ? 'Выберите дату выезда'
+    : tooShort
+      ? `Минимум ${minNights} ${plural(minNights, ['сутки', 'суток', 'суток'])} — выберите даты подольше`
+      : withRooms && !room
+        ? 'Выберите номер в списке «Номера»'
+        : withRooms && roomLeft < units
+          ? 'На эти даты столько свободных нет — выберите другие даты или номер'
+          : 'Выберите дату выезда';
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 pb-32 md:px-8 md:pb-16">
@@ -311,6 +348,8 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
             )}
           </section>
 
+          {withRooms && <RoomsList p={p} dates={dates} free={freeOf} pick={room ? { id: room.id, units } : null} onPick={setPick} selectable={!isHost && !noBooking} />}
+
           <section>
             <h2 className="font-display text-2xl font-bold">Об этом месте</h2>
             <p className="mt-3 leading-relaxed text-ink/90 [overflow-wrap:anywhere]">{p.description}</p>
@@ -437,8 +476,26 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
         <aside aria-label="Бронирование" className="lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-card bg-white p-5 shadow-soft">
             <p className="text-2xl font-bold">
-              {formatPrice(p.pricePerNight)} <span className="text-base font-normal text-muted">/ сутки</span>
+              {room ? (
+                <>
+                  {formatPrice(room.price)} <span className="text-base font-normal text-muted">{room.kind === 'bed' ? 'место' : 'номер'} / сутки</span>
+                </>
+              ) : (
+                <>
+                  {withRooms && <span className="text-base font-normal text-muted">от </span>}
+                  {formatPrice(p.pricePerNight)} <span className="text-base font-normal text-muted">/ сутки</span>
+                </>
+              )}
             </p>
+            {withRooms && (
+              <a href="#nomera" className="mt-3 flex items-center justify-between gap-2 rounded-btn bg-cream px-4 py-3 text-left hover:bg-sand-soft">
+                <span className="min-w-0">
+                  <span className="block text-xs font-semibold uppercase tracking-wide text-muted">Номер</span>
+                  <span className="block truncate font-semibold">{room ? `${room.name}${units > 1 || room.kind === 'bed' ? ` × ${unitsLabel(room, units)}` : ''}` : 'Выберите номер'}</span>
+                </span>
+                <Icon name="down" size={18} className="shrink-0 text-teal-text" />
+              </a>
+            )}
             <button
               type="button"
               onClick={() => setCalendarOpen((v) => !v)}
@@ -465,7 +522,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
               </div>
             )}
             <div className="mt-3 rounded-btn border border-line px-4 py-1">
-              <Stepper label="Гостей" value={guests.adults} min={1} max={Math.max(1, p.guestsMax)} onChange={(v) => setGuests((g) => ({ ...g, adults: v }))} />
+              <Stepper label="Гостей" value={guests.adults} min={1} max={Math.max(1, guestsCap)} onChange={(v) => setGuests((g) => ({ ...g, adults: v }))} />
             </div>
 
             {q && (
@@ -492,7 +549,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
                 Забронировать
               </TactileButton>
             ) : (
-              <p className="mt-5 text-center text-sm text-muted">{tooShort ? `Минимум ${minNights} ${plural(minNights, ['сутки', 'суток', 'суток'])} — выберите даты подольше` : 'Выберите дату выезда'}</p>
+              <p className="mt-5 text-center text-sm text-muted">{whyNot}</p>
             )}
             <p className="mt-3 text-center text-xs text-muted">
               Бронирование бесплатно · оплата напрямую хозяину
@@ -525,18 +582,27 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
       {!isHost && !noBooking && (
       <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-line bg-white/95 px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
         <div className="shrink-0">
-          <p className="whitespace-nowrap font-bold">{formatPrice(q?.total ?? p.pricePerNight)}</p>
+          <p className="whitespace-nowrap font-bold">
+            {!q && withRooms && <span className="text-sm font-normal text-muted">от </span>}
+            {formatPrice(q?.total ?? p.pricePerNight)}
+          </p>
           <p className="text-xs text-muted">{q ? `за ${q.nights} ${plural(q.nights, ['сутки', 'суток', 'суток'])}` : 'за сутки'}</p>
         </div>
         <Link href={chatHref} aria-label="Вопрос хозяину" className="mb-1.5 flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full border border-line bg-white text-teal-text shadow-[0_4px_10px_rgba(10,47,53,0.1)]">
           <Icon name="chat" />
         </Link>
         <div className="min-w-0 flex-1">
-          <TactileButton href={bookHref ?? undefined} disabled={!bookHref} ariaLabel="Забронировать" className="!px-4">
-            {/* на узких телефонах полное слово не помещается рядом с ценой */}
-            <span className="max-[379px]:hidden">Забронировать</span>
-            <span className="min-[380px]:hidden">Бронь</span>
-          </TactileButton>
+          {withRooms && !room ? (
+            <TactileButton href="#nomera" ariaLabel="Выбрать номер" className="!px-4">
+              Выбрать номер
+            </TactileButton>
+          ) : (
+            <TactileButton href={bookHref ?? undefined} disabled={!bookHref} ariaLabel="Забронировать" className="!px-4">
+              {/* на узких телефонах полное слово не помещается рядом с ценой */}
+              <span className="max-[379px]:hidden">Забронировать</span>
+              <span className="min-[380px]:hidden">Бронь</span>
+            </TactileButton>
+          )}
         </div>
       </div>
       )}

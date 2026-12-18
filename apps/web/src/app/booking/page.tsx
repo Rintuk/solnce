@@ -35,6 +35,8 @@ function Booking() {
         guests: { adults: Math.max(1, num('adults', 2)), children: num('children', 0), pets: num('pets', 0) },
         experiences: [],
         offerId: /^[0-9a-f-]{36}$/i.test(sp.get('offer') ?? '') ? sp.get('offer') : null,
+        roomId: /^[A-Za-z0-9_-]{1,64}$/.test(sp.get('room') ?? '') ? sp.get('room') : null,
+        units: Math.max(1, Math.min(100, num('units', 1))),
       }}
     />
   );

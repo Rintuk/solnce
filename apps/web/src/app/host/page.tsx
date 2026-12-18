@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { BookingStatus } from '@solnce/types';
-import { formatNumber, formatRange, guestsLabel, plural } from '@solnce/api-client';
+import { bookingRoomLabel, formatNumber, formatRange, guestsLabel, plural } from '@solnce/api-client';
 import { Icon, type IconName } from '@/components/Icon';
 import { HostShell } from '@/components/host/HostShell';
 import { RequestCard, type RequestView } from '@/components/host/HostCards';
@@ -49,7 +49,7 @@ export default function HostPage() {
       propertyId: b.propertyId,
       guestName: b.guestName ?? 'Гость',
       dates: formatRange(b.checkIn, b.checkOut),
-      guests: guestsLabel(b.guests.adults, b.guests.children, b.guests.pets),
+      guests: [bookingRoomLabel(b), guestsLabel(b.guests.adults, b.guests.children, b.guests.pets)].filter(Boolean).join(' · '),
       total: b.total,
       message: b.message,
       flexDays: b.flexDays,

@@ -97,6 +97,7 @@ export function rowToListing(r: Row): HostListing {
     cleaningFee: num(r.cleaning_fee),
     weekendPrice: typeof r.weekend_price === 'number' ? r.weekend_price : undefined,
     seasonalPrices: arr(r.seasonal_prices),
+    rooms: arr(r.rooms),
     minNights: num(r.min_nights, 1),
     freeCancellation: r.free_cancellation !== false,
     blockedDates: arr<string>(r.blocked_dates),
@@ -150,6 +151,7 @@ export function listingToRow(l: HostListing): Row {
     cleaning_fee: l.cleaningFee,
     weekend_price: l.weekendPrice || null,
     seasonal_prices: l.seasonalPrices ?? [],
+    rooms: l.rooms ?? [],
     min_nights: l.minNights ?? 1,
     free_cancellation: l.freeCancellation,
     blocked_dates: l.blockedDates,
@@ -258,6 +260,8 @@ function rowToBooking(r: Row): Booking {
     cancelRequestedAt: (r.cancel_requested_at as string) || undefined,
     cancelReason: (r.cancel_reason as string) || undefined,
     cancelledBy: (r.cancelled_by as Booking['cancelledBy']) || undefined,
+    roomId: (r.room_id as string) || undefined,
+    units: typeof r.units === 'number' ? r.units : undefined,
   };
 }
 
@@ -284,6 +288,7 @@ export async function insertBooking(b: Booking): Promise<{ booking?: Booking; er
       message: b.message ?? null,
       flex_days: b.flexDays ?? null,
       ...(b.offerId ? { offer_id: b.offerId } : {}),
+      ...(b.roomId ? { room_id: b.roomId, units: Math.max(1, b.units ?? 1) } : {}),
     })
     .select('*')
     .single();

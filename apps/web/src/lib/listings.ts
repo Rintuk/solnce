@@ -1,5 +1,5 @@
-import type { AmenityId, CategoryId, ExperienceId, HostListing, Property, PropertyType, Scene } from '@solnce/types';
-import { experiences as catalogExperiences, getProperty, hostPropertyIds, regions, settlements } from '@solnce/api-client';
+import type { AmenityId, CategoryId, DormGender, ExperienceId, HostListing, Property, PropertyType, RoomMeals, RoomType, Scene } from '@solnce/types';
+import { canHaveRooms, experiences as catalogExperiences, getProperty, hasRooms, hostPropertyIds, regions, roomsMinPrice, settlements } from '@solnce/api-client';
 import type { KapiPose } from '@/components/kapi/Kapi';
 
 /**
@@ -8,12 +8,14 @@ import type { KapiPose } from '@/components/kapi/Kapi';
  * фото — в IndexedDB (photos.ts). Таблица для Supabase: supabase/migrations/003_listings.sql.
  */
 
-export type StepId = 'place' | 'photos' | 'about' | 'amenities' | 'activities' | 'price' | 'calendar' | 'publish';
+export type StepId = 'place' | 'photos' | 'about' | 'rooms' | 'amenities' | 'activities' | 'price' | 'calendar' | 'publish';
 
 export const STEPS: { id: StepId; title: string; short: string; pose: KapiPose; optional?: boolean }[] = [
   { id: 'place', title: 'Тип и место', short: 'Место', pose: 'map' },
   { id: 'photos', title: 'Фотографии', short: 'Фото', pose: 'excursion' },
   { id: 'about', title: 'Описание', short: 'Описание', pose: 'discovery' },
+  // только у пансионатов, гостевых домов, хостелов, гостиниц (stepsFor)
+  { id: 'rooms', title: 'Номера', short: 'Номера', pose: 'host', optional: true },
   { id: 'amenities', title: 'Удобства', short: 'Удобства', pose: 'perfect-day', optional: true },
   { id: 'activities', title: 'Занятия рядом', short: 'Занятия', pose: 'sport-sup', optional: true },
   { id: 'price', title: 'Цена и правила', short: 'Цена', pose: 'deal' },
@@ -26,6 +28,7 @@ export const STEP_TIPS: Record<StepId, string> = {
   place: 'Что сдаёшь и где? Точный адрес гости увидят только после подтверждения брони',
   photos: 'Фото решают всё! Добавь от 3 до 5: комната, кровать, санузел, кухня, вид. Первое станет обложкой',
   about: 'Расскажи о жилье: что рядом, чем удобно, как добраться. Пиши как другу',
+  rooms: 'Заведи категории номеров — например, «Стандарт 2-местный, 8 номеров». Гости бронируют категорию, а какой номер дать — решаешь ты',
   amenities: 'Отметь, что есть. Гости часто ищут Wi-Fi, кухню, парковку и отопление',
   activities: 'Чем заняться рядом? Отметь, платно или бесплатно. Платные гости оплачивают на месте, по факту',
   price: 'Цены задаёшь ты: обычную, на выходные и на праздники. Гость платит тебе напрямую — без комиссии',
@@ -107,6 +110,10 @@ export const LIMITS = {
   /** Бесплатно — 5 фото на объект; до 20 — в «Хозяин Профи» (решение 12 декабря 2026) */
   photosFree: 5,
   photosMax: 20,
+  /** Цена категории номеров (место в хостеле бывает дешевле 500 сом) */
+  roomPrice: [100, 500_000] as const,
+  roomCount: [1, 500] as const,
+  roomsMax: 30,
 };
 
 const nowIso = () => new Date().toISOString();
@@ -200,9 +207,18 @@ export function stepIssues(l: HostListing, step: StepId): string[] {
     case 'about':
       if (l.title.trim().length < LIMITS.title[0]) out.push(`Название — от ${LIMITS.title[0]} символов`);
       if (l.description.trim().length < LIMITS.description[0]) out.push(`Описание — от ${LIMITS.description[0]} символов`);
-      if (!Number.isFinite(l.guestsMax) || l.guestsMax < 1 || l.guestsMax > 30) out.push('Сколько гостей можно разместить? (1–30)');
+      // у объекта с номерами вместимость считается по категориям
+      if (!hasRooms(l) && (!Number.isFinite(l.guestsMax) || l.guestsMax < 1 || l.guestsMax > 30)) out.push('Сколько гостей можно разместить? (1–30)');
+      break;
+    case 'rooms':
+      for (const r of l.rooms ?? []) out.push(...roomIssues(r));
       break;
     case 'price':
+      // у объекта с номерами цены — в категориях
+      if (hasRooms(l)) {
+        if (!Number.isFinite(l.cleaningFee) || l.cleaningFee < 0) out.push('Проверьте сумму за уборку');
+        break;
+      }
       if (!l.pricePerNight || l.pricePerNight < LIMITS.price[0]) out.push(`Укажите цену за сутки — от ${LIMITS.price[0]} сом`);
       if (l.pricePerNight > LIMITS.price[1]) out.push('Цена за сутки слишком большая — проверьте');
       if (l.weekendPrice && (l.weekendPrice < LIMITS.price[0] || l.weekendPrice > LIMITS.price[1])) out.push(`Цена в выходные — от ${LIMITS.price[0]} сом или оставьте пустой`);
@@ -228,9 +244,62 @@ export function stepIssues(l: HostListing, step: StepId): string[] {
   return out;
 }
 
+/** Шаги редактора для этого объявления: «Номера» — только у пансионатов, гостевых домов, хостелов, гостиниц */
+export function stepsFor(l: Pick<HostListing, 'type'>) {
+  return STEPS.filter((s) => s.id !== 'rooms' || canHaveRooms(l.type));
+}
+
+/** Недочёты одной категории номеров */
+export function roomIssues(r: RoomType): string[] {
+  const out: string[] = [];
+  const name = r.name.trim() || 'без названия';
+  if (r.name.trim().length < 2) out.push('Назовите категорию номеров: например, «Стандарт 2-местный»');
+  if (!r.count || r.count < LIMITS.roomCount[0] || r.count > LIMITS.roomCount[1]) out.push(`«${name}»: сколько таких ${r.kind === 'bed' ? 'мест' : 'номеров'}? (1–${LIMITS.roomCount[1]})`);
+  if (!r.guests || r.guests < 1 || r.guests > 30) out.push(`«${name}»: сколько гостей в номере? (1–30)`);
+  if (!r.price || r.price < LIMITS.roomPrice[0] || r.price > LIMITS.roomPrice[1]) out.push(`«${name}»: укажите цену за сутки — от ${LIMITS.roomPrice[0]} сом`);
+  if (r.weekendPrice && (r.weekendPrice < LIMITS.roomPrice[0] || r.weekendPrice > LIMITS.roomPrice[1])) out.push(`«${name}»: цена в выходные — от ${LIMITS.roomPrice[0]} сом или оставьте пустой`);
+  for (const c of r.closures ?? []) {
+    if (!c.from || !c.to || c.to < c.from) out.push(`«${name}»: проверьте даты закрытых номеров`);
+    if (!c.units || c.units < 1 || c.units > r.count) out.push(`«${name}»: закрыть можно от 1 до ${r.count}`);
+  }
+  return out;
+}
+
+export const MEALS_LABEL: Record<RoomMeals, string> = {
+  none: 'Без питания',
+  breakfast: 'Завтрак',
+  half: 'Завтрак и ужин',
+  full: 'Трёхразовое питание',
+};
+
+export const DORM_LABEL: Record<DormGender, string> = {
+  mixed: 'Смешанный номер',
+  female: 'Женский номер',
+  male: 'Мужской номер',
+};
+
+/** Новая категория номеров. Для хостела — сразу место в общем номере */
+export function newRoom(type: PropertyType): RoomType {
+  const bed = type === 'hostel';
+  return {
+    id: `r-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    name: '',
+    kind: bed ? 'bed' : 'room',
+    ...(bed ? { dorm: 'mixed' as const } : {}),
+    count: bed ? 6 : 1,
+    guests: bed ? 1 : 2,
+    beds: 1,
+    price: 0,
+    meals: 'none',
+    images: [],
+    amenities: [],
+    closures: [],
+  };
+}
+
 /** Все недочёты перед публикацией */
 export function publishIssues(l: HostListing): { step: StepId; text: string }[] {
-  return STEPS.filter((s) => s.id !== 'publish').flatMap((s) => stepIssues(l, s.id).map((text) => ({ step: s.id, text })));
+  return stepsFor(l).filter((s) => s.id !== 'publish').flatMap((s) => stepIssues(l, s.id).map((text) => ({ step: s.id, text })));
 }
 
 /** Место из нашего списка? (иначе введено вручную) */
@@ -243,8 +312,18 @@ export function normalize(l: HostListing): HostListing {
   const name = l.settlement.trim();
   const s = settlements.find((x) => x.name.toLowerCase() === name.toLowerCase());
   const r = regions.find((x) => x.name === l.region);
+  // номера — только у гостиничных типов; цена «от» и вместимость считаются по категориям
+  const rooms = canHaveRooms(l.type) ? (l.rooms ?? []) : [];
+  const fromRooms = rooms.length
+    ? {
+        pricePerNight: roomsMinPrice({ rooms }),
+        guestsMax: Math.max(1, Math.min(30, rooms.reduce((n, x) => n + (x.guests || 0) * (x.count || 0), 0))),
+      }
+    : {};
   return {
     ...l,
+    rooms,
+    ...fromRooms,
     // прежние типы (вилла, эко-дом, бунгало — до 17.12.2026) в старых черновиках → «Коттедж/Дом»
     type: TYPE_OPTIONS.some((t) => t.id === l.type) ? l.type : 'house',
     settlement: s?.name ?? name,

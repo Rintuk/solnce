@@ -9,7 +9,7 @@ import { Icon } from '@/components/Icon';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
 import { HostShell } from '@/components/host/HostShell';
 import { Kapi } from '@/components/kapi/Kapi';
-import { STATUS_LABEL, STEPS, TYPE_OPTIONS, normalize, publishIssues, stepIssues, type StepId } from '@/lib/listings';
+import { STATUS_LABEL, stepsFor, TYPE_OPTIONS, normalize, publishIssues, stepIssues, type StepId } from '@/lib/listings';
 import { deletePhoto } from '@/lib/photos';
 import { useEditableListing, useOwnListings } from '@/lib/useOwnListings';
 import { routes } from '@/lib/routes';
@@ -200,7 +200,7 @@ function ManageListing() {
         {/* Разделы */}
         <h2 className="mt-8 font-display text-xl font-bold">Что можно изменить</h2>
         <ul className="mt-3 divide-y divide-line overflow-hidden rounded-card bg-white shadow-soft">
-          {STEPS.filter((s) => s.id !== 'publish').map((s) => {
+          {stepsFor(l).filter((s) => s.id !== 'publish').map((s) => {
             const bad = stepIssues(l, s.id);
             return (
               <li key={s.id}>

@@ -1,0 +1,304 @@
+'use client';
+
+import { useState, type ReactNode } from 'react';
+import type { AmenityId, DormGender, HostListing, RoomClosure, RoomMeals, RoomType } from '@solnce/types';
+import { amenities, formatPrice, formatRange, toISODate, unitsLabel } from '@solnce/api-client';
+import { Icon } from '@/components/Icon';
+import { PropertyPhoto } from '@/components/PropertyPhoto';
+import { Stepper } from '@/components/Stepper';
+import { AMENITY_ORDER, DORM_LABEL, LIMITS, MEALS_LABEL, newRoom, roomIssues } from '@/lib/listings';
+
+type Props = { l: HostListing; update: (p: Partial<HostListing>) => void };
+
+const inputCls = 'mt-2 h-12 w-full rounded-btn border border-line bg-white px-4 text-base outline-none focus:border-teal';
+const money = (v: string, max: number) => Math.min(max, Number(v.replace(/\D/g, '')) || 0);
+
+function Field({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
+  return (
+    <label className="block">
+      <span className="block font-semibold">
+        {label}
+        {note && <span className="ml-1 font-normal text-muted">{note}</span>}
+      </span>
+      {children}
+    </label>
+  );
+}
+
+function Chips<T extends string>({ value, options, onChange }: { value: T; options: Record<T, string>; onChange: (v: T) => void }) {
+  return (
+    <div className="mt-2 flex flex-wrap gap-2">
+      {(Object.keys(options) as T[]).map((k) => (
+        <button
+          key={k}
+          type="button"
+          aria-pressed={value === k}
+          onClick={() => onChange(k)}
+          className={`h-10 rounded-full border-2 px-4 text-sm font-semibold transition ${value === k ? 'border-teal bg-teal-soft' : 'border-line bg-white hover:border-muted'}`}
+        >
+          {options[k]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Шаг «Номера»: категории номеров (или мест в хостеле) с количеством и ценой */
+export function RoomsStep({ l, update }: Props) {
+  const rooms = l.rooms ?? [];
+  const [open, setOpen] = useState<string | null>(rooms.length === 1 ? rooms[0].id : null);
+  const set = (next: RoomType[]) => update({ rooms: next });
+  const patch = (id: string, p: Partial<RoomType>) => set(rooms.map((r) => (r.id === id ? { ...r, ...p } : r)));
+  const add = () => {
+    const r = newRoom(l.type);
+    set([...rooms, r]);
+    setOpen(r.id);
+  };
+  const remove = (id: string) => {
+    set(rooms.filter((r) => r.id !== id));
+    if (open === id) setOpen(null);
+  };
+  const hostel = l.type === 'hostel';
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-card bg-sand-soft p-4 text-sm text-ink">
+        {rooms.length === 0 ? (
+          <p>
+            Если у вас несколько одинаковых номеров — добавьте их категориями: «Стандарт 2-местный — 8 номеров», «Семейный — 3 номера».
+            {hostel && ' В хостеле можно продавать места в общих номерах.'} Гость выберет категорию и количество, а сайт сам следит, сколько осталось свободных.
+            <br />
+            <b>Сдаёте объект целиком?</b> Пропустите этот шаг.
+          </p>
+        ) : (
+          <p>Цены и вместимость теперь задаются в категориях. На карточке гость увидит самую низкую цену — «от …».</p>
+        )}
+      </div>
+
+      <ul className="space-y-3">
+        {rooms.map((r) => (
+          <RoomCard key={r.id} l={l} r={r} open={open === r.id} onToggle={() => setOpen(open === r.id ? null : r.id)} onPatch={(p) => patch(r.id, p)} onRemove={() => remove(r.id)} />
+        ))}
+      </ul>
+
+      {rooms.length < LIMITS.roomsMax ? (
+        <button type="button" onClick={add} className="flex h-12 w-full items-center justify-center gap-2 rounded-btn border-2 border-dashed border-teal text-base font-semibold text-teal-text hover:bg-teal-soft">
+          <Icon name="plus" size={18} /> {hostel ? 'Добавить номер или места' : 'Добавить категорию номеров'}
+        </button>
+      ) : (
+        <p className="text-center text-sm text-muted">Достигнут предел — {LIMITS.roomsMax} категорий</p>
+      )}
+    </div>
+  );
+}
+
+function RoomCard({ l, r, open, onToggle, onPatch, onRemove }: { l: HostListing; r: RoomType; open: boolean; onToggle: () => void; onPatch: (p: Partial<RoomType>) => void; onRemove: () => void }) {
+  const issues = roomIssues(r);
+  const bed = r.kind === 'bed';
+  const photo = r.images[0];
+  return (
+    <li className={`overflow-hidden rounded-card border-2 bg-white shadow-soft ${issues.length && !open ? 'border-coral/40' : 'border-transparent'}`}>
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 p-3 text-left">
+        <span className="h-14 w-16 shrink-0 overflow-hidden rounded-btn bg-cream">{photo ? <PropertyPhoto src={photo} label={r.name} className="h-full w-full" /> : <span className="flex h-full items-center justify-center text-muted"><Icon name="home" size={22} /></span>}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{r.name.trim() || 'Новая категория'}</span>
+          <span className="block text-sm text-muted">
+            {unitsLabel(r, r.count)}
+            {r.price > 0 && ` · ${formatPrice(r.price, 'KGS')} ${bed ? 'за место' : 'за номер'}`}
+          </span>
+          {issues.length > 0 && !open && <span className="block text-xs font-semibold text-coral-text">Нужно дозаполнить</span>}
+        </span>
+        <Icon name="down" size={18} className={open ? 'rotate-180' : ''} />
+      </button>
+      {open && <RoomForm l={l} r={r} onPatch={onPatch} onRemove={onRemove} issues={issues} />}
+    </li>
+  );
+}
+
+function RoomForm({ l, r, onPatch, onRemove, issues }: { l: HostListing; r: RoomType; onPatch: (p: Partial<RoomType>) => void; onRemove: () => void; issues: string[] }) {
+  const bed = r.kind === 'bed';
+  const canBeds = l.type === 'hostel' || bed;
+  const imgs = l.images ?? [];
+  const toggleImg = (src: string) => onPatch({ images: r.images.includes(src) ? r.images.filter((x) => x !== src) : [...r.images, src].slice(0, 12) });
+  const toggleAm = (id: AmenityId) => onPatch({ amenities: r.amenities.includes(id) ? r.amenities.filter((a) => a !== id) : [...r.amenities, id] });
+
+  return (
+    <div className="space-y-5 border-t border-line p-4">
+      {canBeds && (
+        <div>
+          <span className="block font-semibold">Что продаёте</span>
+          <Chips<'room' | 'bed'>
+            value={r.kind}
+            options={{ room: 'Номер целиком', bed: 'Места в общем номере' }}
+            onChange={(kind) => onPatch(kind === 'bed' ? { kind, dorm: r.dorm ?? 'mixed', guests: 1 } : { kind, dorm: undefined, guests: Math.max(2, r.guests) })}
+          />
+        </div>
+      )}
+
+      <Field label="Название категории">
+        <input value={r.name} maxLength={80} onChange={(e) => onPatch({ name: e.target.value })} placeholder={bed ? 'Например: Место в 6-местном номере' : 'Например: Стандарт 2-местный с видом на озеро'} className={inputCls} />
+      </Field>
+
+      {bed && (
+        <div>
+          <span className="block font-semibold">Кто живёт в номере</span>
+          <Chips<DormGender> value={r.dorm ?? 'mixed'} options={DORM_LABEL} onChange={(dorm) => onPatch({ dorm })} />
+        </div>
+      )}
+
+      <div className="divide-y divide-line rounded-btn border border-line px-3">
+        <Stepper
+          label={bed ? 'Сколько мест' : 'Сколько таких номеров'}
+          hint={bed ? 'Всего мест этой категории' : 'Одинаковых номеров у вас'}
+          value={r.count}
+          min={LIMITS.roomCount[0]}
+          max={LIMITS.roomCount[1]}
+          onChange={(count) => onPatch({ count })}
+        />
+        {!bed && <Stepper label="Гостей в номере" value={r.guests} min={1} max={30} onChange={(guests) => onPatch({ guests })} />}
+        {!bed && <Stepper label="Кроватей в номере" value={r.beds} min={1} max={20} onChange={(beds) => onPatch({ beds })} />}
+      </div>
+
+      {!bed && (
+        <Field label="Площадь номера, м²" note="необязательно">
+          <input inputMode="numeric" value={r.areaM2 || ''} onChange={(e) => onPatch({ areaM2: money(e.target.value, 1000) || undefined })} placeholder="Например, 18" className={inputCls} />
+        </Field>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={bed ? 'Цена за место, сутки' : 'Цена за номер, сутки'}>
+          <div className="relative">
+            <input inputMode="numeric" value={r.price || ''} onChange={(e) => onPatch({ price: money(e.target.value, LIMITS.roomPrice[1]) })} placeholder="Например, 3000" className={`${inputCls} pr-14 text-lg font-bold`} />
+            <span className="absolute right-4 top-1/2 mt-1 -translate-y-1/2 text-muted">сом</span>
+          </div>
+        </Field>
+        <Field label="В выходные" note="необязательно">
+          <div className="relative">
+            <input inputMode="numeric" value={r.weekendPrice || ''} onChange={(e) => onPatch({ weekendPrice: money(e.target.value, LIMITS.roomPrice[1]) || undefined })} placeholder={r.price ? `Как в будни — ${r.price}` : 'Как в будни'} className={`${inputCls} pr-14`} />
+            <span className="absolute right-4 top-1/2 mt-1 -translate-y-1/2 text-muted">сом</span>
+          </div>
+        </Field>
+      </div>
+      {r.price > 0 && <p className="-mt-3 text-sm text-muted">Гость увидит: {formatPrice(r.price, 'KGS')} или ≈ {formatPrice(r.price, 'USD')}</p>}
+
+      <div>
+        <span className="block font-semibold">Питание в цене</span>
+        <Chips<RoomMeals> value={r.meals} options={MEALS_LABEL} onChange={(meals) => onPatch({ meals })} />
+      </div>
+
+      <div>
+        <span className="block font-semibold">
+          Фото категории <span className="font-normal text-muted">выберите из фото объекта</span>
+        </span>
+        {imgs.length === 0 ? (
+          <p className="mt-2 text-sm text-muted">Сначала добавьте фото на шаге «Фото».</p>
+        ) : (
+          <ul className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-6">
+            {imgs.map((src, i) => {
+              const on = r.images.includes(src);
+              return (
+                <li key={src}>
+                  <button type="button" aria-pressed={on} aria-label={`Фото ${i + 1}`} onClick={() => toggleImg(src)} className={`relative block w-full overflow-hidden rounded-btn border-2 ${on ? 'border-teal' : 'border-transparent opacity-70 hover:opacity-100'}`}>
+                    <PropertyPhoto src={src} label={`Фото ${i + 1}`} className="aspect-square" />
+                    {on && (
+                      <span className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-teal text-white">
+                        <Icon name="check" size={14} />
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      <div>
+        <span className="block font-semibold">
+          В номере <span className="font-normal text-muted">необязательно</span>
+        </span>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {AMENITY_ORDER.filter((id) => l.amenities.includes(id) || r.amenities.includes(id)).map((id) => {
+            const on = r.amenities.includes(id);
+            return (
+              <button key={id} type="button" aria-pressed={on} onClick={() => toggleAm(id)} className={`h-9 rounded-full border-2 px-3 text-sm font-semibold ${on ? 'border-teal bg-teal-soft' : 'border-line bg-white hover:border-muted'}`}>
+                {amenities.find((a) => a.id === id)?.label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-1 text-xs text-muted">Список — из удобств объекта. Отметьте, что есть именно в этом номере.</p>
+      </div>
+
+      <Field label="Описание" note="необязательно">
+        <textarea value={r.description ?? ''} maxLength={600} rows={3} onChange={(e) => onPatch({ description: e.target.value || undefined })} placeholder="Вид, этаж, балкон, где санузел…" className="mt-2 w-full rounded-btn border border-line bg-white px-4 py-3 text-base outline-none focus:border-teal" />
+      </Field>
+
+      <ClosuresCard r={r} onPatch={onPatch} />
+
+      {issues.length > 0 && (
+        <ul className="space-y-1 rounded-btn bg-coral-soft px-3 py-2.5 text-sm text-ink">
+          {issues.map((t) => (
+            <li key={t}>• {t}</li>
+          ))}
+        </ul>
+      )}
+
+      <button type="button" onClick={onRemove} className="flex h-11 items-center gap-2 rounded-btn px-3 text-sm font-semibold text-coral-text hover:bg-coral-soft">
+        <Icon name="close" size={16} /> Удалить категорию
+      </button>
+    </div>
+  );
+}
+
+/** Закрыть часть номеров на даты: ремонт или гости, пришедшие не через Uplace */
+function ClosuresCard({ r, onPatch }: { r: RoomType; onPatch: (p: Partial<RoomType>) => void }) {
+  const list = r.closures ?? [];
+  const today = toISODate(new Date());
+  const set = (closures: RoomClosure[]) => onPatch({ closures });
+  const patch = (id: string, p: Partial<RoomClosure>) => set(list.map((c) => (c.id === id ? { ...c, ...p } : c)));
+  const add = () => set([...list, { id: `c-${Date.now().toString(36)}`, from: today, to: today, units: 1 }]);
+  const bed = r.kind === 'bed';
+  return (
+    <div className="rounded-btn border border-line p-3">
+      <span className="block font-semibold">
+        Закрыть на даты <span className="font-normal text-muted">необязательно</span>
+      </span>
+      <p className="mt-1 text-sm text-muted">Если часть {bed ? 'мест' : 'номеров'} занята гостями не через Uplace или на ремонте — закройте их, чтобы не было двойной брони.</p>
+      <ul className="mt-3 space-y-3">
+        {list.map((c) => (
+          <li key={c.id} className="rounded-btn bg-cream p-3">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <label className="text-xs text-muted">
+                С (первая ночь)
+                <input type="date" value={c.from} min={today} onChange={(e) => patch(c.id, { from: e.target.value })} className="mt-1 h-11 w-full rounded-btn border border-line bg-white px-2 text-sm text-ink outline-none focus:border-teal" />
+              </label>
+              <label className="text-xs text-muted">
+                По (включительно)
+                <input type="date" value={c.to} min={c.from || today} onChange={(e) => patch(c.id, { to: e.target.value })} className="mt-1 h-11 w-full rounded-btn border border-line bg-white px-2 text-sm text-ink outline-none focus:border-teal" />
+              </label>
+              <label className="col-span-2 text-xs text-muted sm:col-span-1">
+                Сколько закрыть (из {r.count})
+                <input
+                  inputMode="numeric"
+                  value={c.units || ''}
+                  onChange={(e) => patch(c.id, { units: Math.min(r.count, Number(e.target.value.replace(/\D/g, '')) || 0) })}
+                  className="mt-1 h-11 w-full rounded-btn border border-line bg-white px-2 text-right text-sm font-semibold text-ink outline-none focus:border-teal"
+                />
+              </label>
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <p className="text-xs text-muted">{c.from && c.to && c.to >= c.from ? formatRange(c.from, c.to) : 'Проверьте даты'}</p>
+              <button type="button" onClick={() => set(list.filter((x) => x.id !== c.id))} className="text-xs font-semibold text-coral-text hover:underline">
+                Убрать
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={add} className="mt-3 flex h-10 items-center gap-2 rounded-btn border border-dashed border-teal px-3 text-sm font-semibold text-teal-text hover:bg-teal-soft">
+        <Icon name="plus" size={14} /> Закрыть {bed ? 'места' : 'номера'} на даты
+      </button>
+    </div>
+  );
+}

@@ -19,7 +19,11 @@ import {
   startOfToday,
   toISODate,
   rangeIsFree,
+  roomFree,
+  unitsLabel,
 } from '@solnce/api-client';
+import { roomGuestsMax } from '@/app/property/RoomsList';
+import { DORM_LABEL, MEALS_LABEL } from '@/lib/listings';
 import { Calendar, type Range } from '@/components/Calendar';
 import { Icon } from '@/components/Icon';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
@@ -43,7 +47,7 @@ const FLEX = [0, 1, 3, 7];
  * Запрос на бронь (бесплатная версия): без онлайн-оплаты и сборов.
  * Хозяин подтверждает в чате, гость платит ему напрямую при заселении.
  */
-type Initial = { checkIn: string | null; checkOut: string | null; guests: Guests; experiences: string[]; offerId?: string | null };
+type Initial = { checkIn: string | null; checkOut: string | null; guests: Guests; experiences: string[]; offerId?: string | null; roomId?: string | null; units?: number };
 
 /** Обёртка: ждём объявления из браузера хозяина; черновики и скрытые не бронируются */
 export function BookingFlow({ id, initial }: { id: string; initial: Initial }) {
@@ -87,9 +91,25 @@ function BookingForm({
     initial.checkIn && initial.checkOut ? { checkIn: initial.checkIn, checkOut: initial.checkOut } : suggestDates(p.id),
   );
   // гостей из адреса не больше, чем вмещает объект
+  // Номера: категория и количество из ссылки со страницы объекта (или выбор здесь же)
+  const rooms = p.rooms ?? [];
+  const withRooms = rooms.length > 0;
+  const [roomId, setRoomId] = useState<string | null>(() => (rooms.find((r) => r.id === initial.roomId) ?? (rooms.length === 1 ? rooms[0] : undefined))?.id ?? null);
+  const [unitsRaw, setUnits] = useState(() => initial.units ?? 1);
+  const room = withRooms ? rooms.find((r) => r.id === roomId) : undefined;
+  const busyV = useBusyDates(p.id);
+  const roomLeft = useMemo(
+    () => (room && range.checkIn && range.checkOut ? roomFree(p.id, room, range.checkIn, range.checkOut) : room?.count ?? 0),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [p.id, room, range.checkIn, range.checkOut, busyV],
+  );
+  const units = room ? Math.max(1, Math.min(unitsRaw, room.count)) : 1;
+  const guestsCap = room ? roomGuestsMax(room, units) : p.guestsMax;
   const [guests, setGuests] = useState<Guests>(() => {
     // гости одним числом: дети из старых ссылок — в общее число
-    const adults = Math.max(1, Math.min(initial.guests.adults + initial.guests.children, p.guestsMax));
+    const r0 = rooms.find((r) => r.id === initial.roomId);
+    const cap = r0 ? roomGuestsMax(r0, Math.max(1, Math.min(initial.units ?? 1, r0.count))) : p.guestsMax;
+    const adults = Math.max(1, Math.min(initial.guests.adults + initial.guests.children, cap));
     return { adults, children: 0, pets: Math.max(0, Math.min(initial.guests.pets, 2)) };
   });
   const [flex, setFlex] = useState(0);
@@ -105,8 +125,8 @@ function BookingForm({
   const offerDatesOk = !!offer && (!offer.check_in || (offer.check_in === range.checkIn && offer.check_out === range.checkOut));
   const offerApplies = !!offer && offerDatesOk;
   const q = useMemo(
-    () => (range.checkIn && range.checkOut ? quote(p, range.checkIn, range.checkOut, { guests, nightlyPrice: offerApplies ? offer!.price : undefined }) : null),
-    [p, range, guests, offerApplies, offer],
+    () => (range.checkIn && range.checkOut && (!withRooms || room) ? quote(p, range.checkIn, range.checkOut, { guests, nightlyPrice: offerApplies ? offer!.price : undefined, room, units }) : null),
+    [p, range, guests, offerApplies, offer, withRooms, room, units],
   );
 
   const minNights = p.minNights ?? 1;
@@ -114,10 +134,13 @@ function BookingForm({
   // даты и гости могли прийти из адреса — перепроверяем перед отправкой
   const pastDates = !!range.checkIn && range.checkIn < toISODate(startOfToday());
   // занятые ночи из базы: пришли — проверка ниже пересчитается
-  useBusyDates(p.id);
-  const busy = !!range.checkIn && !!range.checkOut && !rangeIsFree(p.id, range.checkIn, range.checkOut);
-  const tooMany = guests.adults + guests.children > p.guestsMax;
-  const invalid = tooShort || pastDates || busy || tooMany;
+  const busy = !!range.checkIn && !!range.checkOut && (room ? roomLeft < units : !rangeIsFree(p.id, range.checkIn, range.checkOut));
+  const tooMany = guests.adults + guests.children > guestsCap;
+  const invalid = tooShort || pastDates || busy || tooMany || (withRooms && !room);
+  // меньше номеров — меньше гостей
+  useEffect(() => {
+    if (guests.adults > guestsCap) setGuests((g) => ({ ...g, adults: Math.max(1, guestsCap) }));
+  }, [guestsCap, guests.adults]);
 
   const send = () => {
     if (!q || !range.checkIn || !range.checkOut || invalid) return;
@@ -129,6 +152,7 @@ function BookingForm({
         adults: String(guests.adults),
         children: String(guests.children),
         pets: String(guests.pets),
+        ...(room ? { room: room.id, units: String(units) } : {}),
       });
       return router.push(`/login?next=${encodeURIComponent(routes.booking(p.id, String(back)))}`);
     }
@@ -154,10 +178,11 @@ function BookingForm({
         message: message.trim() || undefined,
         flexDays: flex || undefined,
         offerId: offerApplies ? offer!.id : undefined,
+        ...(room ? { roomId: room.id, units } : {}),
       }).then(({ error }) => {
         setSending(false);
         // база перепроверяет даты, гостей и занятость — её ответ показываем как есть
-        if (error) return setSendError(error.includes('заняты') || error.includes('прошла') || error.includes('гостей') || error.includes('короткое') ? error : 'Не удалось отправить запрос. Попробуйте ещё раз');
+        if (error) return setSendError(error.includes('заняты') || error.includes('прошла') || error.includes('гостей') || error.includes('короткое') || error.includes('номер') || error.includes('мест') ? error : 'Не удалось отправить запрос. Попробуйте ещё раз');
         track('booking_sent', { listingId: p.id, props: { nights: q.nights, total: q.total } });
         setDone(true);
         window.scrollTo({ top: 0 });
@@ -200,7 +225,8 @@ function BookingForm({
         </span>
         <h1 className="mt-6 font-display text-3xl font-bold">Запрос отправлен!</h1>
         <p className="mt-3 text-muted">
-          {p.title}, {formatRange(range.checkIn, range.checkOut)}. {guestsLabel(guests.adults, guests.children, guests.pets)}.{' '}
+          {p.title}
+          {room ? ` — ${room.name}${units > 1 || room.kind === 'bed' ? ` × ${unitsLabel(room, units)}` : ''}` : ''}, {formatRange(range.checkIn, range.checkOut)}. {guestsLabel(guests.adults, guests.children, guests.pets)}.{' '}
           Хозяин — {host.name}. Договоритесь в чате о деталях — после этого хозяин подтвердит бронь. Статус запроса будет виден в «Поездках».
         </p>
         <p className="mt-4 rounded-btn bg-sand-soft px-4 py-3 text-sm">
@@ -256,10 +282,44 @@ function BookingForm({
             </div>
           </section>
 
+          {withRooms && (
+            <section className="rounded-card bg-white p-5 shadow-soft">
+              <h2 className="font-display text-xl font-bold">{rooms.every((r) => r.kind === 'bed') ? 'Места' : 'Номер'}</h2>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {rooms.map((r) => {
+                  const on = r.id === roomId;
+                  const left = range.checkIn && range.checkOut ? roomFree(p.id, r, range.checkIn, range.checkOut) : r.count;
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      aria-pressed={on}
+                      disabled={left <= 0}
+                      onClick={() => setRoomId(r.id)}
+                      className={`rounded-btn border-2 px-3 py-2.5 text-left transition disabled:opacity-50 ${on ? 'border-teal bg-teal-soft' : 'border-line hover:border-muted'}`}
+                    >
+                      <span className="block font-semibold leading-tight">{r.name}</span>
+                      <span className="block text-xs text-muted">
+                        {formatPrice(r.price)} {r.kind === 'bed' ? 'за место' : 'за номер'} · {r.kind === 'bed' ? DORM_LABEL[r.dorm ?? 'mixed'] : `до ${r.guests} ${plural(r.guests, ['гостя', 'гостей', 'гостей'])}`} · {MEALS_LABEL[r.meals]}
+                      </span>
+                      <span className={`block text-xs font-semibold ${left <= 0 ? 'text-coral-text' : 'text-teal-text'}`}>{left <= 0 ? 'Нет мест на эти даты' : `Свободно ${unitsLabel(r, left)}`}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {room && room.count > 1 && (
+                <div className="mt-3 rounded-btn border border-line px-3">
+                  <Stepper label={room.kind === 'bed' ? 'Сколько мест' : 'Сколько номеров'} value={units} min={1} max={Math.max(1, Math.min(room.count, roomLeft || 1))} onChange={setUnits} />
+                </div>
+              )}
+              {!room && <p className="mt-3 text-sm font-semibold text-coral-text">Выберите, что бронируете</p>}
+            </section>
+          )}
+
           <section className="rounded-card bg-white p-5 shadow-soft">
             <h2 className="font-display text-xl font-bold">Гости</h2>
             <div className="mt-2 divide-y divide-line">
-              <Stepper label="Гостей" value={guests.adults} min={1} max={p.guestsMax} onChange={(v) => setGuests((g) => ({ ...g, adults: v }))} />
+              <Stepper label="Гостей" value={guests.adults} min={1} max={Math.max(1, guestsCap)} onChange={(v) => setGuests((g) => ({ ...g, adults: v }))} />
               <Stepper label="Питомцы" hint="по согласованию с хозяином" value={guests.pets} max={2} onChange={(v) => setGuests((g) => ({ ...g, pets: v }))} />
             </div>
           </section>
@@ -286,6 +346,12 @@ function BookingForm({
               <PropertyPhoto src={p.images?.[0]} tone={p.photos[0]} variant={p.title.length} className="h-20 w-24 shrink-0 rounded-xl" />
               <div className="min-w-0">
                 <p className="font-display font-semibold leading-snug">{p.title}</p>
+                {room && (
+                  <p className="text-sm font-semibold text-teal-text">
+                    {room.name}
+                    {units > 1 || room.kind === 'bed' ? ` × ${unitsLabel(room, units)}` : ''}
+                  </p>
+                )}
                 <p className="text-xs text-muted">
                   {p.city} · {placeDistance(p)}
                 </p>
@@ -305,7 +371,8 @@ function BookingForm({
                 )}
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted">
-                    {formatPrice(Math.round(q.accommodation / Math.max(1, q.nights)))} × {q.nights} {plural(q.nights, ['сутки', 'суток', 'суток'])}
+                    {formatPrice(Math.round(q.accommodation / Math.max(1, q.nights) / units))}
+                    {units > 1 && room ? ` × ${unitsLabel(room, units)}` : ''} × {q.nights} {plural(q.nights, ['сутки', 'суток', 'суток'])}
                   </dt>
                   <dd>{formatPrice(q.accommodation)}</dd>
                 </div>
@@ -346,7 +413,7 @@ function BookingForm({
             )}
             {(pastDates || busy || tooMany) && (
               <p className="mt-3 rounded-btn bg-coral-soft px-3 py-2 text-sm font-semibold text-coral-text">
-                {pastDates ? 'Дата заезда уже прошла — выберите новые даты.' : busy ? 'На эти даты жильё занято — выберите другие.' : `Объект вмещает до ${p.guestsMax} гостей.`}
+                {pastDates ? 'Дата заезда уже прошла — выберите новые даты.' : busy ? (room ? `На эти даты свободно ${unitsLabel(room, roomLeft)} — выберите другие даты или меньше.` : 'На эти даты жильё занято — выберите другие.') : room ? `${unitsLabel(room, units)} — до ${guestsCap} ${plural(guestsCap, ['гостя', 'гостей', 'гостей'])}.` : `Объект вмещает до ${p.guestsMax} гостей.`}
               </p>
             )}
             {tooShort && (

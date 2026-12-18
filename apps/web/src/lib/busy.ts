@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useSyncExternalStore } from 'react';
-import { setBusyDates } from '@solnce/api-client';
+import { setBusyDates, setRoomBusy } from '@solnce/api-client';
 import { dbOn, sb } from './db';
 
 /*
@@ -22,13 +22,24 @@ async function load(id: string) {
   const c = sb();
   if (!c) return;
   loaded.set(id, Date.now());
-  const { data, error } = await c.rpc('listing_busy_dates', { p_listing: id });
+  const [{ data, error }, rooms] = await Promise.all([
+    c.rpc('listing_busy_dates', { p_listing: id }),
+    // номера пансионата: сколько номеров каждой категории занято по ночам (миграция 047)
+    c.rpc('listing_room_busy', { p_listing: id }),
+  ]);
   if (error) {
     // миграции 034 ещё нет — остаются даты, закрытые хозяином
     loaded.delete(id);
     return;
   }
   setBusyDates(id, ((data ?? []) as string[]).map((d) => String(d).slice(0, 10)));
+  if (!rooms.error) {
+    const busy: Record<string, Record<string, number>> = {};
+    for (const r of (rooms.data ?? []) as { room_id: string; day: string; used: number }[]) {
+      (busy[r.room_id] ??= {})[String(r.day).slice(0, 10)] = Number(r.used) || 0;
+    }
+    setRoomBusy(id, busy);
+  }
   bump();
 }
 

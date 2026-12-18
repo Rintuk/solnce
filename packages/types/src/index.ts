@@ -153,6 +153,52 @@ export interface Property {
   customExperiences?: CustomExperience[];
   /** Доплаты хозяина по договорённости (питомец, трансфер, ранний заезд…) */
   customFees?: CustomOption[];
+  /**
+   * Категории номеров (пансионат, гостевой дом, хостел, гостиница…). Пусто — объявление сдаётся целиком, как раньше.
+   * Есть категории — гость бронирует категорию и число номеров (мест), цена и вместимость — из категории.
+   */
+  rooms?: RoomType[];
+}
+
+/** Номер целиком или место в общем номере (хостел) */
+export type RoomKind = 'room' | 'bed';
+/** Общий номер хостела: смешанный, женский, мужской */
+export type DormGender = 'mixed' | 'female' | 'male';
+/** Питание, включённое в цену категории */
+export type RoomMeals = 'none' | 'breakfast' | 'half' | 'full';
+
+/** Хозяин закрыл часть номеров категории на даты (ремонт, гости не через Uplace) */
+export interface RoomClosure {
+  id: string;
+  from: string; // YYYY-MM-DD, первая закрытая ночь
+  to: string; // YYYY-MM-DD, последняя закрытая ночь (включительно)
+  /** Сколько номеров (мест) закрыто */
+  units: number;
+}
+
+/** Категория номеров: «Стандарт 2-местный, 8 номеров» или «Место в 6-местном номере, 12 мест» */
+export interface RoomType {
+  id: string;
+  name: string;
+  kind: RoomKind;
+  /** Только для мест в общем номере */
+  dorm?: DormGender;
+  /** Сколько таких номеров (для мест — сколько мест) */
+  count: number;
+  /** Гостей в одном номере (для места — 1) */
+  guests: number;
+  beds: number;
+  areaM2?: number;
+  /** Цена за сутки — за номер целиком или за одно место */
+  price: number;
+  weekendPrice?: number;
+  seasonalPrices?: SeasonalPrice[];
+  meals: RoomMeals;
+  /** Фото категории — адреса из фото объекта */
+  images: string[];
+  amenities: AmenityId[];
+  description?: string;
+  closures?: RoomClosure[];
 }
 
 /** Правила дома из готового списка */
@@ -283,6 +329,9 @@ export interface Booking {
   createdAt?: string;
   /** Бронь по персональному предложению хозяина (цена только для этого гостя) */
   offerId?: string;
+  /** Категория номеров (у пансионатов, хостелов и т. п.) и сколько номеров или мест */
+  roomId?: string;
+  units?: number;
   /** Гость попросил отменить подтверждённую бронь (ISO) — ждёт решения хозяина */
   cancelRequestedAt?: string;
   /** Причина отмены от гостя */
