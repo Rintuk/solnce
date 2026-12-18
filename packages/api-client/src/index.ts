@@ -346,6 +346,11 @@ export const canHaveRooms = (t: PropertyType) => ROOM_PROPERTY_TYPES.includes(t)
 /** Объявление продаётся по номерам */
 export const hasRooms = (p: Pick<Property, 'rooms'>) => (p.rooms?.length ?? 0) > 0;
 
+/** Сколько гостей вмещают все номера объекта */
+export const roomsGuests = (p: Pick<Property, 'rooms'>) => (p.rooms ?? []).reduce((s, r) => s + (r.kind === 'bed' ? 1 : r.guests) * r.count, 0);
+/** Сколько всего номеров (мест) у объекта */
+export const roomsUnits = (p: Pick<Property, 'rooms'>) => (p.rooms ?? []).reduce((s, r) => s + r.count, 0);
+
 /** Цена суток категории: особый период → выходные → обычная */
 export function roomPriceForDate(r: RoomType, date: string): number {
   const s = r.seasonalPrices?.find((x) => x.from <= date && date <= x.to && x.price > 0);

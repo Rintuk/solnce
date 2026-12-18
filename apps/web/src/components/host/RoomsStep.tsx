@@ -6,6 +6,7 @@ import { amenities, formatPrice, formatRange, toISODate, unitsLabel } from '@sol
 import { Icon } from '@/components/Icon';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
 import { Stepper } from '@/components/Stepper';
+import { hintsFor } from '@/lib/typeHints';
 import { AMENITY_ORDER, DORM_LABEL, LIMITS, MEALS_LABEL, newRoom, roomIssues } from '@/lib/listings';
 
 type Props = { l: HostListing; update: (p: Partial<HostListing>) => void };
@@ -58,15 +59,14 @@ export function RoomsStep({ l, update }: Props) {
     set(rooms.filter((r) => r.id !== id));
     if (open === id) setOpen(null);
   };
-  const hostel = l.type === 'hostel';
+  const hints = hintsFor(l.type).rooms ?? { intro: 'Добавьте номера категориями: «Стандарт 2-местный — 8 номеров», «Семейный — 3 номера».', room: 'Например: Стандарт 2-местный', add: 'Добавить категорию номеров' };
 
   return (
     <div className="space-y-4">
       <div className="rounded-card bg-sand-soft p-4 text-sm text-ink">
         {rooms.length === 0 ? (
           <p>
-            Если у вас несколько одинаковых номеров — добавьте их категориями: «Стандарт 2-местный — 8 номеров», «Семейный — 3 номера».
-            {hostel && ' В хостеле можно продавать места в общих номерах.'} Гость выберет категорию и количество, а сайт сам следит, сколько осталось свободных.
+            {hints.intro} Гость выберет категорию и количество, а сайт сам следит, сколько осталось свободных.
             <br />
             <b>Сдаёте объект целиком?</b> Пропустите этот шаг.
           </p>
@@ -83,7 +83,7 @@ export function RoomsStep({ l, update }: Props) {
 
       {rooms.length < LIMITS.roomsMax ? (
         <button type="button" onClick={add} className="flex h-12 w-full items-center justify-center gap-2 rounded-btn border-2 border-dashed border-teal text-base font-semibold text-teal-text hover:bg-teal-soft">
-          <Icon name="plus" size={18} /> {hostel ? 'Добавить номер или места' : 'Добавить категорию номеров'}
+          <Icon name="plus" size={18} /> {hints.add}
         </button>
       ) : (
         <p className="text-center text-sm text-muted">Достигнут предел — {LIMITS.roomsMax} категорий</p>
@@ -136,7 +136,7 @@ function RoomForm({ l, r, onPatch, onRemove, issues }: { l: HostListing; r: Room
       )}
 
       <Field label="Название категории">
-        <input value={r.name} maxLength={80} onChange={(e) => onPatch({ name: e.target.value })} placeholder={bed ? 'Например: Место в 6-местном номере' : 'Например: Стандарт 2-местный с видом на озеро'} className={inputCls} />
+        <input value={r.name} maxLength={80} onChange={(e) => onPatch({ name: e.target.value })} placeholder={bed ? (hintsFor(l.type).rooms?.bed ?? 'Например: Место в 6-местном номере') : (hintsFor(l.type).rooms?.room ?? 'Например: Стандарт 2-местный')} className={inputCls} />
       </Field>
 
       {bed && (

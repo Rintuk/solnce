@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { RoomsStep } from './RoomsStep';
 import type { AmenityId, ExperienceId, HostListing, RuleId, Scene, SeasonalPrice } from '@solnce/types';
-import { amenities, experiences as catalog, formatMeters, formatPrice, formatRange, HOST_LANGUAGES, houseRules, KGS_PER_USD, regions, settlements, toISODate } from '@solnce/api-client';
+import { amenities, experiences as catalog, formatMeters, formatPrice, formatRange, HOST_LANGUAGES, houseRules, KGS_PER_USD, canHaveRooms, hasRooms, plural, regions, roomsGuests, settlements, toISODate } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
 import { usePhoneGate } from '@/components/PhoneVerify';
 import { PropertyCard } from '@/components/PropertyCard';
@@ -19,6 +19,7 @@ import { useApp } from '@/lib/store';
 import { AMENITY_ORDER, LANDMARKS, LIMITS, SCENE_OPTIONS, STEP_TIPS, stepsFor, TYPE_OPTIONS, isKnownSettlement, normalize, publishIssues, stepIssues, type StepId } from '@/lib/listings';
 import { PHOTO_LIMITS, compressImage, deletePhoto, savePhoto } from '@/lib/photos';
 import { routes } from '@/lib/routes';
+import { hintsFor } from '@/lib/typeHints';
 
 const SCENE_POSE: Record<Scene, KapiPose> = { beach: 'beach', mountains: mountainPose(), city: 'city', other: 'happy' };
 /** Расстояние до ориентира (не у озера) */
@@ -91,7 +92,7 @@ export function ListingEditor({ initial }: { initial: HostListing }) {
 
   // Капи: поза и подсказка шага
   let pose: KapiPose = STEPS[idx].pose;
-  let tip = STEP_TIPS[stepId];
+  let tip = hintsFor(l.type).tips[stepId] ?? STEP_TIPS[stepId];
   if (stepId === 'place' && l.scene) pose = SCENE_POSE[l.scene];
   if (stepId === 'activities' && l.experiences.length) pose = experiencePose(l.experiences[l.experiences.length - 1]);
   if (stepId === 'publish') {
@@ -646,7 +647,7 @@ function AboutStep({ l, update }: StepProps) {
       <Card className="space-y-5">
         <div>
           <Label htmlFor="title">Название</Label>
-          <input id="title" value={l.title} onChange={(e) => update({ title: e.target.value })} maxLength={LIMITS.title[1]} placeholder="Например: Дом с видом на озеро в Бостери" className={inputCls} />
+          <input id="title" value={l.title} onChange={(e) => update({ title: e.target.value })} maxLength={LIMITS.title[1]} placeholder={hintsFor(l.type).title} className={inputCls} />
           <p className="mt-1 text-right text-xs text-muted">
             {l.title.trim().length} / {LIMITS.title[1]}
           </p>
@@ -659,7 +660,7 @@ function AboutStep({ l, update }: StepProps) {
             onChange={(e) => update({ description: e.target.value })}
             maxLength={LIMITS.description[1]}
             rows={7}
-            placeholder="Что рядом, сколько идти до пляжа, какой вид, как устроены комнаты, есть ли мангал и парковка, как добраться…"
+            placeholder={hintsFor(l.type).description}
             className="mt-2 w-full rounded-btn border border-line bg-white px-4 py-3 text-base leading-relaxed outline-none focus:border-teal"
           />
           <p className="mt-1 text-right text-xs text-muted">
@@ -669,14 +670,28 @@ function AboutStep({ l, update }: StepProps) {
       </Card>
       <Card>
         <Label>Вместимость</Label>
-        <div className="mt-2 divide-y divide-line">
-          <Stepper label="Гостей" value={l.guestsMax} min={1} max={30} onChange={(v) => update({ guestsMax: v })} />
-          <Stepper label="Спален" value={l.bedrooms} min={0} max={20} onChange={(v) => update({ bedrooms: v })} />
-          <Stepper label="Санузлов" value={l.baths} min={0} max={10} onChange={(v) => update({ baths: v })} />
-        </div>
+        {canHaveRooms(l.type) ? (
+          // у гостиничных типов гостей считаем по номерам
+          <p className="mt-2 rounded-btn bg-sand-soft px-3 py-2.5 text-sm text-ink">
+            {hasRooms(l) ? (
+              <>
+                По номерам: <b>до {roomsGuests(l)} {plural(roomsGuests(l), ['гостя', 'гостей', 'гостей'])}</b> одновременно. Изменить — на шаге «Номера».
+              </>
+            ) : (
+              <>Сколько гостей вы принимаете, посчитаем по номерам — добавьте их на следующем шаге «Номера». Сдаёте объект целиком? Укажите ниже.</>
+            )}
+          </p>
+        ) : null}
+        {!hasRooms(l) && (
+          <div className="mt-2 divide-y divide-line">
+            <Stepper label="Гостей" value={l.guestsMax} min={1} max={30} onChange={(v) => update({ guestsMax: v })} />
+            <Stepper label="Спален" value={l.bedrooms} min={0} max={20} onChange={(v) => update({ bedrooms: v })} />
+            <Stepper label="Санузлов" value={l.baths} min={0} max={10} onChange={(v) => update({ baths: v })} />
+          </div>
+        )}
         <div className="mt-4">
           <Label htmlFor="area" note="необязательно">
-            Площадь, м²
+            {canHaveRooms(l.type) ? 'Площадь территории, м²' : 'Площадь, м²'}
           </Label>
           <input id="area" inputMode="numeric" value={l.areaM2 || ''} onChange={(e) => update({ areaM2: Math.min(5000, Number(e.target.value.replace(/\D/g, '')) || 0) })} placeholder="Например, 80" className={inputCls} />
         </div>

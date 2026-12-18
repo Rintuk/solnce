@@ -26,6 +26,8 @@ import {
   plural,
   quote,
   roomFree,
+  roomsGuests,
+  roomsUnits,
   suggestDates,
   unitsLabel,
 } from '@solnce/api-client';
@@ -299,15 +301,21 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
           </header>
 
           <section aria-label="Характеристики" className="-mt-4">
-            <ul className="grid grid-cols-4 gap-1.5 sm:gap-2.5">
-              {(
-                [
-                  { icon: 'users', value: p.guestsMax, label: plural(p.guestsMax, ['гость', 'гостя', 'гостей']) },
-                  { icon: 'door', value: p.bedrooms, label: plural(p.bedrooms, ['спальня', 'спальни', 'спален']) },
-                  { icon: 'bath', value: p.baths, label: plural(p.baths, ['ванная', 'ванные', 'ванных']) },
-                  { icon: 'area', value: p.areaM2, label: 'м²' },
-                ] as const
-              ).map((f) => (
+            <ul className={`grid gap-1.5 sm:gap-2.5 ${withRooms && !p.areaM2 ? 'grid-cols-3' : 'grid-cols-4'}`}>
+              {(withRooms
+                ? ([
+                    { icon: 'users', value: roomsGuests(p), label: plural(roomsGuests(p), ['гость', 'гостя', 'гостей']) },
+                    { icon: 'door', value: roomsUnits(p), label: plural(roomsUnits(p), rooms.every((r) => r.kind === 'bed') ? ['место', 'места', 'мест'] : ['номер', 'номера', 'номеров']) },
+                    { icon: 'list', value: rooms.length, label: plural(rooms.length, ['категория', 'категории', 'категорий']) },
+                    { icon: 'area', value: p.areaM2, label: 'м²' },
+                  ] as const)
+                : ([
+                    { icon: 'users', value: p.guestsMax, label: plural(p.guestsMax, ['гость', 'гостя', 'гостей']) },
+                    { icon: 'door', value: p.bedrooms, label: plural(p.bedrooms, ['спальня', 'спальни', 'спален']) },
+                    { icon: 'bath', value: p.baths, label: plural(p.baths, ['ванная', 'ванные', 'ванных']) },
+                    { icon: 'area', value: p.areaM2, label: 'м²' },
+                  ] as const)
+              ).filter((f) => f.icon !== 'area' || !withRooms || f.value).map((f) => (
                 <li key={f.icon} className="flex min-w-0 flex-col items-center gap-1.5 rounded-2xl bg-white px-1 py-3 text-center shadow-[0_4px_14px_rgba(10,47,53,0.06)] sm:gap-2 sm:rounded-[18px] sm:py-3.5 md:flex-row md:justify-center md:gap-2.5 md:rounded-2xl md:px-3 md:py-2.5">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-soft text-teal-text sm:h-11 sm:w-11 md:h-8 md:w-8">
                     <Icon name={f.icon} size={18} />
