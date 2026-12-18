@@ -16,7 +16,7 @@ import {
   Thread,
   TopicIcon,
 } from "@/components/support/SupportParts";
-import { useAuth } from "@/lib/auth";
+import { useAuth, useRole } from "@/lib/auth";
 import { routes } from "@/lib/routes";
 import { useApp } from "@/lib/store";
 import {
@@ -88,6 +88,8 @@ function Support() {
 
 function Home() {
   const { tickets, ready, error } = useTickets("mine");
+  // совет про предоплату — для гостей; хозяину он ни к чему
+  const isHost = useRole() === "host";
   const [tab, setTab] = useState<"open" | "closed">("open");
   const open = tickets.filter((t) => t.status !== "closed");
   const closed = tickets.filter((t) => t.status === "closed");
@@ -144,6 +146,7 @@ function Home() {
         </Link>
       </section>
 
+      {!isHost && (
       <div className="mt-4 flex items-start gap-3 rounded-card border border-line bg-white p-4 shadow-soft">
         <Kapi pose="verify" height={56} className="shrink-0" />
         <p className="text-sm">
@@ -151,6 +154,7 @@ function Home() {
           брони и не уходи из чата Uplace по просьбе незнакомца.
         </p>
       </div>
+      )}
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-2xl font-bold">Мои обращения</h2>
