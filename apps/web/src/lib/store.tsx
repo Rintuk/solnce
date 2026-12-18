@@ -97,17 +97,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   /** Объявления, правки которых ещё не дошли до базы (запись идёт с паузой) */
   const pending = useRef(new Set<string>());
+  /** Когда объявление последний раз меняли в этом браузере — ответ базы, запрошенный раньше, его не затирает */
+  const touched = useRef(new Map<string, number>());
 
   // загрузка из базы: при входе/выходе и смене роли
   const role = profile?.role;
   const reload = useCallback(async () => {
     if (!db) return;
+    const started = Date.now();
     const [ls, bs, fs] = await Promise.all([fetchListings(owner, role), owner ? fetchBookings() : Promise.resolve([] as Booking[]), owner ? fetchFavorites() : Promise.resolve([] as string[])]);
     // правки, ещё не записанные в базу, не теряем: иначе только что созданный черновик
     // на мгновение пропадал и мелькал экран «Объявление не найдено»
+    // и правки, сделанные, пока шёл запрос: ответ мог уйти из базы раньше, чем черновик в неё записался
+    // (медленный интернет — черновик пропадал, и редактор писал «Объявление не найдено»)
     setListings((prev) => {
-      const keep = prev.filter((x) => pending.current.has(x.id));
-      return [...keep, ...ls.filter((x) => !pending.current.has(x.id))];
+      const fresh = (id: string) => pending.current.has(id) || (touched.current.get(id) ?? 0) >= started;
+      const keep = prev.filter((x) => fresh(x.id));
+      return [...keep, ...ls.filter((x) => !fresh(x.id))];
     });
     setState((s) => ({ ...s, bookings: [...s.bookings.filter((b) => isTestBooking(b) && b.guestId === owner), ...bs] }));
     setDbFav(fs);
@@ -224,6 +230,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // и подписанные на неё эффекты (автосохранение редактора) срабатывали бы по кругу
   const saveListing = useCallback(
     (l: HostListing) => {
+      touched.current.set(l.id, Date.now());
       setListings((list) => (list.some((x) => x.id === l.id) ? list.map((x) => (x.id === l.id ? l : x)) : [l, ...list]));
       if (db) {
         // редактор сохраняет на каждое изменение — в базу пишем с паузой
@@ -231,7 +238,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         pending.current.add(l.id);
         const t = setTimeout(() => {
           // «записано» — только если после этой записи не было новых правок
-          void saveListingDb(l).finally(() => timers.current[l.id] === t && pending.current.delete(l.id));
+          // не записалось — оставляем в «ждущих», чтобы перезагрузка из базы не стёрла правки
+          void saveListingDb(l).then((err) => {
+            if (!err && timers.current[l.id] === t) pending.current.delete(l.id);
+          });
         }, l.status === 'draft' ? 900 : 300);
         timers.current[l.id] = t;
       }
