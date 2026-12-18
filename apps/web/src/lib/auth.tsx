@@ -548,7 +548,8 @@ export function useAuth(): AuthState {
 export function useRole(): Profile['role'] {
   const { signedIn, profile, loading, roleHint } = useAuth();
   // пока вход проверяется — роль с прошлого визита (хозяин сразу видит своё меню, а не гостевое)
-  if (loading && roleHint) return roleHint;
+  // и пока после входа догружается профиль — иначе на миг «гость» (логотип вёл бы на гостевую главную)
+  if ((loading || (signedIn && !profile)) && roleHint) return roleHint;
   return signedIn && (profile?.role === 'host' || profile?.role === 'admin') ? profile.role : 'guest';
 }
 

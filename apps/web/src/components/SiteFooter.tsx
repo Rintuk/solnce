@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { BRAND } from '@/lib/brand';
 import { cleanPath } from '@/lib/routes';
 import { Icon } from './Icon';
-import { Logo } from './Logo';
+import { HomeLogo } from './HomeLogo';
 
 /** Подвал сайта — только на компьютере (на телефоне внизу меню вкладок) */
 export function SiteFooter() {
@@ -16,7 +16,7 @@ export function SiteFooter() {
     <footer className="mt-16 hidden border-t border-line bg-white/60 md:block">
       <div className="mx-auto grid max-w-[1440px] gap-10 px-8 py-12 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
         <div>
-          <Logo />
+          <HomeLogo className="inline-flex" />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted">
             Жильё для отдыха, жизни и бизнеса напрямую у хозяев: Без комиссии! Быстро! Удобно! Бесплатно!
           </p>

@@ -4,9 +4,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth, useRole } from '@/lib/auth';
-import { Logo } from './Logo';
+import { HomeLogo } from './HomeLogo';
 import { Icon, type IconName } from './Icon';
-import { BRAND } from '@/lib/brand';
 import { cleanPath } from '@/lib/routes';
 import { useNotifications } from '@/lib/notifications';
 import { useChatUnread } from '@/lib/chats';
@@ -27,9 +26,7 @@ export function Header() {
     return (
       <header className="sticky top-0 z-40 border-b border-line bg-cream/90 backdrop-blur">
         <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-4 py-3 md:px-8">
-          <Link href="/" aria-label={`${BRAND.name} — на главную`} className="shrink-0">
-            <Logo />
-          </Link>
+          <HomeLogo href="/" />
           <Link href="/business" className="hidden rounded-full bg-teal-soft px-3 py-1 text-sm font-semibold text-teal-text sm:inline">
             Для бизнеса
           </Link>
@@ -43,9 +40,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-cream/90 backdrop-blur">
       <div className="mx-auto flex max-w-[1440px] items-center gap-4 px-4 py-3 md:px-8">
-        <Link href={isHost ? '/host' : isAdmin ? '/admin' : '/'} aria-label={`${BRAND.name} — на главную`} className="shrink-0">
-          <Logo />
-        </Link>
+        <HomeLogo />
         {!isHost && !isAdmin && pathname !== '/' && (
         <Link
           href="/#poisk"
