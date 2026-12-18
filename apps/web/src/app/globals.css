@@ -380,3 +380,8 @@ html.dark .adm {
 @utility stripes {
   background-image: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--color-ink) 22%, transparent) 4px 7px);
 }
+
+/* Обрезка «…» внутри flex/grid: без min-width:0 длинное название распирает строку и экран «гуляет» на телефоне */
+.truncate {
+  min-width: 0;
+}

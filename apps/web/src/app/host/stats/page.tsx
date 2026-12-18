@@ -65,7 +65,7 @@ export default function HostStatsPage() {
         <Kpi icon="star" label="Оценка гостей" value={s.guestRating == null ? '—' : s.guestRating.toString().replace('.', ',')} note={s.guestRating == null ? 'Отзывов пока нет' : 'средняя по отзывам'} />
       </section>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section className="rounded-card bg-white p-5 shadow-soft">
           {now !== null && <ViewsChart data={s.chart} />}
         </section>

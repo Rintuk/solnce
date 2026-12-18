@@ -86,7 +86,7 @@ export default function HostPage() {
 
       <DemandBanner />
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <section id="zaprosy" className="scroll-mt-24 rounded-card bg-white p-5 shadow-soft">
           <h2 className="font-display text-xl font-bold">Запросы на бронь ({pending})</h2>
           <p className="mt-1 text-sm text-muted">Договоритесь с гостем в чате о датах и оплате, затем подтвердите бронь или отмените запрос.</p>

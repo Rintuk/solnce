@@ -74,7 +74,7 @@ function Promote() {
         Сейчас всё в стадии запуска: способы ниже скоро заработают. Пока можно примерить рамку — так объявление будет выглядеть в ленте.
       </div>
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="space-y-4">
           <Option
             title="Поднять в ленте"

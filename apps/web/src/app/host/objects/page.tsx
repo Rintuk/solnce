@@ -62,7 +62,7 @@ export default function HostObjectsPage() {
         </AfterPause>
       )}
 
-      <ul className="mt-6 grid gap-4 md:grid-cols-2">
+      <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
         {items.map((it) => {
           const p = it.property;
           const st = STATUS_LABEL[it.status];
