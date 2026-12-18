@@ -5,6 +5,7 @@ import type { PropertyType } from '@solnce/types';
 import { CardPhotos } from './CardPhotos';
 import { FavoriteButton } from './FavoriteButton';
 import { Icon } from './Icon';
+import { ShowcaseBadge } from './ShowcaseBadge';
 import { routes } from '@/lib/routes';
 import { FRAMES, frameStyle } from '@/lib/frames';
 
@@ -101,7 +102,7 @@ function CardBodyBelow({ property, compact = false, linkQuery = '' }: { property
       <Link href={routes.property(property.id, linkQuery)} className="flex flex-1 flex-col focus-visible:outline-2 focus-visible:outline-teal">
         <div className={`relative shrink-0 overflow-hidden ${compact ? 'aspect-[16/10]' : 'aspect-[4/3]'}`}>
           <CardPhotos listingId={property.id} images={property.images} tones={property.photos} variant={property.title.length} title={property.title} />
-          {host?.superhost && <SuperhostBadge />}
+          <ShowcaseBadge id={property.id} glass={GLASS}>{host?.superhost && <SuperhostBadge />}</ShowcaseBadge>
         </div>
         <div className="flex flex-1 flex-col px-3.5 pb-3 pt-2.5">
           <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-ink">{property.title}</h3>
@@ -181,7 +182,7 @@ function CardBodyOverlay({ property, compact = false, linkQuery = '', noDistance
             </div>
           </CardPhotos>
 
-          {host?.superhost && <SuperhostBadge />}
+          <ShowcaseBadge id={property.id} glass={GLASS}>{host?.superhost && <SuperhostBadge />}</ShowcaseBadge>
         </div>
         <span className="sr-only">
           {property.city}, {property.country}. {property.tags.join(', ')}.

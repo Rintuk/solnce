@@ -237,6 +237,9 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
       <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-10">
           <header>
+            {showcase && (
+              <p className="mb-2 inline-flex rounded-full bg-sand-soft px-3 py-1 text-sm font-semibold text-ink">Пример объявления — бронировать нельзя</p>
+            )}
             <h1 className="font-display text-3xl font-bold leading-tight md:text-4xl">
               {p.title} · {p.city}
             </h1>
