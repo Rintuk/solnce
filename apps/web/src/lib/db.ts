@@ -30,9 +30,31 @@ export const TEST_SHOWCASE_BOOKING = false;
 /** Тестовая бронь примера (см. TEST_SHOWCASE_BOOKING) */
 export const isTestBooking = (b: { id: string }) => b.id.startsWith('test-');
 
+/**
+ * Примеры, заведённые в базе (бывшие тестовые объявления с номерами, хозяин — администрация).
+ * Показываются в поиске со значком «Пример объявления», бронировать и писать хозяину нельзя.
+ * Новый пример — добавить сюда id; превратить в обычное объявление — убрать.
+ */
+export const DB_EXAMPLE_IDS = new Set([
+  'l-0aa7567f772c42c2b2b4b8d616db4bd3', // Бутик-отель у Филармонии в Бишкеке
+  'l-166c4152d83c46859c261529971bbee8', // Гостевой дом с яблоневым садом в Чолпон-Ате
+  'l-47fc41358abd4caa84d2408bbe8dee7b', // Хостел у Ошского базара
+  'l-6210f872f8f94f0b9e77bcad429fef56', // Хостел для путешественников в Караколе
+  'l-0025e2a2c1814b1584333c333f81dd2c', // Гостевой дом у самого берега в Тамчы
+  'l-c707f8c04e804e70887b505b6671fcab', // Пансионат на первой линии в Чолпон-Ате
+  'l-29a32b59c3df42e783f475bebcde666b', // Пансионат у парка в Бостери
+  'l-79ea9c32d8e94f2a86250fc21b66cfad', // База отдыха в горах Чон-Кемина
+  'l-e100181dbba44cdd81295b4b4102f020', // Зона отдыха с беседками в Бостери
+  'l-8e7b3e328e664a4c877612d3d859068b', // Гостиница в центре Каракола
+  'l-680a41593827411cb12e0c8dc7cbab7a', // Апарт-отель в Бишкеке
+  'l-caca58da46b94fccbcd87e7e0b85adff', // Апарт-отель у набережной в Чолпон-Ате
+]);
+
 /** Пример из витрины: в боевой версии его можно смотреть, но не бронировать и не писать хозяину */
 export function isShowcase(id: string): boolean {
-  return dbOn() && !getLocalListing(id) && baseProperties().some((p) => p.id === id);
+  if (!dbOn()) return false;
+  if (DB_EXAMPLE_IDS.has(id)) return true;
+  return !getLocalListing(id) && baseProperties().some((p) => p.id === id);
 }
 
 /** Строка таблицы listings (или витрины listings_public) → объявление */
