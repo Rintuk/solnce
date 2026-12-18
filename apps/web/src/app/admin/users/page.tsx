@@ -36,6 +36,21 @@ function AdminUsers() {
   const { users, me, patch, remove } = useUsers();
   const [confirm, setConfirm] = useState<string | null>(null);
   const [del, setDel] = useState<{ key: string; busy?: boolean; error?: string } | null>(null);
+  const [menu, setMenu] = useState<string | null>(null);
+
+  // меню действий закрывается кликом мимо и Esc
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !(e.target as HTMLElement).closest('[role=menu],[aria-haspopup=menu]')) setMenu(null);
+    };
+    window.addEventListener('mousedown', close);
+    window.addEventListener('keydown', close);
+    return () => {
+      window.removeEventListener('mousedown', close);
+      window.removeEventListener('keydown', close);
+    };
+  }, [menu]);
   const [photo, setPhoto] = useState<{ src: string; name: string } | null>(null);
 
   const list = useMemo(
@@ -99,108 +114,141 @@ function AdminUsers() {
       {shown.length === 0 ? (
         <p className="mt-8 text-center text-muted">Никого не найдено</p>
       ) : (
-        <ul className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {shown.map(({ key, u }) => (
-            <li key={key} className="rounded-card bg-white p-3 shadow-soft">
-              <div className="flex items-center gap-3">
-                {u.avatar_url ? (
-                  <button
-                    type="button"
-                    onClick={() => setPhoto({ src: u.avatar_url!, name: u.full_name || 'Без имени' })}
-                    className="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-sand focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal"
-                    aria-label={`Открыть фото: ${u.full_name || 'Без имени'}`}
-                  >
-                    <Avatar src={u.avatar_url} name={u.full_name} fallbackName={u.email ?? u.telegram_username} className="h-full w-full font-display text-lg font-bold" />
-                  </button>
-                ) : (
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sand font-display text-lg font-bold">
-                    {initialsOf(u.full_name || u.email || u.telegram_username)}
-                  </span>
+        <ul className="mt-4 grid grid-cols-1 gap-2 lg:grid-cols-2">
+          {shown.map(({ key, u }) => {
+            const name = u.full_name || 'Без имени';
+            const contact = u.email ?? (u.telegram_username ? `@${u.telegram_username}` : '');
+            const seen = u.lastSeen ? new Date(u.lastSeen).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) : '';
+            const canManage = key !== me;
+            const plain = u.role !== 'admin';
+            return (
+              <li key={key} className="relative rounded-2xl bg-white px-3 py-2.5 shadow-soft">
+                <div className="flex items-center gap-3">
+                  {u.avatar_url ? (
+                    <button
+                      type="button"
+                      onClick={() => setPhoto({ src: u.avatar_url!, name })}
+                      className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-sand focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal"
+                      aria-label={`Открыть фото: ${name}`}
+                    >
+                      <Avatar src={u.avatar_url} name={u.full_name} fallbackName={u.email ?? u.telegram_username} className="h-full w-full font-display text-base font-bold" />
+                    </button>
+                  ) : (
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sand font-display text-base font-bold">
+                      {initialsOf(u.full_name || u.email || u.telegram_username)}
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 truncate text-[15px] font-semibold leading-tight">
+                      <span className="truncate">{name}</span>
+                      {key === me && <span className="shrink-0 text-xs font-normal text-muted">(это вы)</span>}
+                      {u.blocked && <span className="shrink-0 rounded-full bg-coral-soft px-1.5 py-px text-[11px] font-semibold text-coral-text">Заблокирован</span>}
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-muted" title={contact}>
+                      {ROLE[u.role]} · {VIA[u.auth_provider]}
+                      {contact ? ` · ${contact}` : ''}
+                      {seen ? ` · вход ${seen}` : ''}
+                    </p>
+                  </div>
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={() => setMenu(menu === key ? null : key)}
+                      aria-label={`Действия: ${name}`}
+                      aria-haspopup="menu"
+                      aria-expanded={menu === key}
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-cream hover:text-ink ${menu === key ? 'bg-cream text-ink' : ''}`}
+                    >
+                      <GearIcon />
+                    </button>
+                  )}
+                </div>
+
+                {menu === key && (
+                  <div role="menu" aria-label={`Действия: ${name}`} className="absolute right-3 top-12 z-20 w-60 overflow-hidden rounded-2xl bg-white py-1 shadow-2xl ring-1 ring-line">
+                    {u.role === 'admin' ? (
+                      <MenuItem disabled={admins <= 1} onClick={() => (setAdmin(key, false), setMenu(null))}>
+                        Снять права администратора
+                      </MenuItem>
+                    ) : (
+                      !u.blocked && <MenuItem onClick={() => (setAdmin(key, true), setMenu(null))}>Сделать администратором</MenuItem>
+                    )}
+                    {plain &&
+                      (u.blocked ? (
+                        <MenuItem onClick={() => (setBlocked(key, false), setMenu(null))}>Разблокировать</MenuItem>
+                      ) : (
+                        <MenuItem danger onClick={() => (setConfirm(key), setDel(null), setMenu(null))}>
+                          Заблокировать…
+                        </MenuItem>
+                      ))}
+                    {plain && (
+                      <MenuItem danger onClick={() => (setDel({ key }), setConfirm(null), setMenu(null))}>
+                        Удалить пользователя…
+                      </MenuItem>
+                    )}
+                  </div>
                 )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">
-                    {u.full_name || 'Без имени'}
-                    {key === me && <span className="ml-1.5 text-xs font-normal text-muted">(это вы)</span>}
-                  </p>
-                  <p className="truncate text-sm text-muted">
-                    {ROLE[u.role]} · {VIA[u.auth_provider]}
-                    {u.email ? ` · ${u.email}` : u.telegram_username ? ` · @${u.telegram_username}` : ''}
-                  </p>
-                  {u.lastSeen && <p className="text-xs text-muted">Последний вход: {new Date(u.lastSeen).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}</p>}
-                </div>
-                {u.blocked && <span className="shrink-0 rounded-full bg-coral-soft px-2 py-0.5 text-xs font-semibold text-coral-text">Заблокирован</span>}
-              </div>
-              {key !== me && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {u.role === 'admin' ? (
-                    <button type="button" disabled={admins <= 1} onClick={() => setAdmin(key, false)} className="btn-3d-light h-10 rounded-btn border border-line px-4 text-sm font-semibold disabled:opacity-50">
-                      Снять права администратора
-                    </button>
-                  ) : (
-                    !u.blocked && (
-                      <button type="button" onClick={() => setAdmin(key, true)} className="btn-3d-light h-10 rounded-btn border border-line px-4 text-sm font-semibold">
-                        Сделать администратором
+
+                {confirm === key && (
+                  <div className="mt-2 rounded-xl bg-coral-soft p-2.5">
+                    <p className="text-sm font-semibold">Заблокировать? Человек не сможет пользоваться сайтом, пока вы не разблокируете.</p>
+                    <div className="mt-2 flex gap-2">
+                      <button type="button" onClick={() => setBlocked(key, true)} className="btn-3d-danger h-9 flex-1 rounded-btn bg-coral-text text-sm font-semibold text-white">
+                        Заблокировать
                       </button>
-                    )
-                  )}
-                </div>
-              )}
-              {key !== me && u.role !== 'admin' && (
-                <div className="mt-2">
-                  {confirm === key ? (
-                    <div className="rounded-btn bg-coral-soft p-3">
-                      <p className="text-sm font-semibold">Заблокировать? Человек не сможет пользоваться сайтом, пока вы не разблокируете.</p>
-                      <div className="mt-2 flex gap-2">
-                        <button type="button" onClick={() => setBlocked(key, true)} className="btn-3d-danger h-10 flex-1 rounded-btn bg-coral-text text-sm font-semibold text-white">
-                          Заблокировать
-                        </button>
-                        <button type="button" onClick={() => setConfirm(null)} className="btn-3d-light h-10 rounded-btn border border-line px-4 text-sm font-semibold">
-                          Отмена
-                        </button>
-                      </div>
+                      <button type="button" onClick={() => setConfirm(null)} className="btn-3d-light h-9 rounded-btn border border-line px-4 text-sm font-semibold">
+                        Отмена
+                      </button>
                     </div>
-                  ) : u.blocked ? (
-                    <button type="button" onClick={() => setBlocked(key, false)} className="btn-3d-teal h-10 rounded-btn bg-teal-text px-4 text-sm font-semibold text-white">
-                      Разблокировать
-                    </button>
-                  ) : (
-                    <button type="button" onClick={() => setConfirm(key)} className="btn-3d-light h-10 rounded-btn border border-line px-4 text-sm font-semibold text-coral-text">
-                      Заблокировать
-                    </button>
-                  )}
-                </div>
-              )}
-              {key !== me && u.role !== 'admin' && (
-                <div className="mt-2">
-                  {del?.key === key ? (
-                    <div role="alertdialog" aria-label={`Удалить ${u.full_name || 'пользователя'}?`} className="rounded-btn bg-coral-soft p-3">
-                      <p className="text-sm font-semibold">
-                        Удалить {u.full_name || 'пользователя'} навсегда? Пропадут профиль, объявления, брони, переписка и фото. Вернуть будет нельзя.
-                      </p>
-                      {del.error && <p className="mt-1 text-sm text-coral-text">{del.error}</p>}
-                      <div className="mt-2 flex gap-2">
-                        <button type="button" disabled={del.busy} onClick={() => void doDelete(key)} className="btn-3d-danger h-10 flex-1 rounded-btn bg-coral-text text-sm font-semibold text-white disabled:opacity-60">
-                          {del.busy ? 'Удаляем…' : 'Удалить навсегда'}
-                        </button>
-                        <button type="button" disabled={del.busy} onClick={() => setDel(null)} className="btn-3d-light h-10 rounded-btn border border-line px-4 text-sm font-semibold disabled:opacity-60">
-                          Отмена
-                        </button>
-                      </div>
+                  </div>
+                )}
+
+                {del?.key === key && (
+                  <div role="alertdialog" aria-label={`Удалить ${name}?`} className="mt-2 rounded-xl bg-coral-soft p-2.5">
+                    <p className="text-sm font-semibold">Удалить {name} навсегда? Пропадут профиль, объявления, брони, переписка и фото. Вернуть будет нельзя.</p>
+                    {del.error && <p className="mt-1 text-sm text-coral-text">{del.error}</p>}
+                    <div className="mt-2 flex gap-2">
+                      <button type="button" disabled={del.busy} onClick={() => void doDelete(key)} className="btn-3d-danger h-9 flex-1 rounded-btn bg-coral-text text-sm font-semibold text-white disabled:opacity-60">
+                        {del.busy ? 'Удаляем…' : 'Удалить навсегда'}
+                      </button>
+                      <button type="button" disabled={del.busy} onClick={() => setDel(null)} className="btn-3d-light h-9 rounded-btn border border-line px-4 text-sm font-semibold disabled:opacity-60">
+                        Отмена
+                      </button>
                     </div>
-                  ) : (
-                    <button type="button" onClick={() => setDel({ key })} className="h-10 px-1 text-sm font-semibold text-coral-text underline-offset-2 hover:underline">
-                      Удалить пользователя
-                    </button>
-                  )}
-                </div>
-              )}
-            </li>
-          ))}
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
       {!dbOn() && <p className="mt-6 text-xs text-muted">Демо-режим: здесь те, кто входил в этом браузере. После подключения Supabase — все зарегистрированные.</p>}
       {photo && <PhotoView src={photo.src} name={photo.name} onClose={() => setPhoto(null)} />}
     </AdminShell>
+  );
+}
+
+/** Пункт меню действий */
+function MenuItem({ children, onClick, danger, disabled }: { children: React.ReactNode; onClick: () => void; danger?: boolean; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      disabled={disabled}
+      onClick={onClick}
+      className={`block w-full px-4 py-2.5 text-left text-sm font-semibold transition hover:bg-cream disabled:opacity-40 disabled:hover:bg-transparent ${danger ? 'text-coral-text' : ''}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function GearIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+    </svg>
   );
 }
 
