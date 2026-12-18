@@ -93,11 +93,14 @@ export function LoginScreen() {
   const goAfterLogin = () => router.replace(`/welcome?next=${encodeURIComponent(next)}`);
 
   /* ---------- 1. Почта и пароль ---------- */
-  const login = async () => {
-    if (!emailValid || !password || busy) return;
+  const login = async (mail = email, pw = password) => {
+    if (busy) return;
+    const m = mail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m) || /\.invalid$/i.test(m)) return setError('Введите почту, например name@mail.com');
+    if (!pw) return setError('Введите пароль');
     setError(null);
     setBusy('login');
-    const r = await signInWithPassword(email, password);
+    const r = await signInWithPassword(m, pw);
     setBusy(null);
     if (r.unconfirmed) {
       // почта не подтверждена — код отправлен заново
@@ -336,7 +339,14 @@ export function LoginScreen() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  void login();
+                  // Chrome на компьютере подставляет сохранённые почту и пароль, не сообщая об этом странице, —
+                  // берём значения прямо из полей
+                  const f = e.currentTarget;
+                  const m = f.querySelector<HTMLInputElement>('#email')?.value ?? email;
+                  const p = f.querySelector<HTMLInputElement>('#password')?.value ?? password;
+                  if (m !== email) setEmail(m);
+                  if (p !== password) setPw(p);
+                  void login(m, p);
                 }}
               >
                 <label htmlFor="email" className="block text-sm font-semibold">
@@ -346,7 +356,7 @@ export function LoginScreen() {
                 <div className="mt-3">
                   <PasswordField id="password" value={password} onChange={setPw} mode="current" />
                 </div>
-                <button type="submit" disabled={!emailValid || !password || !!busy} className={`${PRIMARY} mt-4`}>
+                <button type="submit" disabled={!!busy} className={`${PRIMARY} mt-4`}>
                   {busy === 'login' ? 'Входим…' : 'Войти'}
                 </button>
               </form>
