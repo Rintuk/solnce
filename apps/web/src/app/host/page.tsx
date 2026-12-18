@@ -119,7 +119,23 @@ export default function HostPage() {
                 </li>
               ))}
           </ul>
-          {items.length === 0 && (
+          {/* опубликованных ещё нет: черновик можно продолжить, а новый объект — добавить (после «назад» из редактора кнопка не пропадает) */}
+          {drafts > 0 && items.every((i) => i.status === 'draft') && (
+            <ul className="space-y-2">
+              {items.map((i) => (
+                <li key={i.id}>
+                  <Link href={routes.edit(i.id)} className="btn-3d-light flex h-11 items-center justify-between gap-2 rounded-btn border border-line px-3 text-sm font-semibold hover:border-muted">
+                    <span className="truncate">
+                      <span className="text-muted">Черновик · </span>
+                      {i.property.title.trim() || 'Новый объект'}
+                    </span>
+                    <span className="shrink-0 text-teal-text">Продолжить</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {items.every((i) => i.status === 'draft') && (
             <button type="button" onClick={add} className="btn-3d-light flex h-11 w-full items-center justify-center gap-2 rounded-btn border border-line text-sm font-semibold hover:border-muted">
               {adding && <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" />}
               Добавить объект
