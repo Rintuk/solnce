@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { PROMO_ALWAYS_KEY, PROMO_SESSION_KEY, promoAlwaysFor } from './promoBoot';
 import type { User } from '@supabase/supabase-js';
 import { getSupabaseBrowser } from './supabase/client';
 import { supabaseConfigured } from './supabase/config';
@@ -292,6 +293,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setRoleHint(profile?.role ?? null);
   }, [loading, profile?.role]);
+  // ВРЕМЕННО: аккаунту для проверки промо показываем при каждом заходе (см. lib/promoBoot)
+  useEffect(() => {
+    if (loading) return;
+    try {
+      const on = promoAlwaysFor(profile?.full_name);
+      const was = localStorage.getItem(PROMO_ALWAYS_KEY) === '1';
+      if (on) localStorage.setItem(PROMO_ALWAYS_KEY, '1');
+      else localStorage.removeItem(PROMO_ALWAYS_KEY);
+      // в первый раз скрипт в <head> ещё не знал об аккаунте — перекидываем сами
+      if (on && !was && location.pathname === '/' && !sessionStorage.getItem(PROMO_SESSION_KEY)) location.replace('/otkrytie/');
+    } catch {
+      /* нет доступа к хранилищу */
+    }
+  }, [loading, profile?.full_name]);
 
   // Заблокированный: перечитываем профиль — после разблокировки экран снимается сам, без обновления страницы
   const blocked = Boolean(profile?.blocked);

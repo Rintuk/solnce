@@ -6,7 +6,7 @@ import { Marck_Script } from 'next/font/google';
 import type { PropertyType } from '@solnce/types';
 import { Kapi, type KapiPose } from '@/components/kapi/Kapi';
 import { Wordmark } from '@/components/Logo';
-import { PROMO_SEEN_KEY } from '@/lib/promoBoot';
+import { PROMO_SEEN_KEY, PROMO_SESSION_KEY } from '@/lib/promoBoot';
 import { DoorScene } from './DoorScene';
 import './open.css';
 
@@ -83,6 +83,7 @@ export default function OpenPage() {
     setLive(liveBase());
     try {
       localStorage.setItem(PROMO_SEEN_KEY, '1');
+      sessionStorage.setItem(PROMO_SESSION_KEY, '1');
     } catch {
       /* приватный режим — не страшно */
     }
