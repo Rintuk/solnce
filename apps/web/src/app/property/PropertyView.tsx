@@ -153,9 +153,11 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
   const roomLeft = room ? freeOf(room) : 0;
   const units = room ? Math.max(1, Math.min(pick!.units, roomLeft || 1)) : 1;
   const guestsCap = room ? roomGuestsMax(room, units) : p.guestsMax;
-  // меньше номеров — меньше гостей
+  // сколько гостей хотел гость (из поиска или степпера): меньше номеров — меньше гостей, больше номеров — возвращаем желаемое
+  const wantGuests = useRef(search?.guests ?? 2);
   useEffect(() => {
-    if (guests.adults > guestsCap) setGuests((g) => ({ ...g, adults: Math.max(1, guestsCap) }));
+    const target = Math.max(1, Math.min(wantGuests.current, guestsCap));
+    if (guests.adults !== target) setGuests((g) => ({ ...g, adults: target }));
   }, [guestsCap, guests.adults]);
   // Хозяин не бронирует: своё объявление он смотрит «глазами гостя», чужое — только для просмотра
   const isHost = useRole() !== 'guest'; // хозяин и администратор смотрят без брони
@@ -530,7 +532,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
               </div>
             )}
             <div className="mt-3 rounded-btn border border-line px-4 py-1">
-              <Stepper label="Гостей" value={guests.adults} min={1} max={Math.max(1, guestsCap)} onChange={(v) => setGuests((g) => ({ ...g, adults: v }))} />
+              <Stepper label="Гостей" value={guests.adults} min={1} max={Math.max(1, guestsCap)} onChange={(v) => ((wantGuests.current = v), setGuests((g) => ({ ...g, adults: v })))} />
             </div>
 
             {q && (

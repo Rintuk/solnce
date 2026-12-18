@@ -120,6 +120,7 @@ function RoomForm({ l, r, onPatch, onRemove, issues }: { l: HostListing; r: Room
   const canBeds = l.type === 'hostel' || bed;
   const imgs = l.images ?? [];
   const toggleImg = (src: string) => onPatch({ images: r.images.includes(src) ? r.images.filter((x) => x !== src) : [...r.images, src].slice(0, 12) });
+  const roomAm = AMENITY_ORDER.filter((id) => l.amenities.includes(id) || r.amenities.includes(id));
   const toggleAm = (id: AmenityId) => onPatch({ amenities: r.amenities.includes(id) ? r.amenities.filter((a) => a !== id) : [...r.amenities, id] });
 
   return (
@@ -217,8 +218,12 @@ function RoomForm({ l, r, onPatch, onRemove, issues }: { l: HostListing; r: Room
         <span className="block font-semibold">
           В номере <span className="font-normal text-muted">необязательно</span>
         </span>
+        {roomAm.length === 0 ? (
+          <p className="mt-1 text-sm text-muted">Сначала отметьте удобства объекта на шаге «Удобства» — потом здесь можно выбрать, что есть именно в этом номере.</p>
+        ) : (
+        <>
         <div className="mt-2 flex flex-wrap gap-2">
-          {AMENITY_ORDER.filter((id) => l.amenities.includes(id) || r.amenities.includes(id)).map((id) => {
+          {roomAm.map((id) => {
             const on = r.amenities.includes(id);
             return (
               <button key={id} type="button" aria-pressed={on} onClick={() => toggleAm(id)} className={`h-9 rounded-full border-2 px-3 text-sm font-semibold ${on ? 'border-teal bg-teal-soft' : 'border-line bg-white hover:border-muted'}`}>
@@ -228,6 +233,8 @@ function RoomForm({ l, r, onPatch, onRemove, issues }: { l: HostListing; r: Room
           })}
         </div>
         <p className="mt-1 text-xs text-muted">Список — из удобств объекта. Отметьте, что есть именно в этом номере.</p>
+        </>
+        )}
       </div>
 
       <Field label="Описание" note="необязательно">

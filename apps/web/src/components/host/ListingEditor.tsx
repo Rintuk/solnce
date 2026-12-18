@@ -863,6 +863,12 @@ function PriceStep({ l, update }: StepProps) {
             Все цены вводите <b>в сомах</b>. Гостям, которые выбрали доллары, тенге или рубли, сайт сам пересчитает по курсу Нацбанка.
           </span>
         </p>
+        {hasRooms(l) ? (
+          <p className="rounded-btn border border-line px-3 py-2.5 text-sm text-ink">
+            Цены за сутки, в выходные и по сезонам задаются <b>у каждой категории номеров</b> — на шаге «Номера». Гости увидят цену «от {formatPrice(l.pricePerNight, 'KGS')}».
+          </p>
+        ) : (
+        <>
         <Label htmlFor="price">Цена за сутки, в сомах</Label>
         <div className="relative">
           <input id="price" inputMode="numeric" value={p || ''} onChange={(e) => update({ pricePerNight: money(e.target.value, LIMITS.price[1]) })} placeholder="Например, 4500" aria-describedby="price-hint" className={`${inputCls} pr-16 text-xl font-bold`} />
@@ -879,6 +885,8 @@ function PriceStep({ l, update }: StepProps) {
           </div>
           <MoneyHint id="weekend-hint" value={l.weekendPrice ?? 0} onFix={(v) => update({ weekendPrice: v })} />
         </div>
+        </>
+        )}
         <div className="mt-5">
           <Label htmlFor="cleaning" note="необязательно">
             Уборка, один раз за проживание
@@ -889,7 +897,7 @@ function PriceStep({ l, update }: StepProps) {
           </div>
         </div>
       </Card>
-      <SeasonsCard l={l} update={update} />
+      {!hasRooms(l) && <SeasonsCard l={l} update={update} />}
       <Card>
         <Label note="необязательно">Доплаты</Label>
         <p className="mt-1 text-sm text-muted">Что гость оплачивает отдельно по договорённости: питомец, трансфер, ранний заезд, дрова для бани…</p>

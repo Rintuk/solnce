@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import type { HostListing } from '@solnce/types';
-import { amenities, formatNumber, formatPrice, hostPropertyIds, plural } from '@solnce/api-client';
+import { amenities, formatNumber, formatPrice, hasRooms, hostPropertyIds, plural } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
 import { HostShell } from '@/components/host/HostShell';
@@ -40,7 +40,7 @@ function summary(l: HostListing, step: StepId, booked = 0): string {
     case 'price':
       return l.pricePerNight
         ? [
-            `${formatPrice(l.pricePerNight)} / сутки`,
+            `${hasRooms(l) ? 'от ' : ''}${formatPrice(l.pricePerNight)} / сутки`,
             l.weekendPrice ? `выходные ${formatPrice(l.weekendPrice)}` : '',
             l.seasonalPrices?.length ? `особых цен: ${l.seasonalPrices.length}` : '',
             l.minNights && l.minNights > 1 ? `от ${l.minNights} суток` : '',
