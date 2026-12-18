@@ -210,14 +210,16 @@ export function stepIssues(l: HostListing, step: StepId): string[] {
       if (l.title.trim().length < LIMITS.title[0]) out.push(`Название — от ${LIMITS.title[0]} символов`);
       if (l.description.trim().length < LIMITS.description[0]) out.push(`Описание — от ${LIMITS.description[0]} символов`);
       // у объекта с номерами вместимость считается по категориям
-      if (!hasRooms(l) && (!Number.isFinite(l.guestsMax) || l.guestsMax < 1 || l.guestsMax > 30)) out.push('Сколько гостей можно разместить? (1–30)');
+      if (!canHaveRooms(l.type) && (!Number.isFinite(l.guestsMax) || l.guestsMax < 1 || l.guestsMax > 30)) out.push('Сколько гостей можно разместить? (1–30)');
       break;
     case 'rooms':
+      // пансионат, гостиница, хостел… — вместимость и цены только по категориям
+      if (canHaveRooms(l.type) && !hasRooms(l)) out.push('Добавьте хотя бы одну категорию номеров');
       for (const r of l.rooms ?? []) out.push(...roomIssues(r));
       break;
     case 'price':
       // у объекта с номерами цены — в категориях
-      if (hasRooms(l)) {
+      if (canHaveRooms(l.type)) {
         if (!Number.isFinite(l.cleaningFee) || l.cleaningFee < 0) out.push('Проверьте сумму за уборку');
         break;
       }

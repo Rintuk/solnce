@@ -678,11 +678,11 @@ function AboutStep({ l, update }: StepProps) {
                 По номерам: <b>до {roomsGuests(l)} {plural(roomsGuests(l), ['гостя', 'гостей', 'гостей'])}</b> одновременно. Изменить — на шаге «Номера».
               </>
             ) : (
-              <>Сколько гостей вы принимаете, посчитаем по номерам — добавьте их на следующем шаге «Номера». Сдаёте объект целиком? Укажите ниже.</>
+              <>Сколько гостей вы принимаете, посчитаем по номерам — добавьте их на следующем шаге «Номера».</>
             )}
           </p>
         ) : null}
-        {!hasRooms(l) && (
+        {!canHaveRooms(l.type) && (
           <div className="mt-2 divide-y divide-line">
             <Stepper label="Гостей" value={l.guestsMax} min={1} max={30} onChange={(v) => update({ guestsMax: v })} />
             <Stepper label="Спален" value={l.bedrooms} min={0} max={20} onChange={(v) => update({ bedrooms: v })} />
@@ -863,9 +863,9 @@ function PriceStep({ l, update }: StepProps) {
             Все цены вводите <b>в сомах</b>. Гостям, которые выбрали доллары, тенге или рубли, сайт сам пересчитает по курсу Нацбанка.
           </span>
         </p>
-        {hasRooms(l) ? (
+        {canHaveRooms(l.type) ? (
           <p className="rounded-btn border border-line px-3 py-2.5 text-sm text-ink">
-            Цены за сутки, в выходные и по сезонам задаются <b>у каждой категории номеров</b> — на шаге «Номера». Гости увидят цену «от {formatPrice(l.pricePerNight, 'KGS')}».
+            Цены за сутки, в выходные и по сезонам задаются <b>у каждой категории номеров</b> — на шаге «Номера».{hasRooms(l) && <> Гости увидят цену «от {formatPrice(l.pricePerNight, 'KGS')}».</>}
           </p>
         ) : (
         <>
@@ -897,7 +897,7 @@ function PriceStep({ l, update }: StepProps) {
           </div>
         </div>
       </Card>
-      {!hasRooms(l) && <SeasonsCard l={l} update={update} />}
+      {!canHaveRooms(l.type) && <SeasonsCard l={l} update={update} />}
       <Card>
         <Label note="необязательно">Доплаты</Label>
         <p className="mt-1 text-sm text-muted">Что гость оплачивает отдельно по договорённости: питомец, трансфер, ранний заезд, дрова для бани…</p>
