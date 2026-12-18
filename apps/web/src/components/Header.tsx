@@ -68,6 +68,8 @@ export function Header() {
               <HeaderLink href="/host/occupancy" icon="calendar" label="Занятость" />
               <HeaderLink href="/host/stats" icon="chart" label="Статистика" />
               <HeaderLink href="/host/demand" icon="radar" label="Спрос рядом" />
+              {/* посмотреть, как объект выглядит в поиске у гостей */}
+              <HeaderLink href="/" icon="search" label="Поиск жилья" />
             </>
           ) : signedIn ? (
             <>
@@ -83,6 +85,11 @@ export function Header() {
           <Avatar className="ml-1" />
         </nav>
         <div className="ml-auto flex items-center gap-1 md:hidden">
+          {isHost && (
+            <Link href="/" aria-label="Поиск жилья — как видят гости" className={`flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-white ${pathname === '/' ? 'text-coral-text' : 'text-ink'}`}>
+              <Icon name="search" size={22} />
+            </Link>
+          )}
           <RadarIndicator />
           <Bell chat={chatUnread} />
           <Avatar className="" />
