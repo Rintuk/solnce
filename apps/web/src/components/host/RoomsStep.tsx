@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { BedKind, DormGender, HostListing, RoomBath, RoomClosure, RoomFeatureId, RoomMeals, RoomType } from '@solnce/types';
 import { BATH_LABEL, BED_KINDS, ROOM_FEATURE_GROUPS, ROOM_FEATURES, beddingTotal, formatPrice, formatRange, roomFeatures, toISODate, unitsLabel } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
@@ -98,12 +98,31 @@ function RoomCard({ l, r, open, onToggle, onPatch, onRemove }: { l: HostListing;
   const issues = roomIssues(r);
   const bed = r.kind === 'bed';
   const photo = r.images[0];
+  const title = r.name.trim() || 'Новая категория';
+  const [ask, setAsk] = useState(false);
+  const askRef = useRef<HTMLDivElement>(null);
+  // кнопка внизу формы: вопрос появляется над карточкой — показываем его
+  useEffect(() => {
+    if (ask) askRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [ask]);
   return (
     <li className={`overflow-hidden rounded-card border-2 bg-white shadow-soft ${issues.length && !open ? 'border-coral/40' : 'border-transparent'}`}>
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 p-3 text-left">
+      {ask && (
+        <div ref={askRef} role="alertdialog" aria-label={`Удалить категорию «${title}»?`} className="flex flex-wrap items-center gap-2 bg-coral-soft px-3 py-2.5">
+          <p className="min-w-0 flex-1 text-sm font-semibold">Удалить категорию «{title}»?</p>
+          <button type="button" onClick={onRemove} className="btn-3d-danger h-9 rounded-btn bg-coral-text px-3 text-sm font-semibold text-white">
+            Удалить
+          </button>
+          <button type="button" onClick={() => setAsk(false)} className="btn-3d-light h-9 rounded-btn border border-line bg-white px-3 text-sm font-semibold">
+            Отмена
+          </button>
+        </div>
+      )}
+      <div className="flex items-center">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left">
         <span className="h-14 w-16 shrink-0 overflow-hidden rounded-btn bg-cream">{photo ? <PropertyPhoto src={photo} label={r.name} className="h-full w-full" /> : <span className="flex h-full items-center justify-center text-muted"><Icon name="home" size={22} /></span>}</span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{r.name.trim() || 'Новая категория'}</span>
+          <span className="block truncate font-semibold">{title}</span>
           <span className="block text-sm text-muted">
             {unitsLabel(r, r.count)}
             {r.price > 0 && ` · ${formatPrice(r.price, 'KGS')} ${bed ? 'за место' : 'за номер'}`}
@@ -111,8 +130,12 @@ function RoomCard({ l, r, open, onToggle, onPatch, onRemove }: { l: HostListing;
           {issues.length > 0 && !open && <span className="block text-xs font-semibold text-coral-text">Нужно дозаполнить</span>}
         </span>
         <Icon name="down" size={18} className={open ? 'rotate-180' : ''} />
-      </button>
-      {open && <RoomForm l={l} r={r} onPatch={onPatch} onRemove={onRemove} issues={issues} />}
+        </button>
+        <button type="button" onClick={() => setAsk(true)} aria-label={`Удалить категорию «${title}»`} title="Удалить категорию" className="mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-coral-soft hover:text-coral-text">
+          <Icon name="close" size={18} />
+        </button>
+      </div>
+      {open && <RoomForm l={l} r={r} onPatch={onPatch} onRemove={() => setAsk(true)} issues={issues} />}
     </li>
   );
 }
