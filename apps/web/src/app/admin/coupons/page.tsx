@@ -439,7 +439,6 @@ function PromoForm({
           </label>
         </div>
       </div>
-      <p className="mt-3 text-xs text-muted">Гость получает 3 балла за погашенный купон (не больше трёх раз в месяц), если у него включены баллы.</p>
       <div className="mt-4 flex gap-2">
         <button type="submit" disabled={!ok || busy} className="h-11 rounded-btn bg-coral px-5 font-semibold text-white disabled:opacity-50">
           {busy ? 'Сохраняем…' : 'Сохранить'}
