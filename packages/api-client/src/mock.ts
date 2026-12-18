@@ -139,7 +139,7 @@ export const properties: Property[] = [
   {
     id: 'morskoy-briz',
     frame: 'lake', // ТЕСТ: платная рамка
-    title: 'Вилла «Иссык-Куль бриз»',
+    title: 'Вилла с панорамой на озеро',
     type: 'house',
     categories: ['beachfront', 'villa', 'pool'],
     city: 'Чолпон-Ата',
@@ -168,7 +168,7 @@ export const properties: Property[] = [
   {
     id: 'cabana-ana',
     frame: 'sea', // ТЕСТ: платная рамка
-    title: 'Домик «Тихая бухта»',
+    title: 'Деревянный домик у берега',
     type: 'recreation',
     categories: ['beachfront', 'bungalow'],
     city: 'Бостери',
@@ -196,7 +196,7 @@ export const properties: Property[] = [
   },
   {
     id: 'changu-surf',
-    title: 'Лодж «Волна» для сапа и кайта',
+    title: 'Домик для любителей сапа и кайта',
     type: 'recreation',
     categories: ['surf', 'bungalow'],
     city: 'Тамчы',
@@ -281,7 +281,7 @@ export const properties: Property[] = [
   },
   {
     id: 'phuket-overwater',
-    title: 'Дом у воды «Лагуна»',
+    title: 'Дом у самой воды',
     type: 'house',
     categories: ['overwater', 'bungalow', 'beachfront'],
     city: 'Бактуу-Долоноту',
@@ -366,7 +366,7 @@ export const properties: Property[] = [
   // ТЕСТ: по два примера на каждую подборку. Квартира в пансионате — проверка, что она в «Квартирах», а не в «Отелях»
   {
     id: 'aurora-apart',
-    title: 'Квартира в пансионате «Аврора»',
+    title: 'Квартира в пансионате у пляжа',
     type: 'apartment',
     area: 'resort',
     categories: [],
@@ -395,7 +395,7 @@ export const properties: Property[] = [
   },
   {
     id: 'ala-too-guest',
-    title: 'Гостевой дом «Ала-Тоо»',
+    title: 'Гостевой дом в предгорьях',
     type: 'guesthouse',
     categories: [],
     city: 'Тамчы',
@@ -423,7 +423,7 @@ export const properties: Property[] = [
   },
   {
     id: 'goluboy-resort',
-    title: 'Номер в пансионате «Голубой Иссык-Куль»',
+    title: 'Номер в пансионате на первой линии',
     type: 'pension',
     area: 'resort',
     categories: [],
@@ -511,7 +511,7 @@ export const conversations: Conversation[] = [
     propertyId: 'morskoy-briz',
     withName: 'Айгуль',
     withInitials: 'А',
-    bookingLabel: 'Вилла «Иссык-Куль бриз»',
+    bookingLabel: 'Вилла с панорамой на озеро',
     unread: 1,
     messages: [
       { id: 'm1', from: 'them', text: 'Саламатсызбы, Михаил! Сизди күтүп жатабыз. Саат канчада келесиз?', translation: 'Здравствуйте, Михаил! Ждём вас. Во сколько вы приедете?', time: '10:12' },
@@ -525,7 +525,7 @@ export const conversations: Conversation[] = [
     propertyId: 'changu-surf',
     withName: 'Азамат',
     withInitials: 'А',
-    bookingLabel: 'Лодж «Волна» для сапа и кайта',
+    bookingLabel: 'Домик для любителей сапа и кайта',
     unread: 0,
     messages: [
       { id: 'm5', from: 'me', text: 'Можно взять сапборд для начинающих?', time: 'вчера' },

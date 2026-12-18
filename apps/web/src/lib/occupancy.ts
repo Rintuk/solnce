@@ -93,7 +93,7 @@ export function todaySummary(bookings: Booking[], ids: Set<string>, today: strin
 
 /**
  * Короткое название для шахматки — без расположения:
- * «Пансионат «Аврора» на первой линии · Чолпон-Ата» → «Пансионат «Аврора»»; без кавычек — до « · » или запятой
+ * «Пансионат «У Капи» на первой линии · Чолпон-Ата» → «Пансионат «У Капи»»; без кавычек — до « · » или запятой
  */
 export function shortTitle(title: string): string {
   const t = title.trim();

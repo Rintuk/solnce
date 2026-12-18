@@ -59,7 +59,7 @@ export const TYPE_HINTS: Record<PropertyType, TypeHints> = {
     },
   },
   hotel: {
-    title: 'Например: Гостиница «Ала-Тоо» в центре Каракола',
+    title: 'Например: Гостиница «У Капи» в центре Каракола',
     description: 'Где находится, ресепшен и часы заселения, завтрак, ресторан, парковка, трансфер, что рядом…',
     tips: {
       amenities: ROOM_AMEN,
@@ -76,7 +76,7 @@ export const TYPE_HINTS: Record<PropertyType, TypeHints> = {
     },
   },
   guesthouse: {
-    title: 'Например: Гостевой дом «Ала-Тоо» в Чолпон-Ате',
+    title: 'Например: Гостевой дом «У Капи» в Чолпон-Ате',
     description: 'Сколько комнат, где санузел — в номере или на этаже, есть ли кухня для гостей, завтрак, двор, сколько идти до пляжа…',
     tips: {
       amenities: ROOM_AMEN,
@@ -110,7 +110,7 @@ export const TYPE_HINTS: Record<PropertyType, TypeHints> = {
     },
   },
   pension: {
-    title: 'Например: Пансионат «Аврора» на первой линии',
+    title: 'Например: Пансионат «У Капи» на первой линии',
     description: 'Корпуса и территория, питание (сколько раз в день), свой пляж, бассейн, процедуры, детская площадка, сколько идти до озера…',
     tips: {
       amenities: ROOM_AMEN,

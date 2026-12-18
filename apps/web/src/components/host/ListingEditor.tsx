@@ -297,7 +297,7 @@ function PlaceStep({ l, update }: StepProps) {
             value={l.resort ?? ''}
             onChange={(e) => update({ resort: e.target.value, ...(e.target.value.trim() && !l.area ? { area: 'resort' as const } : {}) })}
             maxLength={80}
-            placeholder={l.area === 'private' ? 'Например: усадьба «У озера»' : 'Например: пансионат «Аврора»'}
+            placeholder={l.area === 'private' ? 'Например: усадьба «У озера»' : 'Например: пансионат «У Капи»'}
             className={inputCls}
           />
           <p className="mt-1.5 text-xs text-muted">Гости смогут найти жильё по этому названию.</p>
