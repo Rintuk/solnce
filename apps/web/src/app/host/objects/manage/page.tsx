@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import type { HostListing } from '@solnce/types';
-import { amenities, formatNumber, formatPrice, hasRooms, hostPropertyIds, plural } from '@solnce/api-client';
+import { amenities, canHaveRooms, facilitiesOf, facilityLabel, formatNumber, formatPrice, hasRooms, hostPropertyIds, plural, roomsSummary } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
 import { HostShell } from '@/components/host/HostShell';
@@ -26,10 +26,15 @@ function summary(l: HostListing, step: StepId, booked = 0): string {
     case 'photos':
       return `${l.images?.length ?? 0} фото`;
     case 'about':
-      return l.title ? `${l.title} · до ${l.guestsMax} ${plural(l.guestsMax, ['гостя', 'гостей', 'гостей'])}` : '—';
+      if (!l.title) return '—';
+      // у пансионата, отеля, хостела — номера и категории, а не общая вместимость
+      if (canHaveRooms(l.type)) return [l.title, roomsSummary(l)].filter(Boolean).join(' · ');
+      return `${l.title} · до ${l.guestsMax} ${plural(l.guestsMax, ['гостя', 'гостей', 'гостей'])}`;
     case 'amenities':
     {
-      const names = [...l.amenities.map((a) => amenities.find((x) => x.id === a)?.label ?? ''), ...(l.customAmenities ?? []).map((c) => c.label)];
+      const names = canHaveRooms(l.type)
+        ? [...facilitiesOf(l).map((f) => facilityLabel(f.id)), ...(l.customAmenities ?? []).map((c) => c.label)]
+        : [...l.amenities.map((a) => amenities.find((x) => x.id === a)?.label ?? ''), ...(l.customAmenities ?? []).map((c) => c.label)];
       return names.length ? names.slice(0, 3).join(', ') + (names.length > 3 ? ` и ещё ${names.length - 3}` : '') : 'Не указаны';
     }
     case 'activities':

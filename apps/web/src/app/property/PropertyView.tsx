@@ -27,7 +27,7 @@ import {
   plural,
   quote,
   roomFree,
-  roomsGuests,
+  roomsUnitsWord,
   roomsUnits,
   suggestDates,
   unitsLabel,
@@ -305,11 +305,11 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
           </header>
 
           <section aria-label="Характеристики" className="-mt-4">
-            <ul className={`grid gap-1.5 sm:gap-2.5 ${withRooms && !p.areaM2 ? 'grid-cols-3' : 'grid-cols-4'}`}>
+            <ul className={`grid gap-1.5 sm:gap-2.5 ${withRooms ? (p.areaM2 ? 'grid-cols-3' : 'grid-cols-2') : 'grid-cols-4'}`}>
               {(withRooms
                 ? ([
-                    { icon: 'users', value: roomsGuests(p), label: plural(roomsGuests(p), ['гость', 'гостя', 'гостей']) },
-                    { icon: 'door', value: roomsUnits(p), label: rooms.every((r) => r.kind === 'bed') ? plural(roomsUnits(p), ['место', 'места', 'мест']) : rooms.some((r) => r.kind === 'bed') ? 'мест и номеров' : plural(roomsUnits(p), ['номер', 'номера', 'номеров']) },
+                    // общую вместимость не показываем: гость выбирает номер, а не объект
+                    { icon: 'door', value: roomsUnits(p), label: roomsUnitsWord(p) },
                     { icon: 'list', value: rooms.length, label: plural(rooms.length, ['категория', 'категории', 'категорий']) },
                     { icon: 'area', value: p.areaM2, label: 'м²' },
                   ] as const)

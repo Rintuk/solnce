@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Property } from '@solnce/types';
-import { formatMeters, formatNumber, formatPrice, getHost, placeDistance, plural } from '@solnce/api-client';
+import { formatMeters, formatNumber, formatPrice, getHost, hasRooms, placeDistance, plural, roomsSummary } from '@solnce/api-client';
 import type { PropertyType } from '@solnce/types';
 import { CardPhotos } from './CardPhotos';
 import { FavoriteButton } from './FavoriteButton';
@@ -110,7 +110,7 @@ function CardBodyBelow({ property, compact = false, linkQuery = '' }: { property
             {typeLabel(property.type)} · {property.city}
           </p>
           <p className="truncate text-[13px] leading-snug text-muted">
-            {[property.areaM2 > 0 && `${property.areaM2} м²`, property.guestsMax > 0 && `до ${property.guestsMax} ${plural(property.guestsMax, ['гостя', 'гостей', 'гостей'])}`]
+            {[property.areaM2 > 0 && `${property.areaM2} м²`, hasRooms(property) ? roomsSummary(property, false) : property.guestsMax > 0 && `до ${property.guestsMax} ${plural(property.guestsMax, ['гостя', 'гостей', 'гостей'])}`]
               .filter(Boolean)
               .join(' · ')}
           </p>

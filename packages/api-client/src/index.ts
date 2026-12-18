@@ -350,6 +350,21 @@ export const hasRooms = (p: Pick<Property, 'rooms'>) => (p.rooms?.length ?? 0) >
 export const roomsGuests = (p: Pick<Property, 'rooms'>) => (p.rooms ?? []).reduce((s, r) => s + (r.kind === 'bed' ? 1 : r.guests) * r.count, 0);
 /** Сколько всего номеров (мест) у объекта */
 export const roomsUnits = (p: Pick<Property, 'rooms'>) => (p.rooms ?? []).reduce((s, r) => s + r.count, 0);
+/** Слово к числу номеров: «номеров», «мест», у смешанного хостела — «мест и номеров» */
+export function roomsUnitsWord(p: Pick<Property, 'rooms'>): string {
+  const rooms = p.rooms ?? [];
+  const n = roomsUnits(p);
+  if (rooms.length && rooms.every((r) => r.kind === 'bed')) return plural(n, ['место', 'места', 'мест']);
+  if (rooms.some((r) => r.kind === 'bed')) return 'мест и номеров';
+  return plural(n, ['номер', 'номера', 'номеров']);
+}
+/** «12 номеров · 3 категории» — вместо общей вместимости у пансионата, отеля, хостела */
+export function roomsSummary(p: Pick<Property, 'rooms'>, withCategories = true): string {
+  const k = (p.rooms ?? []).length;
+  if (!k) return '';
+  const units = `${roomsUnits(p)} ${roomsUnitsWord(p)}`;
+  return withCategories ? `${units} · ${k} ${plural(k, ['категория', 'категории', 'категорий'])}` : units;
+}
 
 /** Цена суток категории: особый период → выходные → обычная */
 export function roomPriceForDate(r: RoomType, date: string): number {

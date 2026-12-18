@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { RoomsStep } from './RoomsStep';
 import type { AmenityId, ExperienceId, Facility, FacilityId, HostListing, RuleId, Scene, SeasonalPrice } from '@solnce/types';
-import { amenities, experiences as catalog, FACILITIES, FACILITY_GROUPS, facilitiesOf, legacyAmenitiesLeft, formatMeters, formatPrice, formatRange, HOST_LANGUAGES, houseRules, KGS_PER_USD, canHaveRooms, hasRooms, plural, regions, roomsGuests, settlements, toISODate } from '@solnce/api-client';
+import { amenities, experiences as catalog, FACILITIES, FACILITY_GROUPS, facilitiesOf, legacyAmenitiesLeft, formatMeters, formatPrice, formatRange, HOST_LANGUAGES, houseRules, KGS_PER_USD, canHaveRooms, hasRooms, regions, roomsSummary, settlements, toISODate } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
 import { usePhoneGate } from '@/components/PhoneVerify';
 import { PropertyCard } from '@/components/PropertyCard';
@@ -669,16 +669,16 @@ function AboutStep({ l, update }: StepProps) {
         </div>
       </Card>
       <Card>
-        <Label>Вместимость</Label>
+        <Label>{canHaveRooms(l.type) ? 'Номера' : 'Вместимость'}</Label>
         {canHaveRooms(l.type) ? (
           // у гостиничных типов гостей считаем по номерам
           <p className="mt-2 rounded-btn bg-sand-soft px-3 py-2.5 text-sm text-ink">
             {hasRooms(l) ? (
               <>
-                По номерам: <b>до {roomsGuests(l)} {plural(roomsGuests(l), ['гостя', 'гостей', 'гостей'])}</b> одновременно. Изменить — на шаге «Номера».
+                <b>{roomsSummary(l)}</b>. Изменить — на шаге «Номера».
               </>
             ) : (
-              <>Сколько гостей вы принимаете, посчитаем по номерам — добавьте их на следующем шаге «Номера».</>
+              <>Номера и их категории добавите на следующем шаге «Номера».</>
             )}
           </p>
         ) : null}
