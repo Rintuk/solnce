@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useViews } from '@/lib/views';
 import { useDemand } from '@/lib/offers';
+import { shortTitle } from '@/lib/occupancy';
 import { canWrite, useGuestRatings, useReviewTasks } from '@/lib/reviews';
 
 /** Панель хозяина: то, что нужно каждый день — запросы на бронь и календарь */
@@ -118,7 +119,7 @@ export default function HostPage() {
               .map((i) => (
                 <li key={i.id}>
                   <Link href={routes.edit(i.id, 'calendar')} className="btn-3d-light flex h-11 items-center justify-between gap-2 rounded-btn border border-line px-3 text-sm font-semibold hover:border-muted">
-                    <span className="truncate">{i.property.title}</span>
+                    <span className="truncate" title={i.property.title}>{shortTitle(i.property.title)}</span>
                     <Icon name="calendar" size={18} className="shrink-0 text-teal-text" />
                   </Link>
                 </li>
