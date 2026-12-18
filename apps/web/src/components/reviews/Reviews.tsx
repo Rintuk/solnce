@@ -138,7 +138,7 @@ export function ReviewForm({ task, onSubmit, onCancel }: { task: ReviewTask; onS
 }
 
 /** Карточка отзыва; canReply — тот, о ком отзыв, может ответить один раз */
-export function ReviewCard({ r, canReply, onReply, replyAuthor = 'Ответ хозяина' }: { r: ReviewRow; canReply?: boolean; onReply?: (text: string) => Promise<{ error?: string }>; replyAuthor?: string }) {
+export function ReviewCard({ r, canReply, onReply, replyAuthor = 'Ответ хозяина', tag }: { r: ReviewRow; canReply?: boolean; onReply?: (text: string) => Promise<{ error?: string }>; replyAuthor?: string; tag?: string }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -160,7 +160,10 @@ export function ReviewCard({ r, canReply, onReply, replyAuthor = 'Ответ х�
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sand font-display text-lg font-bold">{name[0]?.toUpperCase()}</span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{name}</p>
-          <p className="text-xs text-muted">{stayLabel(r.stay_month ?? r.created_at)}</p>
+          <p className="text-xs text-muted">
+            {stayLabel(r.stay_month ?? r.created_at)}
+            {tag && <> · {tag}</>}
+          </p>
         </div>
         <Stars value={r.rating} size={14} />
       </div>

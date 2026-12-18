@@ -21,6 +21,8 @@ export interface ReviewRow {
   author_id: string | null;
   target_id: string | null;
   listing_id: string | null;
+  /** Категория номера из брони (пансионат, отель, хостел) — для оценки именно этого номера */
+  room_id?: string | null;
   author_name: string;
   rating: number;
   scores: Record<string, number>;
@@ -278,7 +280,7 @@ export function useListingReviews(listingId: string, enabled = true) {
       setItems(own);
       return;
     }
-    const { data, error } = await c.from('reviews').select('*').eq('listing_id', listingId).eq('direction', 'guest').order('created_at', { ascending: false }).limit(60);
+    const { data, error } = await c.from('reviews').select('*').eq('listing_id', listingId).eq('direction', 'guest').order('created_at', { ascending: false }).limit(200);
     if (error) console.warn('[reviews] отзывы объявления:', error.message);
     setItems([...own, ...((data ?? []) as ReviewRow[]).filter(reviewOpen)]);
   }, [listingId, enabled]);
@@ -331,6 +333,21 @@ export async function fetchGuestReviews(guestId: string): Promise<ReviewRow[]> {
 }
 
 /** Средние по пунктам (только где есть оценки) */
+/** Оценки по пунктам, которые относятся к номеру (общение с хозяином — к объекту в целом) */
+export const ROOM_SCORE_IDS = ['clean', 'accuracy', 'value'];
+
+/** Оценка гостей по каждому номеру: средняя и сколько отзывов */
+export function roomRatings(list: ReviewRow[]): Record<string, { rating: number; count: number }> {
+  const out: Record<string, { rating: number; count: number }> = {};
+  for (const r of list) {
+    if (!r.room_id) continue;
+    const o = (out[r.room_id] ??= { rating: 0, count: 0 });
+    o.rating = (o.rating * o.count + r.rating) / (o.count + 1);
+    o.count += 1;
+  }
+  return out;
+}
+
 export function scoreAverages(list: ReviewRow[], side: ReviewSide): { id: string; label: string; value: number }[] {
   return SCORE_ITEMS[side]
     .map((s) => {

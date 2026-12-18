@@ -7,6 +7,8 @@ import { Icon } from '@/components/Icon';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
 import { Stepper } from '@/components/Stepper';
+import { ReviewCard, ScoreBars } from '@/components/reviews/Reviews';
+import { ROOM_SCORE_IDS, formatRating, scoreAverages, type ReviewRow } from '@/lib/reviews';
 import { DORM_LABEL, MEALS_LABEL } from '@/lib/listings';
 
 /**
@@ -25,6 +27,7 @@ export function RoomDetails({
   selectable,
   onPick,
   onClose,
+  reviews = [],
 }: {
   p: Property;
   r: RoomType;
@@ -39,6 +42,8 @@ export function RoomDetails({
   selectable: boolean;
   onPick: (units: number | null) => void;
   onClose: () => void;
+  /** Отзывы гостей, которые жили в этом номере */
+  reviews?: ReviewRow[];
 }) {
   const images = r.images.length ? r.images : (p.images ?? []).slice(0, 1);
   const [i, setI] = useState(Math.min(start, Math.max(0, images.length - 1)));
@@ -201,6 +206,32 @@ export function RoomDetails({
                 </div>
               </section>
             )}
+            {/* оценки и отзывы именно этого номера */}
+            <section>
+              <h3 className="font-semibold">Отзывы об этом {bed ? 'месте' : 'номере'}</h3>
+              {reviews.length === 0 ? (
+                <p className="mt-1 text-sm text-muted">Пока нет — отзыв оставляют гости, которые здесь жили.</p>
+              ) : (
+                <>
+                  <p className="mt-1 flex items-center gap-1.5">
+                    <Icon name="star" size={16} filled className="text-[#E8A33D]" />
+                    <b>{formatRating(reviews.reduce((n, x) => n + x.rating, 0) / reviews.length, 1)}</b>
+                    <span className="text-sm text-muted">
+                      · {reviews.length} {plural(reviews.length, ['отзыв', 'отзыва', 'отзывов'])}
+                    </span>
+                  </p>
+                  <div className="mt-3">
+                    <ScoreBars items={scoreAverages(reviews, 'guest').filter((x) => ROOM_SCORE_IDS.includes(x.id))} />
+                  </div>
+                  <ul className="mt-3 space-y-3">
+                    {reviews.slice(0, 3).map((x) => (
+                      <ReviewCard key={x.id} r={x} />
+                    ))}
+                  </ul>
+                  {reviews.length > 3 && <p className="mt-2 text-sm text-muted">Ещё {reviews.length - 3} — в разделе «Отзывы» на странице объекта.</p>}
+                </>
+              )}
+            </section>
             {shared.length > 0 && (
               <section>
                 <h3 className="font-semibold">На территории</h3>

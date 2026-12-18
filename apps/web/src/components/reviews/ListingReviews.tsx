@@ -9,6 +9,12 @@ import { ReviewCard, ScoreBars } from '@/components/reviews/Reviews';
 import { useAuth } from '@/lib/auth';
 import { formatRating, scoreAverages, useListingReviews } from '@/lib/reviews';
 
+/** «Номер: Стандарт» — в каком номере жил гость */
+const roomTag = (p: Property, id?: string | null) => {
+  const r = id ? p.rooms?.find((x) => x.id === id) : undefined;
+  return r ? `${r.kind === 'bed' ? 'Место' : 'Номер'}: ${r.name}` : undefined;
+};
+
 /** Адрес страницы со всеми отзывами объявления */
 export const allReviewsHref = (id: string) => `/property/reviews?id=${encodeURIComponent(id)}`;
 
@@ -49,7 +55,7 @@ export function ListingReviews({ p, mine, limit }: { p: Property; mine: boolean;
       <ul className={`mt-5 grid gap-4 ${limit ? '' : 'md:grid-cols-2'}`}>
         {shown.map((x) =>
           x.kind === 'db' ? (
-            <ReviewCard key={x.r.id} r={x.r} canReply={mine && !!user && x.r.target_id === user.id} onReply={(text) => reply(x.r.id, text)} />
+            <ReviewCard key={x.r.id} r={x.r} tag={roomTag(p, x.r.room_id)} canReply={mine && !!user && x.r.target_id === user.id} onReply={(text) => reply(x.r.id, text)} />
           ) : (
             <li key={x.m.id} className="rounded-card bg-white p-5 shadow-soft">
               <p className="font-semibold">{x.m.author}</p>
