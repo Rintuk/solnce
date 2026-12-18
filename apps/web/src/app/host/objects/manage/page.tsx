@@ -9,7 +9,7 @@ import { Icon } from '@/components/Icon';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
 import { HostShell } from '@/components/host/HostShell';
 import { Kapi } from '@/components/kapi/Kapi';
-import { STATUS_LABEL, stepsFor, TYPE_OPTIONS, normalize, publishIssues, stepIssues, type StepId } from '@/lib/listings';
+import { STATUS_LABEL, hasResortArea, stepsFor, TYPE_OPTIONS, normalize, publishIssues, stepIssues, type StepId } from '@/lib/listings';
 import { deletePhoto } from '@/lib/photos';
 import { useEditableListing, useOwnListings } from '@/lib/useOwnListings';
 import { routes } from '@/lib/routes';
@@ -22,7 +22,7 @@ import { usePhoneGate } from '@/components/PhoneVerify';
 function summary(l: HostListing, step: StepId, booked = 0): string {
   switch (step) {
     case 'place':
-      return [TYPE_OPTIONS.find((t) => t.id === l.type)?.label, l.settlement, l.resort?.trim(), l.area === 'private' ? 'Частный сектор' : l.area === 'resort' && !l.resort?.trim() ? 'Пансионат' : ''].filter(Boolean).join(' · ') || '—';
+      return [TYPE_OPTIONS.find((t) => t.id === l.type)?.label, l.settlement, ...(hasResortArea(l.type) ? [l.resort?.trim(), l.area === 'private' ? 'Частный сектор' : l.area === 'resort' && !l.resort?.trim() ? 'Пансионат' : ''] : [])].filter(Boolean).join(' · ') || '—';
     case 'photos':
       return `${l.images?.length ?? 0} фото`;
     case 'about':

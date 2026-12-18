@@ -16,7 +16,7 @@ import { HostCalendar } from '@/components/host/HostCalendar';
 import { PinPicker } from '@/components/host/PinPicker';
 import { CustomExperiencesEditor, CustomOptionsEditor, PaidToggle } from '@/components/host/CustomOptions';
 import { useApp } from '@/lib/store';
-import { AMENITY_ORDER, LANDMARKS, LIMITS, SCENE_OPTIONS, STEP_TIPS, stepsFor, TYPE_OPTIONS, isKnownSettlement, normalize, publishIssues, stepIssues, type StepId } from '@/lib/listings';
+import { AMENITY_ORDER, LANDMARKS, LIMITS, SCENE_OPTIONS, STEP_TIPS, stepsFor, TYPE_OPTIONS, hasResortArea, isKnownSettlement, normalize, publishIssues, stepIssues, type StepId } from '@/lib/listings';
 import { PHOTO_LIMITS, compressImage, deletePhoto, savePhoto } from '@/lib/photos';
 import { routes } from '@/lib/routes';
 import { hintsFor } from '@/lib/typeHints';
@@ -287,6 +287,7 @@ function PlaceStep({ l, update }: StepProps) {
 
         <SettlementPicker l={l} update={update} />
 
+        {hasResortArea(l.type) && (
         <div className="mt-5">
           <Label htmlFor="resort" note="необязательно">
             {l.area === 'private' ? 'Название гостевого дома или усадьбы' : 'Название пансионата или дома отдыха'}
@@ -321,6 +322,7 @@ function PlaceStep({ l, update }: StepProps) {
             ))}
           </div>
         </div>
+        )}
 
         <div className="mt-5">
           <Label htmlFor="address" note="необязательно">

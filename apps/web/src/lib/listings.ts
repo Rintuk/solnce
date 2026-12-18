@@ -406,3 +406,9 @@ export function isOwn(listings: HostListing[], ownerId: string | undefined, id: 
 export function experienceOwnPrice(l: HostListing, id: ExperienceId): number | undefined {
   return l.experiencePrices?.[id];
 }
+
+/**
+ * «Пансионат / Частный сектор» и название пансионата — только у жилья, которое сдают внутри пансионата или отдельно:
+ * дом, таунхаус, квартира, юрта. У палатки и у гостиничных типов (сами — заведение) не спрашиваем и не показываем.
+ */
+export const hasResortArea = (type: PropertyType) => type === 'house' || type === 'townhouse' || type === 'apartment' || type === 'yurt';

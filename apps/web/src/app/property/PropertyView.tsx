@@ -47,7 +47,7 @@ import { Stepper } from '@/components/Stepper';
 import { Kapi, experiencePose, isKapiPose } from '@/components/kapi/Kapi';
 import { useAuth, useRole } from '@/lib/auth';
 import { useApp } from '@/lib/store';
-import { isOwn } from '@/lib/listings';
+import { hasResortArea, isOwn } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import { chatId } from '@/lib/chats';
 import { recordView, useViews } from '@/lib/views';
@@ -293,7 +293,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
                 <Icon name="pin" size={16} />
                 {p.country}, {placeDistance(p)}
               </span>
-              {[p.resort?.trim(), p.area === 'private' ? 'Частный сектор' : p.area === 'resort' && !p.resort?.trim() ? 'Пансионат' : '']
+              {(hasResortArea(p.type) ? [p.resort?.trim(), p.area === 'private' ? 'Частный сектор' : p.area === 'resort' && !p.resort?.trim() ? 'Пансионат' : ''] : [])
                 .filter(Boolean)
                 .map((t) => (
                   <span key={t} className="flex items-center gap-2">
