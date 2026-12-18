@@ -3,7 +3,7 @@
  * Сейчас работает на моковых данных; при подключении бэкенда (этап 3)
  * реализация функций заменится запросами к API, сигнатуры останутся.
  */
-import type { AmenityId, BedKind, CategoryId, RoomFeatureId, Guests, Host, HostListing, Property, PropertyType, RoomType, SearchFilters, Trip } from '@solnce/types';
+import type { AmenityId, BedKind, CategoryId, Facility, FacilityId, RoomFeatureId, Guests, Host, HostListing, Property, PropertyType, RoomType, SearchFilters, Trip } from '@solnce/types';
 import * as mock from './mock';
 import { addDays, diffDays, fromISODate, plural, startOfToday, toISODate } from './format';
 
@@ -469,6 +469,68 @@ export function roomHighlights(r: Pick<RoomType, 'features' | 'amenities' | 'bat
   }
   return out.slice(0, n);
 }
+
+/* ---------- «На территории»: что доступно всем гостям объекта с номерами ---------- */
+export type FacilityGroup = 'beach' | 'food' | 'rest' | 'kids' | 'service';
+export const FACILITY_GROUPS: { id: FacilityGroup; title: string }[] = [
+  { id: 'beach', title: 'Пляж и бассейн' },
+  { id: 'food', title: 'Питание' },
+  { id: 'rest', title: 'Отдых и здоровье' },
+  { id: 'kids', title: 'Для детей' },
+  { id: 'service', title: 'Услуги' },
+];
+/** Порядок важен: первые отмеченные попадают в главное на странице объекта */
+export const FACILITIES: { id: FacilityId; label: string; group: FacilityGroup }[] = [
+  { id: 'beach_own', label: 'Свой пляж', group: 'beach' },
+  { id: 'pool_outdoor', label: 'Открытый бассейн', group: 'beach' },
+  { id: 'pool_indoor', label: 'Крытый бассейн', group: 'beach' },
+  { id: 'canteen', label: 'Столовая', group: 'food' },
+  { id: 'restaurant', label: 'Ресторан', group: 'food' },
+  { id: 'sauna', label: 'Баня или сауна', group: 'rest' },
+  { id: 'wifi_area', label: 'Wi-Fi на территории', group: 'service' },
+  { id: 'parking', label: 'Парковка', group: 'service' },
+  { id: 'playground', label: 'Детская площадка', group: 'kids' },
+  { id: 'bbq', label: 'Мангалы и беседки', group: 'food' },
+  { id: 'sunbeds', label: 'Шезлонги и зонты', group: 'beach' },
+  { id: 'pool_kids', label: 'Детский бассейн', group: 'beach' },
+  { id: 'cafe_bar', label: 'Кафе или бар', group: 'food' },
+  { id: 'shared_kitchen', label: 'Общая кухня', group: 'food' },
+  { id: 'massage', label: 'Массаж и процедуры', group: 'rest' },
+  { id: 'gym', label: 'Тренажёрный зал', group: 'rest' },
+  { id: 'sports_ground', label: 'Спортплощадка', group: 'rest' },
+  { id: 'table_tennis', label: 'Настольный теннис', group: 'rest' },
+  { id: 'billiards', label: 'Бильярд', group: 'rest' },
+  { id: 'kids_club', label: 'Детская комната, аниматоры', group: 'kids' },
+  { id: 'reception_24', label: 'Ресепшен 24 часа', group: 'service' },
+  { id: 'parking_guarded', label: 'Охраняемая парковка', group: 'service' },
+  { id: 'transfer', label: 'Трансфер', group: 'service' },
+  { id: 'laundry', label: 'Прачечная', group: 'service' },
+  { id: 'luggage', label: 'Хранение багажа', group: 'service' },
+  { id: 'elevator', label: 'Лифт', group: 'service' },
+  { id: 'security', label: 'Охрана', group: 'service' },
+  { id: 'medical', label: 'Медпункт', group: 'service' },
+  { id: 'conference', label: 'Конференц-зал', group: 'service' },
+];
+export const facilityLabel = (id: FacilityId) => FACILITIES.find((f) => f.id === id)?.label ?? id;
+
+/** Старые удобства объекта → пункты «На территории» */
+const LEGACY_FACILITY: Partial<Record<AmenityId, FacilityId>> = {
+  beach_first_line: 'beach_own', private_pool: 'pool_outdoor', parking: 'parking', sauna: 'sauna', bbq_area: 'bbq',
+  airport_transfer: 'transfer', fast_wifi: 'wifi_area', kitchen: 'shared_kitchen', washer: 'laundry',
+};
+
+/** «На территории» в порядке важности (с учётом старых удобств объекта) */
+export function facilitiesOf(p: Pick<Property, 'facilities' | 'amenities'>): Facility[] {
+  const map = new Map<FacilityId, Facility>();
+  for (const f of p.facilities ?? []) map.set(f.id, f);
+  for (const a of p.amenities ?? []) {
+    const id = LEGACY_FACILITY[a];
+    if (id && !map.has(id)) map.set(id, { id });
+  }
+  return FACILITIES.filter((f) => map.has(f.id)).map((f) => map.get(f.id)!);
+}
+/** Старые удобства объекта, которых нет в «На территории» (кондиционер, ТВ…) */
+export const legacyAmenitiesLeft = (p: Pick<Property, 'amenities'>) => (p.amenities ?? []).filter((a) => !LEGACY_FACILITY[a]);
 
 /** «2 номера», «3 места» */
 export function unitsLabel(r: Pick<RoomType, 'kind'>, n: number): string {

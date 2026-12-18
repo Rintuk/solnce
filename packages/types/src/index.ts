@@ -158,6 +158,22 @@ export interface Property {
    * Есть категории — гость бронирует категорию и число номеров (мест), цена и вместимость — из категории.
    */
   rooms?: RoomType[];
+  /** «На территории» (пансионат, отель, хостел…): что доступно всем гостям; paid — за доплату */
+  facilities?: Facility[];
+}
+
+/** Что есть на территории объекта с номерами */
+export type FacilityId =
+  | 'beach_own' | 'sunbeds' | 'pool_outdoor' | 'pool_indoor' | 'pool_kids'
+  | 'canteen' | 'restaurant' | 'cafe_bar' | 'shared_kitchen' | 'bbq'
+  | 'sauna' | 'massage' | 'gym' | 'sports_ground' | 'table_tennis' | 'billiards'
+  | 'playground' | 'kids_club'
+  | 'reception_24' | 'wifi_area' | 'parking' | 'parking_guarded' | 'transfer' | 'laundry'
+  | 'luggage' | 'elevator' | 'security' | 'medical' | 'conference';
+export interface Facility {
+  id: FacilityId;
+  /** За доплату (иначе бесплатно для гостей) */
+  paid?: boolean;
 }
 
 /** Номер целиком или место в общем номере (хостел) */

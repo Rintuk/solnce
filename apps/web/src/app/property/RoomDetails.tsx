@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { Property, RoomType } from '@solnce/types';
-import { BATH_LABEL, ROOM_FEATURE_GROUPS, ROOM_FEATURES, bedsLabel, formatPrice, getAmenity, plural, roomFeatures, unitsLabel } from '@solnce/api-client';
+import { BATH_LABEL, ROOM_FEATURE_GROUPS, ROOM_FEATURES, bedsLabel, facilitiesOf, facilityLabel, formatPrice, plural, roomFeatures, unitsLabel } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { PropertyPhoto } from '@/components/PropertyPhoto';
@@ -86,7 +86,7 @@ export function RoomDetails({
   if (r.areaM2) facts.push({ icon: 'area', text: `${r.areaM2} м²` });
   if (r.bath) facts.push({ icon: 'bath', text: BATH_LABEL[r.bath] });
 
-  const shared = p.amenities.map((a) => getAmenity(a)?.label).filter(Boolean) as string[];
+  const shared = [...facilitiesOf(p).map((f) => facilityLabel(f.id) + (f.paid ? ' (за доплату)' : '')), ...(p.customAmenities ?? []).map((c) => c.label)];
 
   return (
     <>

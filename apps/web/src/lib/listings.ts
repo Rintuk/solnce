@@ -250,7 +250,11 @@ export function stepIssues(l: HostListing, step: StepId): string[] {
 
 /** Шаги редактора для этого объявления: «Номера» — только у пансионатов, гостевых домов, хостелов, гостиниц */
 export function stepsFor(l: Pick<HostListing, 'type'>) {
-  return STEPS.filter((s) => s.id !== 'rooms' || canHaveRooms(l.type));
+  const rooms = canHaveRooms(l.type);
+  return STEPS.filter((s) => s.id !== 'rooms' || rooms).map((s) =>
+    // У пансионата, отеля, хостела удобства номера — в «Номерах», здесь — общее для всех гостей
+    s.id === 'amenities' && rooms ? { ...s, title: 'На территории', short: 'Территория' } : s,
+  );
 }
 
 /** Недочёты одной категории номеров */

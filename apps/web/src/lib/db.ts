@@ -98,6 +98,7 @@ export function rowToListing(r: Row): HostListing {
     weekendPrice: typeof r.weekend_price === 'number' ? r.weekend_price : undefined,
     seasonalPrices: arr(r.seasonal_prices),
     rooms: arr(r.rooms),
+    facilities: Array.isArray(r.facilities) ? (r.facilities as HostListing['facilities']) : undefined,
     minNights: num(r.min_nights, 1),
     freeCancellation: r.free_cancellation !== false,
     blockedDates: arr<string>(r.blocked_dates),
@@ -152,6 +153,8 @@ export function listingToRow(l: HostListing): Row {
     weekend_price: l.weekendPrice || null,
     seasonal_prices: l.seasonalPrices ?? [],
     rooms: l.rooms ?? [],
+    // Нет поля (до миграции 048 и хозяин не трогал) — не пишем
+    ...(l.facilities ? { facilities: l.facilities } : {}),
     min_nights: l.minNights ?? 1,
     free_cancellation: l.freeCancellation,
     blocked_dates: l.blockedDates,

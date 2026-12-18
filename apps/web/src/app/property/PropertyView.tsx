@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AmenityId } from '@solnce/types';
 import {
+  canHaveRooms,
   APPROX_RADIUS_M,
   approxLocation,
   circlePolygon,
@@ -32,6 +33,7 @@ import {
   unitsLabel,
 } from '@solnce/api-client';
 import { RoomsList, roomGuestsMax, type RoomPick } from './RoomsList';
+import { Territory } from './Territory';
 import { BrandMap } from '@/components/BrandMap';
 import { Calendar, type Range } from '@/components/Calendar';
 import { FavoriteButton } from '@/components/FavoriteButton';
@@ -365,7 +367,9 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
             <p className="mt-3 leading-relaxed text-ink/90 [overflow-wrap:anywhere]">{p.description}</p>
           </section>
 
-          {(p.amenities.length > 0 || (p.customAmenities?.length ?? 0) > 0) && (
+          {canHaveRooms(p.type) && <Territory p={p} />}
+
+          {!canHaveRooms(p.type) && (p.amenities.length > 0 || (p.customAmenities?.length ?? 0) > 0) && (
             <section>
               <h2 className="font-display text-2xl font-bold">Удобства</h2>
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">

@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { RoomsStep } from './RoomsStep';
-import type { AmenityId, ExperienceId, HostListing, RuleId, Scene, SeasonalPrice } from '@solnce/types';
-import { amenities, experiences as catalog, formatMeters, formatPrice, formatRange, HOST_LANGUAGES, houseRules, KGS_PER_USD, canHaveRooms, hasRooms, plural, regions, roomsGuests, settlements, toISODate } from '@solnce/api-client';
+import type { AmenityId, ExperienceId, Facility, FacilityId, HostListing, RuleId, Scene, SeasonalPrice } from '@solnce/types';
+import { amenities, experiences as catalog, FACILITIES, FACILITY_GROUPS, facilitiesOf, legacyAmenitiesLeft, formatMeters, formatPrice, formatRange, HOST_LANGUAGES, houseRules, KGS_PER_USD, canHaveRooms, hasRooms, plural, regions, roomsGuests, settlements, toISODate } from '@solnce/api-client';
 import { Icon } from '@/components/Icon';
 import { usePhoneGate } from '@/components/PhoneVerify';
 import { PropertyCard } from '@/components/PropertyCard';
@@ -744,6 +744,7 @@ function LanguagesCard({ l, update }: StepProps) {
 
 /* ---------- 4. Удобства ---------- */
 function AmenitiesStep({ l, update }: StepProps) {
+  if (canHaveRooms(l.type)) return <FacilitiesStep l={l} update={update} />;
   const toggle = (id: AmenityId) => update({ amenities: l.amenities.includes(id) ? l.amenities.filter((a) => a !== id) : [...l.amenities, id] });
   return (
     <div>
@@ -769,6 +770,61 @@ function AmenitiesStep({ l, update }: StepProps) {
         onChange={(customAmenities) => update({ customAmenities })}
         addLabel="Своё удобство"
         placeholder="Например: «Тапчан во дворе», «Самовар»"
+      />
+    </div>
+  );
+}
+
+/* ---------- 4. На территории (пансионат, отель, хостел…) ---------- */
+function FacilitiesStep({ l, update }: StepProps) {
+  // Старые удобства объекта переносим в «На территории» при первом изменении
+  const list = facilitiesOf(l);
+  const save = (next: Facility[]) => update({ facilities: next, amenities: legacyAmenitiesLeft(l) });
+  const get = (id: FacilityId) => list.find((f) => f.id === id);
+  const toggle = (id: FacilityId) => save(get(id) ? list.filter((f) => f.id !== id) : [...list, { id }]);
+  const setPaid = (id: FacilityId, paid: boolean) => save(list.map((f) => (f.id === id ? (paid ? { id, paid } : { id }) : f)));
+  return (
+    <div>
+      <p className="text-sm text-muted">Что доступно всем гостям — пляж, столовая, бассейн, парковка. Что есть в самом номере, отмечается в «Номерах».</p>
+      {FACILITY_GROUPS.map((g) => (
+        <section key={g.id} className="mt-5">
+          <h3 className="text-sm font-bold">{g.title}</h3>
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {FACILITIES.filter((f) => f.group === g.id).map((f) => {
+              const cur = get(f.id);
+              const on = !!cur;
+              return (
+                <div key={f.id} className={`rounded-btn border-2 transition ${on ? 'border-teal bg-teal-soft' : 'border-line bg-white hover:border-muted'}`}>
+                  <button type="button" aria-pressed={on} onClick={() => toggle(f.id)} className="flex min-h-12 w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold">
+                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${on ? 'bg-teal text-white' : 'border border-line'}`}>{on && <Icon name="check" size={14} />}</span>
+                    {f.label}
+                  </button>
+                  {on && (
+                    <div className="flex gap-1 px-3 pb-2" role="group" aria-label={`${f.label}: оплата`}>
+                      {[false, true].map((paid) => (
+                        <button
+                          key={String(paid)}
+                          type="button"
+                          aria-pressed={!!cur.paid === paid}
+                          onClick={() => setPaid(f.id, paid)}
+                          className={`h-8 rounded-full px-3 text-xs font-semibold ${!!cur.paid === paid ? 'bg-ink text-white' : 'bg-white text-muted ring-1 ring-line'}`}
+                        >
+                          {paid ? 'За доплату' : 'Бесплатно'}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+      <CustomOptionsEditor
+        items={l.customAmenities ?? []}
+        onChange={(customAmenities) => update({ customAmenities })}
+        addLabel="Своё на территории"
+        placeholder="Например: «Тапчан у воды», «Прокат сапов»"
       />
     </div>
   );
