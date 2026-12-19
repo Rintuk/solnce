@@ -74,9 +74,10 @@ export function useBonus() {
   const [state, setState] = useState<BonusState | null>(null);
   const db = dbOn();
   const uid = profile?.id;
+  const admin = profile?.role === 'admin'; // администратору баллы не нужны — нигде не показываем
 
   const refresh = useCallback(async () => {
-    if (!db || !signedIn || !uid) {
+    if (!db || !signedIn || !uid || admin) {
       setState({ on: false });
       return;
     }
@@ -88,7 +89,7 @@ export function useBonus() {
       return;
     }
     setState((data ?? { on: false }) as BonusState);
-  }, [db, signedIn, uid]);
+  }, [db, signedIn, uid, admin]);
 
   useEffect(() => {
     void refresh();
