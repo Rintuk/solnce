@@ -300,7 +300,11 @@ function NewTicket() {
   const [body, setBody] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [related, setRelated] = useState<string>(
-    sp.get("listing") ? `l:${sp.get("listing")}` : "",
+    sp.get("booking")
+      ? `b:${sp.get("booking")}`
+      : sp.get("listing")
+        ? `l:${sp.get("listing")}`
+        : "",
   );
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -315,8 +319,19 @@ function NewTicket() {
         value: `b:${b.id}`,
         label: `Поездка: ${getProperty(b.propertyId)?.title ?? b.listingTitle ?? "жильё"} · ${formatRange(b.checkIn, b.checkOut)}`,
       }));
-    const mine = listings
-      .filter((l) => l.ownerId === me && l.status !== "deleted")
+    const own = listings.filter((l) => l.ownerId === me && l.status !== "deleted");
+    // хозяину — брони его гостей: например, гость не приехал
+    const ownIds = new Set(own.map((l) => l.id));
+    const fromBooking = sp.get("booking");
+    const guests = bookings
+      .filter((b) => b.guestId !== me && ownIds.has(b.propertyId))
+      .sort((a, b) => Number(b.id === fromBooking) - Number(a.id === fromBooking))
+      .slice(0, 12)
+      .map((b) => ({
+        value: `b:${b.id}`,
+        label: `Бронь гостя ${b.guestName || ""}: ${getProperty(b.propertyId)?.title ?? b.listingTitle ?? "жильё"} · ${formatRange(b.checkIn, b.checkOut)}`,
+      }));
+    const mine = own
       .map((l) => ({
         value: `l:${l.id}`,
         label: `Моё объявление: ${l.title || "без названия"}`,
@@ -331,7 +346,7 @@ function NewTicket() {
             },
           ]
         : [];
-    return [...extra, ...trips, ...mine];
+    return [...extra, ...trips, ...guests, ...mine];
   }, [bookings, listings, me, sp]);
 
   const ok =

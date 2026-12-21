@@ -34,7 +34,7 @@ export interface RequestView {
   /** Гость просит отменить подтверждённую бронь */
   cancelRequestedAt?: string;
   cancelReason?: string;
-  cancelledBy?: 'guest' | 'host';
+  cancelledBy?: 'guest' | 'host' | 'support';
 }
 
 /** Карточка запроса: хозяин подтверждает бронь после договорённости или отменяет */
@@ -147,7 +147,7 @@ export function RequestCard({
           {r.started ? (
             <p className="text-xs text-muted">
               Поездка началась — отмена только по просьбе гостя. Гость не приехал?{' '}
-              <Link href="/support?new=1&topic=booking" className="font-semibold text-teal-text underline underline-offset-2">
+              <Link href={`/support?new=1&topic=booking&booking=${encodeURIComponent(r.id)}`} className="font-semibold text-teal-text underline underline-offset-2">
                 Напишите в поддержку
               </Link>
             </p>
@@ -161,7 +161,7 @@ export function RequestCard({
 
       {r.status === 'cancelled' && (
         <p className="mt-3 text-sm font-semibold text-coral-text">
-          {r.cancelledBy === 'guest' ? (r.cancelRequestedAt ? 'Отменено по просьбе гостя' : 'Гость отозвал запрос') : 'Отменено'}
+          {r.cancelledBy === 'guest' ? (r.cancelRequestedAt ? 'Отменено по просьбе гостя' : 'Гость отозвал запрос') : r.cancelledBy === 'support' ? `Отменено поддержкой${r.cancelReason ? `: ${r.cancelReason}` : ''}` : 'Отменено'}
         </p>
       )}
       {r.status === 'completed' && <p className="mt-3 text-sm font-semibold text-muted">Поездка завершена</p>}

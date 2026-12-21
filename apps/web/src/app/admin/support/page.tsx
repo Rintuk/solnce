@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { getProperty } from '@solnce/api-client';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { TicketBookings } from '@/components/admin/BookingCancel';
 import { Seg } from '@/components/admin/Dash';
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
@@ -396,6 +397,7 @@ function Detail({ t, name, onBack }: { t: Ticket; name: string; onBack: () => vo
             {t.meta.from && <Fact k="Пришёл со страницы" v={t.meta.from} />}
             {t.bookingId && <Fact k="Бронь" v={t.bookingId.slice(0, 8)} />}
           </dl>
+          <TicketBookings t={t} />
           {listing && (
             <Link href={routes.property(listing.id)} className="mt-3 flex items-center gap-2 rounded-xl border border-[var(--adm-line)] p-2.5 font-medium hover:border-[#7C3AED]">
               <Icon name="home" size={16} />

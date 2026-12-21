@@ -94,7 +94,8 @@ export default function TripsPage() {
           {!(gone && b.status === 'confirmed') && <TripCancel b={b} />}
           {b.status === 'cancelled' && b.cancelledBy !== 'guest' && (
             <p className="mt-1 text-xs text-muted">
-              {gone ? 'Посмотрите' : 'Не договорились — посмотрите'}{' '}
+              {b.cancelledBy === 'support' && b.cancelReason ? `Причина: ${b.cancelReason}. ` : ''}
+              {gone || b.cancelledBy === 'support' ? 'Посмотрите' : 'Не договорились — посмотрите'}{' '}
               <Link href="/" className="font-semibold text-teal-text underline underline-offset-2">
                 другие варианты
               </Link>
@@ -198,6 +199,7 @@ function statusLabel(b: Booking): string {
   if (b.status === 'confirmed' && b.cancelRequestedAt) return 'Ждём, когда хозяин подтвердит отмену';
   if (b.status !== 'cancelled') return STATUS[b.status].label;
   if (b.cancelledBy === 'guest') return b.cancelRequestedAt ? 'Отменено по вашей просьбе' : 'Вы отозвали запрос';
+  if (b.cancelledBy === 'support') return 'Отменено поддержкой';
   return 'Хозяин отменил бронь';
 }
 
