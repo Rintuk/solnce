@@ -82,7 +82,7 @@ export default function TripsPage() {
           </p>
           <p className="text-sm text-muted">≈ {formatPrice(b.total)} · оплата хозяину</p>
           <p className={`mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS[b.status].cls}`}>{statusLabel(b)}</p>
-          {b.status === 'pending' && <p className="mt-1 text-xs text-muted">Договоритесь в чате — после этого хозяин подтвердит бронь.</p>}
+          {b.status === 'pending' && !isOver(b) && <p className="mt-1 text-xs text-muted">Договоритесь в чате — после этого хозяин подтвердит бронь.</p>}
           {b.status === 'confirmed' && (
             <>
               <p className="mt-1 text-xs text-muted">Оплата — напрямую хозяину, как договоритесь.</p>
@@ -90,11 +90,10 @@ export default function TripsPage() {
               <BookingPlace bookingId={b.id} />
             </>
           )}
-          {/* объявление удалено, поездка идёт: просьбу об отмене хозяин уже не увидит — только телефон */}
-          {!(gone && b.status === 'confirmed') && <TripCancel b={b} />}
+          <TripCancel b={b} />
           {b.status === 'cancelled' && b.cancelledBy !== 'guest' && (
             <p className="mt-1 text-xs text-muted">
-              {b.cancelledBy === 'support' && b.cancelReason ? `Причина: ${b.cancelReason}. ` : ''}
+              {b.cancelledBy === 'support' && b.cancelReason ? `Причина: ${b.cancelReason.replace(/[.\s]+$/, '')}. ` : ''}
               {gone || b.cancelledBy === 'support' ? 'Посмотрите' : 'Не договорились — посмотрите'}{' '}
               <Link href="/" className="font-semibold text-teal-text underline underline-offset-2">
                 другие варианты
@@ -194,9 +193,13 @@ export default function TripsPage() {
   );
 }
 
+/** День выезда наступил или прошёл: отменять и подтверждать уже нечего */
+const isOver = (b: Booking) => b.checkOut <= new Date().toISOString().slice(0, 10);
+
 /** Подпись статуса с учётом того, кто отменил */
 function statusLabel(b: Booking): string {
-  if (b.status === 'confirmed' && b.cancelRequestedAt) return 'Ждём, когда хозяин подтвердит отмену';
+  if (b.status === 'pending' && isOver(b)) return 'Даты прошли — хозяин не подтвердил';
+  if (b.status === 'confirmed' && b.cancelRequestedAt && !isOver(b)) return 'Ждём, когда хозяин подтвердит отмену';
   if (b.status !== 'cancelled') return STATUS[b.status].label;
   if (b.cancelledBy === 'guest') return b.cancelRequestedAt ? 'Отменено по вашей просьбе' : 'Вы отозвали запрос';
   if (b.cancelledBy === 'support') return 'Отменено поддержкой';
@@ -213,8 +216,7 @@ function TripCancel({ b }: { b: Booking }) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const today = new Date().toISOString().slice(0, 10);
-  const upcoming = b.checkOut > today;
+  const upcoming = !isOver(b);
   const run = async (action: 'withdraw' | 'ask' | 'takeBack') => {
     setBusy(true);
     setErr(null);
@@ -225,7 +227,7 @@ function TripCancel({ b }: { b: Booking }) {
   };
   const error = err && <p role="alert" className="mt-2 text-xs font-semibold text-coral-text">{err}</p>;
 
-  if (b.status === 'confirmed' && b.cancelRequestedAt)
+  if (b.status === 'confirmed' && b.cancelRequestedAt && upcoming)
     return (
       <div className="mt-2 rounded-btn bg-sand-soft p-3 text-sm">
         <p>Бронь отменится, когда хозяин подтвердит. До этого даты остаются за вами.</p>
@@ -254,7 +256,7 @@ function TripCancel({ b }: { b: Booking }) {
       <p className="mt-0.5 text-xs text-ink/80">
         {canWithdraw
           ? 'Хозяин ещё не подтвердил — запрос отменится сразу, хозяин увидит это.'
-          : 'Бронь отменится, когда хозяин подтвердит. Если вы уже платили — о возврате договоритесь с хозяином в чате.'}
+          : `Бронь отменится, когда хозяин подтвердит. Если вы уже платили — о возврате договоритесь с хозяином ${b.listingDeleted ? 'по телефону' : 'в чате'}.`}
       </p>
       {canAsk && (
         <textarea

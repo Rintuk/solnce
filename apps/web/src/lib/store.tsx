@@ -296,8 +296,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (db && !id.startsWith('test-'))
           void updateBookingDb(id, status).then((err) => {
             if (!err) return;
-            // база не дала подтвердить пересекающуюся бронь или отменить начавшуюся поездку — объясняем, а статус вернётся при перезагрузке
-            if (/подтверждённая бронь|Даты заняты|Поездка уже началась/.test(err)) window.alert(err);
+            // база объяснила отказ по-русски (даты заняты, поездка началась и т. п.) — показываем, а статус вернётся при перезагрузке
+            if (/[а-яё]/i.test(err)) window.alert(err);
             void reload();
           });
         updateLocalBooking(id, status);

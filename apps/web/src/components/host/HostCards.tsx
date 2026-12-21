@@ -27,6 +27,13 @@ export interface RequestView {
   status: BookingStatus;
   /** Наступил день заезда: подтверждённую бронь отменяют только по просьбе гостя (миграция 055) */
   started?: boolean;
+  /** День выезда наступил или прошёл */
+  ended?: boolean;
+  /** Прошло не больше 14 дней после выезда — можно сообщить, что гость не приехал */
+  canReport?: boolean;
+  /** Название из брони и пометка — если объявление удалено */
+  title?: string;
+  gone?: boolean;
   /** Рейтинг гостя по отзывам других хозяев */
   guestRating?: GuestRating;
   /** Отзыв о госте: можно написать (todo) или уже поставлена оценка */
@@ -65,7 +72,7 @@ export function RequestCard({
             {r.guestName}
             {r.live && <span className="ml-2 rounded-full bg-coral-soft px-2 py-0.5 text-xs font-semibold text-coral-text">новый</span>}
           </p>
-          <p className="text-sm text-muted">{p?.title ?? 'Объявление снято'}</p>
+          <p className="text-sm text-muted">{p?.title ?? r.title ?? 'Объявление снято'}{r.gone ? ' · объявление удалено' : ''}</p>
           {r.live && r.guestId && (
             <div className="mt-1">
               <GuestRatingBadge guestId={r.guestId} rating={r.guestRating} />
@@ -80,7 +87,15 @@ export function RequestCard({
       </p>
       {r.message && <p className="mt-2 text-sm">«{r.message}»</p>}
 
-      {r.status === 'pending' && !asking && (
+      {r.status === 'pending' && r.ended && !asking && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted">Даты прошли, запрос не подтверждён</p>
+          <button type="button" onClick={() => setAsking(true)} className="h-9 rounded-btn px-2 text-xs font-semibold text-muted underline underline-offset-2 hover:text-coral-text">
+            Отменить запрос
+          </button>
+        </div>
+      )}
+      {r.status === 'pending' && !r.ended && !asking && (
         <>
           <p className="mt-3 text-xs text-muted">Договоритесь с гостем в чате, затем подтвердите бронь.</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
@@ -97,7 +112,7 @@ export function RequestCard({
         </>
       )}
 
-      {asking && (
+      {asking && (r.status === 'pending' || r.status === 'confirmed') && (
         <div role="alertdialog" aria-label="Подтверждение отмены" className="mt-3 rounded-btn bg-coral-soft p-3">
           <p className="text-sm font-semibold">{r.status === 'confirmed' ? 'Отменить подтверждённую бронь?' : 'Отменить запрос?'}</p>
           <p className="mt-0.5 text-xs text-ink/80">Гость увидит, что бронь не состоялась. Отменить это действие нельзя.</p>
@@ -119,18 +134,21 @@ export function RequestCard({
         </div>
       )}
 
-      {r.status === 'confirmed' && r.cancelRequestedAt && !asking && (
+      {r.status === 'confirmed' && r.cancelRequestedAt && !r.ended && !asking && (
         <div className="mt-3 rounded-btn bg-white p-3 ring-1 ring-coral/30">
           <p className="text-sm font-semibold text-coral-text">Гость просит отменить бронь</p>
           {r.cancelReason ? <p className="mt-0.5 text-sm">«{r.cancelReason}»</p> : <p className="mt-0.5 text-xs text-muted">Причину не указал</p>}
-          <p className="mt-1 text-xs text-muted">Пока вы не ответили, даты заняты. Подтвердите — даты освободятся. Если гость уже платил, о возврате договоритесь в чате.</p>
+          <p className="mt-1 text-xs text-muted">Пока вы не ответили, даты заняты. Подтвердите — даты освободятся. Если гость уже платил, о возврате договоритесь {r.gone ? 'по телефону' : 'в чате'}.</p>
+          {r.live && <BookingPhone bookingId={r.id} who="гостя" />}
           <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
             <button type="button" onClick={onAcceptCancel} className="btn-3d-danger h-11 rounded-btn bg-coral-text px-4 text-sm font-semibold text-white">
               Подтвердить отмену
             </button>
-            <Link href={chatHref} className="btn-3d-light flex h-11 items-center justify-center gap-1.5 rounded-btn border border-line px-4 text-sm font-semibold hover:border-muted">
-              <Icon name="chat" size={16} /> Написать гостю
-            </Link>
+            {!r.gone && (
+              <Link href={chatHref} className="btn-3d-light flex h-11 items-center justify-center gap-1.5 rounded-btn border border-line px-4 text-sm font-semibold hover:border-muted">
+                <Icon name="chat" size={16} /> Написать гостю
+              </Link>
+            )}
             <button type="button" onClick={onKeep} className="btn-3d-light h-11 rounded-btn border border-line px-4 text-sm font-semibold hover:border-muted">
               Оставить бронь
             </button>
@@ -138,7 +156,7 @@ export function RequestCard({
         </div>
       )}
 
-      {r.status === 'confirmed' && !r.cancelRequestedAt && !asking && (
+      {r.status === 'confirmed' && (!r.cancelRequestedAt || r.ended) && !asking && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-sm font-semibold text-teal-text">✓ Бронь подтверждена</p>
@@ -146,7 +164,7 @@ export function RequestCard({
           </div>
           {r.started ? (
             <p className="text-xs text-muted">
-              Поездка началась — отмена только по просьбе гостя. Гость не приехал?{' '}
+              {r.ended ? 'Поездка закончилась.' : 'Поездка началась — отмена только по просьбе гостя.'} Гость не приехал?{' '}
               <Link href={`/support?new=1&topic=booking&booking=${encodeURIComponent(r.id)}`} className="font-semibold text-teal-text underline underline-offset-2">
                 Напишите в поддержку
               </Link>
@@ -164,7 +182,19 @@ export function RequestCard({
           {r.cancelledBy === 'guest' ? (r.cancelRequestedAt ? 'Отменено по просьбе гостя' : 'Гость отозвал запрос') : r.cancelledBy === 'support' ? `Отменено поддержкой${r.cancelReason ? `: ${r.cancelReason}` : ''}` : 'Отменено'}
         </p>
       )}
-      {r.status === 'completed' && <p className="mt-3 text-sm font-semibold text-muted">Поездка завершена</p>}
+      {r.status === 'completed' && (
+        <div className="mt-3">
+          <p className="text-sm font-semibold text-muted">Поездка завершена</p>
+          {r.canReport && (
+            <p className="mt-0.5 text-xs text-muted">
+              Гость не приехал?{' '}
+              <Link href={`/support?new=1&topic=booking&booking=${encodeURIComponent(r.id)}`} className="font-semibold text-teal-text underline underline-offset-2">
+                Напишите в поддержку
+              </Link>
+            </p>
+          )}
+        </div>
+      )}
 
       {r.review && (r.review.todo || r.review.myRating != null) && (
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">

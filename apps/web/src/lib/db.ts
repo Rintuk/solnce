@@ -287,6 +287,7 @@ function rowToBooking(r: Row): Booking {
     message: (r.message as string) ?? undefined,
     flexDays: (r.flex_days as number) ?? undefined,
     guestId: str(r.guest_id),
+    hostId: str(r.host_id) || undefined,
     createdAt: str(r.created_at),
     cancelRequestedAt: (r.cancel_requested_at as string) || undefined,
     cancelReason: (r.cancel_reason as string) || undefined,

@@ -39,10 +39,13 @@ export default function HostPage() {
   const { tasks } = useReviewTasks();
   const ratings = useGuestRatings(bookings.map((b) => b.guestId));
 
+  const today = new Date().toISOString().slice(0, 10);
+  const twoWeeksAgo = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
   const allRequests: RequestView[] = [
-    // только запросы к объектам этого хозяина
+    // только запросы к объектам этого хозяина; объявление удалено — остаются состоявшиеся и идущие поездки
     ...bookings
-      .filter((b) => ownerId && propertyOwner(listings, b.propertyId) === ownerId)
+      .filter((b) => ownerId && (b.hostId ?? propertyOwner(listings, b.propertyId)) === ownerId)
+      .filter((b) => !b.listingDeleted || b.status === 'confirmed' || b.status === 'completed')
       .map((b) => ({
       id: b.id,
       live: true,
@@ -55,7 +58,11 @@ export default function HostPage() {
       message: b.message,
       flexDays: b.flexDays,
       status: b.status,
-      started: b.checkIn <= new Date().toISOString().slice(0, 10),
+      title: b.listingTitle,
+      gone: b.listingDeleted,
+      started: b.checkIn <= today,
+      ended: b.checkOut <= today,
+      canReport: b.checkOut >= twoWeeksAgo,
       cancelRequestedAt: b.cancelRequestedAt,
       cancelReason: b.cancelReason,
       cancelledBy: b.cancelledBy,
@@ -67,14 +74,13 @@ export default function HostPage() {
     })),
   ];
   // требуют ответа: новые запросы и просьбы гостей об отмене
-  const pending = allRequests.filter((r) => r.status === 'pending' || (r.status === 'confirmed' && r.cancelRequestedAt)).length;
+  const pending = allRequests.filter((r) => !r.ended && (r.status === 'pending' || (r.status === 'confirmed' && r.cancelRequestedAt))).length;
   const cancelAction = (r: RequestView, action: 'accept' | 'keep') => {
-    if (!ownerId || propertyOwner(listings, r.propertyId) !== ownerId) return;
     void cancelBooking(r.id, action).then((err) => err && window.alert(err));
   };
   const setStatus = (r: RequestView, status: BookingStatus) => {
-    // ещё раз проверяем, что объект — этого хозяина
-    if (ownerId && propertyOwner(listings, r.propertyId) === ownerId) updateBookingStatus(r.id, status);
+    // чужих броней в списке нет, права ещё раз проверяет база
+    updateBookingStatus(r.id, status);
   };
 
   return (

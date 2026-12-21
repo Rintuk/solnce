@@ -324,7 +324,7 @@ function NewTicket() {
     const ownIds = new Set(own.map((l) => l.id));
     const fromBooking = sp.get("booking");
     const guests = bookings
-      .filter((b) => b.guestId !== me && ownIds.has(b.propertyId))
+      .filter((b) => b.guestId !== me && (b.hostId ? b.hostId === me : ownIds.has(b.propertyId)))
       .sort((a, b) => Number(b.id === fromBooking) - Number(a.id === fromBooking))
       .slice(0, 12)
       .map((b) => ({
