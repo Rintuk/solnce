@@ -103,7 +103,6 @@ export default function TripsPage() {
           {(() => {
             const t = tasks.find((x) => x.booking_id === b.id);
             if (!t) return null;
-            if (gone && t.my_rating == null) return null; // объявление удалено — отзыв о нём не показать
             if (t.my_rating != null)
               return (
                 <p className="mt-2 flex items-center gap-1.5 text-sm text-muted">
