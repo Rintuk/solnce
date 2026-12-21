@@ -109,9 +109,11 @@ function ManageListing() {
   const issues = publishIssues(l);
   const st = STATUS_LABEL[l.status];
   const perf = l.status === 'draft' ? null : { views: views[l.id]?.length ?? 0, requests: bookings.filter((b) => b.propertyId === l.id).length };
-  // предстоящие запросы и брони — при удалении объявления база их отменит (миграция 045)
+  // при удалении объявления база отменит запросы и будущие брони, а начавшиеся поездки оставит (миграция 054)
   const today = new Date().toISOString().slice(0, 10);
-  const upcoming = bookings.filter((b) => b.propertyId === l.id && (b.status === 'pending' || b.status === 'confirmed') && b.checkOut > today).length;
+  const open = bookings.filter((b) => b.propertyId === l.id && (b.status === 'pending' || b.status === 'confirmed') && b.checkOut > today);
+  const staying = open.filter((b) => b.status === 'confirmed' && b.checkIn <= today && !b.cancelRequestedAt).length;
+  const upcoming = open.length - staying;
   const booked = bookings.filter((b) => b.propertyId === l.id && b.status === 'confirmed' && b.checkOut > today).length;
   const setStatus = (status: HostListing['status']) => saveListing(normalize({ ...l, status }));
 
@@ -121,7 +123,8 @@ function ManageListing() {
       // объект-пример: запоминаем, что удалён
       saveListing({ ...l, status: 'deleted' });
     } else {
-      (l.images ?? []).forEach((ref) => void deletePhoto(ref));
+      // фото из хранилища стирает deleteListingDb: обложки, сохранённые в бронях гостей, он оставляет
+      (l.images ?? []).filter((ref) => !ref.startsWith('http')).forEach((ref) => void deletePhoto(ref));
       removeListing(l.id);
     }
     router.replace('/host/objects');
@@ -233,6 +236,11 @@ function ManageListing() {
               {upcoming > 0 && (
                 <p className="mt-2 text-sm font-semibold text-coral-text">
                   По объявлению {upcoming} {plural(upcoming, ['предстоящая бронь', 'предстоящие брони', 'предстоящих броней'])} — {upcoming === 1 ? 'она будет отменена' : 'они будут отменены'}, гости получат уведомление.
+                </p>
+              )}
+              {staying > 0 && (
+                <p className="mt-2 text-sm font-semibold text-coral-text">
+                  Сейчас по объявлению {staying} {plural(staying, ['начавшаяся поездка', 'начавшиеся поездки', 'начавшихся поездок'])} — {staying === 1 ? 'она останется' : 'они останутся'} в силе, после выезда гость сможет оставить отзыв.
                 </p>
               )}
               <div className="mt-3 flex gap-2">

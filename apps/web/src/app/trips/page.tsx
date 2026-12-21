@@ -90,7 +90,8 @@ export default function TripsPage() {
               <BookingPlace bookingId={b.id} />
             </>
           )}
-          <TripCancel b={b} />
+          {/* объявление удалено, поездка идёт: просьбу об отмене хозяин уже не увидит — только телефон */}
+          {!(gone && b.status === 'confirmed') && <TripCancel b={b} />}
           {b.status === 'cancelled' && b.cancelledBy !== 'guest' && (
             <p className="mt-1 text-xs text-muted">
               {gone ? 'Посмотрите' : 'Не договорились — посмотрите'}{' '}
