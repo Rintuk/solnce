@@ -25,6 +25,8 @@ export interface RequestView {
   message?: string;
   flexDays?: number;
   status: BookingStatus;
+  /** Наступил день заезда: подтверждённую бронь отменяют только по просьбе гостя (миграция 055) */
+  started?: boolean;
   /** Рейтинг гостя по отзывам других хозяев */
   guestRating?: GuestRating;
   /** Отзыв о госте: можно написать (todo) или уже поставлена оценка */
@@ -142,9 +144,18 @@ export function RequestCard({
             <p className="text-sm font-semibold text-teal-text">✓ Бронь подтверждена</p>
             {r.live && <BookingPhone bookingId={r.id} who="гостя" />}
           </div>
-          <button type="button" onClick={() => setAsking(true)} className="h-9 rounded-btn px-2 text-xs font-semibold text-muted underline underline-offset-2 hover:text-coral-text">
-            Отменить бронь
-          </button>
+          {r.started ? (
+            <p className="text-xs text-muted">
+              Поездка началась — отмена только по просьбе гостя. Гость не приехал?{' '}
+              <Link href="/support?new=1&topic=booking" className="font-semibold text-teal-text underline underline-offset-2">
+                Напишите в поддержку
+              </Link>
+            </p>
+          ) : (
+            <button type="button" onClick={() => setAsking(true)} className="h-9 rounded-btn px-2 text-xs font-semibold text-muted underline underline-offset-2 hover:text-coral-text">
+              Отменить бронь
+            </button>
+          )}
         </div>
       )}
 

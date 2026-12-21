@@ -55,6 +55,7 @@ export default function HostPage() {
       message: b.message,
       flexDays: b.flexDays,
       status: b.status,
+      started: b.checkIn <= new Date().toISOString().slice(0, 10),
       cancelRequestedAt: b.cancelRequestedAt,
       cancelReason: b.cancelReason,
       cancelledBy: b.cancelledBy,
