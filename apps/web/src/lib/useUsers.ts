@@ -65,7 +65,13 @@ export function useUsers() {
         return {};
       }
       const c = sb()!;
-      // фото человека — пока аккаунт ещё есть (папка = id пользователя)
+      const { error } = await c.rpc('admin_delete_user', { p_user: key });
+      if (error) {
+        console.warn('[db] удаление пользователя:', error.message);
+        const known = ['Сначала снимите', 'Себя удалить', 'не найден'].some((s) => error.message.includes(s));
+        return { error: known ? error.message : 'Не удалось удалить. Попробуйте ещё раз' };
+      }
+      // фото человека (папка = id пользователя) — только после удаления: не удалось удалить — фото целы
       for (const bucket of ['avatars', 'listing-photos']) {
         try {
           const { data } = await c.storage.from(bucket).list(key, { limit: 1000 });
@@ -74,12 +80,6 @@ export function useUsers() {
         } catch {
           /* не мешает удалению */
         }
-      }
-      const { error } = await c.rpc('admin_delete_user', { p_user: key });
-      if (error) {
-        console.warn('[db] удаление пользователя:', error.message);
-        const known = ['Сначала снимите', 'Себя удалить', 'не найден'].some((s) => error.message.includes(s));
-        return { error: known ? error.message : 'Не удалось удалить. Попробуйте ещё раз' };
       }
       setUsers((u) => {
         const next = { ...u };

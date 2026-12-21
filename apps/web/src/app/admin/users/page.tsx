@@ -7,6 +7,7 @@ import { initialsOf, type Profile } from '@/lib/auth';
 import { useUsers } from '@/lib/useUsers';
 import { dbOn } from '@/lib/db';
 import { Avatar } from '@/components/Avatar';
+import { UserActiveBookings } from '@/components/admin/UserActiveBookings';
 
 const FILTERS = [
   { id: 'all', label: 'Все' },
@@ -206,6 +207,7 @@ function AdminUsers() {
                 {del?.key === key && (
                   <div role="alertdialog" aria-label={`Удалить ${name}?`} className="mt-2 rounded-xl bg-coral-soft p-2.5">
                     <p className="text-sm font-semibold">Удалить {name} навсегда? Пропадут профиль, объявления, брони, переписка и фото. Вернуть будет нельзя.</p>
+                    <UserActiveBookings userId={key} />
                     {del.error && <p className="mt-1 text-sm text-coral-text">{del.error}</p>}
                     <div className="mt-2 flex gap-2">
                       <button type="button" disabled={del.busy} onClick={() => void doDelete(key)} className="btn-3d-danger h-9 flex-1 rounded-btn bg-coral-text text-sm font-semibold text-white disabled:opacity-60">
