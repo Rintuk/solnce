@@ -1,11 +1,11 @@
 import { BonusNotifier } from '@/components/bonus/BonusNotifier';
 import type { Metadata, Viewport } from 'next';
-import { Inter, Lora, Noto_Color_Emoji, Outfit } from 'next/font/google';
 import { AppProvider } from '@/lib/store';
 import { AuthProvider } from '@/lib/auth';
 import { PwaSetup } from '@/lib/pwa';
 import { BottomNav, Header } from '@/components/Header';
 import { SiteFooter } from '@/components/SiteFooter';
+import './fonts/fonts.css';
 import './globals.css';
 import { BRAND } from '@/lib/brand';
 import { asset } from '@/lib/routes';
@@ -13,13 +13,15 @@ import { THEME_BOOT, ThemeWatcher } from '@/lib/theme';
 import { PROMO_BOOT } from '@/lib/promoBoot';
 import { PageTracker } from '@/components/PageTracker';
 
-const inter = Inter({ subsets: ['latin', 'cyrillic'], variable: '--font-inter', display: 'swap' });
-/** Шрифт названия Uplace (геометрический, как в логотипе) */
-const outfit = Outfit({ subsets: ['latin'], weight: ['700'], variable: '--font-outfit', display: 'swap' });
-/** Эмодзи одинаковые на всех устройствах: на старых Windows системный шрифт не знает новых (🥳, 🪅) и рисует квадраты.
- *  Браузер качает только те кусочки шрифта, где есть нужные эмодзи. */
-const emoji = Noto_Color_Emoji({ subsets: ['emoji'], weight: '400', variable: '--font-emoji', display: 'swap', preload: false, adjustFontFallback: false });
-const lora = Lora({ subsets: ['latin', 'cyrillic'], weight: ['600', '700'], variable: '--font-lora', display: 'swap' });
+/** Шрифты первого экрана — качаем сразу, чтобы текст не менял вид после загрузки. Остальные кусочки браузер берёт по надобности.
+ *  Файлы — в app/fonts (Outfit — название Uplace, Noto Color Emoji — одинаковые эмодзи на всех устройствах). */
+const PRELOAD_FONTS = [
+  new URL('./fonts/inter-latin.woff2', import.meta.url),
+  new URL('./fonts/inter-cyrillic.woff2', import.meta.url),
+  new URL('./fonts/lora-latin.woff2', import.meta.url),
+  new URL('./fonts/lora-cyrillic.woff2', import.meta.url),
+  new URL('./fonts/outfit-latin.woff2', import.meta.url),
+].map(String);
 
 export const metadata: Metadata = {
   metadataBase: new URL(BRAND.siteUrl),
@@ -53,8 +55,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ru" className={`${inter.variable} ${lora.variable} ${outfit.variable} ${emoji.variable}`} suppressHydrationWarning>
+    <html lang="ru" suppressHydrationWarning>
       <head>
+        {PRELOAD_FONTS.map((href) => (
+          <link key={href} rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href={href} />
+        ))}
         {/* ночная тема — до отрисовки, без мигания */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
         {/* новый гость впервые на главной — сразу промо к открытию (один раз) */}

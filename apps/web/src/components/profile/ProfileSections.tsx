@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
@@ -205,7 +206,7 @@ export function SecuritySection() {
 
 /* ---------- Удалить профиль (в самом конце, с подтверждением) ---------- */
 export function DeleteAccount() {
-  const { profile, deleteAccount } = useAuth();
+  const { profile, deleteAccount, deleteBlock } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [word, setWord] = useState('');
@@ -213,6 +214,17 @@ export function DeleteAccount() {
   const [error, setError] = useState<string | null>(null);
   if (!profile || profile.role === 'admin') return null;
   const ok = word.trim().toUpperCase() === 'УДАЛИТЬ';
+
+  // действует бронь — говорим сразу, а не после ввода «УДАЛИТЬ»
+  const start = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const block = await deleteBlock();
+    setBusy(false);
+    if (block) setError(block);
+    else setOpen(true);
+  };
 
   const run = async () => {
     if (!ok || busy) return;
@@ -233,9 +245,17 @@ export function DeleteAccount() {
       {!open ? (
         <>
           <p className="mt-1 text-sm text-muted">Аккаунт удалится навсегда. Восстановить его будет нельзя.</p>
-          <button type="button" onClick={() => setOpen(true)} className="mt-3 h-10 rounded-full border border-coral/40 px-4 text-sm font-semibold text-coral-text hover:bg-coral-soft">
+          <button type="button" disabled={busy} onClick={() => void start()} className="mt-3 h-10 rounded-full border border-coral/40 px-4 text-sm font-semibold text-coral-text hover:bg-coral-soft disabled:opacity-60">
             Удалить профиль
           </button>
+          {error && (
+            <p role="alert" className="mt-3 text-sm font-medium text-coral-text">
+              {error}.{' '}
+              <Link href="/support?new=1&topic=booking" className="underline underline-offset-2">
+                Написать в поддержку
+              </Link>
+            </p>
+          )}
         </>
       ) : (
         <div className="mt-2 space-y-3 text-sm">

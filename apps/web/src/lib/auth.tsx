@@ -58,6 +58,8 @@ interface AuthState {
   signOutEverywhere: () => Promise<void>;
   /** Удалить аккаунт навсегда (со всеми объявлениями, бронями и сообщениями) */
   deleteAccount: () => Promise<{ error?: string }>;
+  /** Почему аккаунт сейчас не удалить (действует бронь, миграция 058); null — можно */
+  deleteBlock: () => Promise<string | null>;
   /** Задан ли пароль (у входа по почте пароль необязателен — можно входить по коду) */
   hasPassword: boolean;
   /** Вход по почте и паролю */
@@ -171,6 +173,15 @@ function passwordError(e: { message?: string; code?: string; status?: number }):
   return 'Не получилось. Попробуйте ещё раз';
 }
 const Ctx = createContext<AuthState | null>(null);
+
+/** Почему аккаунт сейчас не удалить: действует бронь (миграция 058). null — можно. Не ответила база — лучше не удалять */
+async function deleteBlock(): Promise<string | null> {
+  const sb = getSupabaseBrowser();
+  if (!sb) return null;
+  const { data, error } = await sb.rpc('my_delete_block');
+  if (error) return 'Не удалось проверить ваши брони. Попробуйте ещё раз';
+  return (data as string | null) || null;
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
@@ -363,6 +374,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         saveDemo(null);
         setUser(null);
       },
+      deleteBlock,
       deleteAccount: async () => {
         const sb = getSupabaseBrowser();
         if (!sb) {
@@ -376,6 +388,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return {};
         }
         if (!user) return { error: 'Нужно войти' };
+        // сначала — можно ли: иначе аккаунт остался бы, а фото уже стёрты
+        const block = await deleteBlock();
+        if (block) return { error: block };
         // свои фото в хранилище (аватар, фото объявлений) — убираем, пока ещё есть доступ
         for (const bucket of ['avatars', 'listing-photos']) {
           try {
@@ -387,7 +402,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
         const { error } = await sb.rpc('delete_my_account');
-        if (error) return { error: error.message.includes('администратор') ? error.message : 'Не удалось удалить аккаунт. Попробуйте ещё раз' };
+        if (error) return { error: /администратор|действующая бронь/.test(error.message) ? error.message : 'Не удалось удалить аккаунт. Попробуйте ещё раз' };
         await sb.auth.signOut().catch(() => undefined);
         setUser(null);
         setProfile(null);

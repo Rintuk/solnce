@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { Marck_Script } from 'next/font/google';
+import '../fonts/script.css';
 import type { PropertyType } from '@solnce/types';
 import { Kapi, type KapiPose } from '@/components/kapi/Kapi';
 import { Wordmark } from '@/components/Logo';
@@ -56,7 +56,6 @@ const BURST = [
 ] as const;
 
 /** Рукописный шрифт для «Входи» (с кириллицей) */
-const script = Marck_Script({ subsets: ['latin', 'cyrillic'], weight: '400', variable: '--font-script', display: 'swap' });
 
 /** Огни посёлков у подножия гор в финале (x — доля ширины, совпадает с огнями в шейдере) */
 const PLACES = [
@@ -272,7 +271,7 @@ export default function OpenPage() {
             </li>
           ))}
         </ul>
-        <h2 ref={wishRef} className={`op-wish ${script.variable} ${wishOn ? 'is-on' : ''}`} aria-label="Входи — открыто. Твоё место уже ждёт">
+        <h2 ref={wishRef} className={`op-wish ${wishOn ? 'is-on' : ''}`} aria-label="Входи — открыто. Твоё место уже ждёт">
           <span className="w-script" aria-hidden="true">
             <svg viewBox="0 0 600 150" role="presentation">
               <text x="50%" y="78%" textAnchor="middle">
