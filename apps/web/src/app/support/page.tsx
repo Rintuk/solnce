@@ -313,7 +313,7 @@ function NewTicket() {
       .slice(0, 12)
       .map((b) => ({
         value: `b:${b.id}`,
-        label: `Поездка: ${getProperty(b.propertyId)?.title ?? "жильё"} · ${formatRange(b.checkIn, b.checkOut)}`,
+        label: `Поездка: ${getProperty(b.propertyId)?.title ?? b.listingTitle ?? "жильё"} · ${formatRange(b.checkIn, b.checkOut)}`,
       }));
     const mine = listings
       .filter((l) => l.ownerId === me && l.status !== "deleted")

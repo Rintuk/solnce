@@ -26,8 +26,6 @@ function hostNameOf(propertyId: string, fallback?: string): string {
   return (p && getHost(p.hostId)?.name) || fallback || 'Хозяин';
 }
 
-/** Объявление удалено хозяином — переписка осталась только для чтения (миграция 051) */
-const listingGone = (propertyId: string) => !getProperty(propertyId) && !getLocalListing(propertyId);
 
 const initials = (name: string) => initialsOf(name);
 
@@ -175,8 +173,14 @@ function ChatView({
   onDeleteChat: () => Promise<void>;
 }) {
   const property = getProperty(meta.propertyId);
+  const { bookings, ready: appReady } = useApp();
+  // Удалено ли объявление, знает бронь (переписка без брони стирается вместе с ним, миграция 051).
+  // По витрине судить нельзя: скрытое объявление гость тоже не видит, но писать по нему можно.
+  const booking = bookings.find((b) => b.propertyId === meta.propertyId && b.guestId === meta.guestId);
+  const gone = !property && !!booking?.listingDeleted;
+  // брони ещё грузятся — не показываем строку ввода, которая тут же пропадёт
+  const undecided = !property && !appReady;
   const other = side === 'guest' ? hostNameOf(meta.propertyId, meta.hostName) : meta.guestName;
-  const gone = listingGone(meta.propertyId);
   const messages = chat?.messages ?? [];
   const [draft, setDraft] = useState('');
   const phone = usePhoneGate('Чтобы написать сообщение, подтвердите номер телефона.');
@@ -302,7 +306,7 @@ function ChatView({
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sand font-display font-bold">{initials(other)}</span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{side === 'guest' ? `Чат с хозяином · ${other}` : `Гость · ${other}`}</p>
-          <p className="truncate text-xs text-muted">{property?.title ?? (gone ? 'Объявление снято' : '')}</p>
+          <p className="truncate text-xs text-muted">{property?.title ?? booking?.listingTitle ?? (gone ? 'Объявление удалено' : '')}</p>
         </div>
         <div ref={menuBox} className="relative shrink-0">
           <button
@@ -365,7 +369,7 @@ function ChatView({
         <p role="note" className="mx-3 mt-2 flex shrink-0 items-center gap-2 rounded-2xl bg-sand-soft px-3 py-2 text-sm md:mx-6">
           <Icon name="shield" size={16} />
           <span>
-            {side === 'guest' ? 'Хозяин снял объявление' : 'Объявление удалено'} — переписка сохранена только для чтения.
+            {side === 'guest' ? 'Хозяин удалил объявление' : 'Объявление удалено'} — переписка сохранена только для чтения.
           </span>
         </p>
       )}
@@ -419,7 +423,7 @@ function ChatView({
         <div ref={endRef} />
       </div>
 
-      {!gone && (
+      {!gone && !undecided && (
         <form
           onSubmit={(e) => {
             e.preventDefault();

@@ -376,6 +376,8 @@ export interface Booking {
   listingTitle?: string;
   listingCity?: string;
   listingPhoto?: string;
+  /** Объявление удалено хозяином (не путать со скрытым: его гость тоже не видит, но бронь и чат действуют) */
+  listingDeleted?: boolean;
 }
 
 export interface Trip extends Booking {

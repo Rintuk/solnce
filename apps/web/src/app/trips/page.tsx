@@ -2,7 +2,7 @@
 
 import { PageTitle } from '@/components/PageTitle';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { bookingRoomLabel, formatPrice, formatRange, getProperty, guestsLabel } from '@solnce/api-client';
 import type { Booking, BookingStatus } from '@solnce/types';
 import { Icon } from '@/components/Icon';
@@ -11,6 +11,7 @@ import { Kapi } from '@/components/kapi/Kapi';
 import { useApp } from '@/lib/store';
 import { useAuth } from '@/lib/auth';
 import { chatId, useChats } from '@/lib/chats';
+import { useHiddenTrips } from '@/lib/hiddenTrips';
 import { routes } from '@/lib/routes';
 import { canWrite, useReviewTasks } from '@/lib/reviews';
 import { Stars } from '@/components/reviews/Reviews';
@@ -33,17 +34,38 @@ export default function TripsPage() {
   const me = profile?.id;
   const { tasks } = useReviewTasks();
   const { chats } = useChats();
-  const mine = bookings.filter((b) => me && b.guestId === me).sort((a, b) => b.checkIn.localeCompare(a.checkIn));
+  const { hidden, ready: hiddenReady, setTripsHidden } = useHiddenTrips();
+  // убранные из списка — только отменённые: если бронь снова действует, она видна
+  const mine = bookings
+    .filter((b) => me && b.guestId === me && !(b.status === 'cancelled' && hidden.has(b.id)))
+    .sort((a, b) => b.checkIn.localeCompare(a.checkIn));
   const active = mine.filter((b) => b.status !== 'cancelled');
   const cancelled = mine.filter((b) => b.status === 'cancelled');
+  /** Полоска внизу: что убрали («Вернуть») или что не получилось */
+  const [note, setNote] = useState<{ ids: string[]; text: string } | null>(null);
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(null), 7000);
+    return () => clearTimeout(t);
+  }, [note]);
+  const hide = async (ids: string[]) => {
+    setNote({ ids, text: ids.length === 1 ? 'Поездка убрана из списка' : 'Отменённые поездки убраны' });
+    if (!(await setTripsHidden(ids, true))) setNote({ ids: [], text: 'Не получилось убрать — проверьте интернет и попробуйте ещё раз' });
+  };
+  const restore = async (ids: string[]) => {
+    setNote(null);
+    if (!(await setTripsHidden(ids, false))) setNote({ ids, text: 'Не получилось вернуть — попробуйте ещё раз' });
+  };
 
   const card = (b: Booking) => {
     const bp = getProperty(b.propertyId);
-    // хозяин удалил объявление — показываем, каким оно было при бронировании (миграция 051)
+    // объявления нет в витрине: удалено (gone) или только скрыто — тогда бронь и чат действуют.
+    // В обоих случаях показываем, каким оно было при бронировании (миграция 051)
+    const gone = !bp && !!b.listingDeleted;
     const chat = me && b.propertyId ? chats[chatId(b.propertyId, me)] : undefined;
     return (
       <li key={b.id} className="flex gap-4 rounded-card bg-white p-4 shadow-soft">
-        <PropertyPhoto src={bp?.images?.[0] ?? b.listingPhoto} tone={bp?.photos[0]} variant={2} className={`h-20 w-24 shrink-0 rounded-xl ${bp ? '' : 'opacity-70 grayscale'}`} />
+        <PropertyPhoto src={bp?.images?.[0] ?? b.listingPhoto} tone={bp?.photos[0]} variant={2} className={`h-20 w-24 shrink-0 rounded-xl ${gone ? 'opacity-70 grayscale' : ''}`} />
         <div className="min-w-0 flex-1">
           {bp ? (
             <Link href={routes.property(bp.id)} className="font-display font-semibold hover:underline">
@@ -52,7 +74,7 @@ export default function TripsPage() {
           ) : (
             <>
               <p className="font-display font-semibold">{[b.listingTitle, b.listingCity].filter(Boolean).join(', ') || 'Жильё'}</p>
-              <p className="text-xs font-semibold text-muted">Хозяин снял объявление</p>
+              <p className="text-xs font-semibold text-muted">{gone ? 'Хозяин удалил объявление' : 'Объявление сейчас скрыто из поиска'}</p>
             </>
           )}
           <p className="text-sm text-muted">
@@ -71,7 +93,7 @@ export default function TripsPage() {
           <TripCancel b={b} />
           {b.status === 'cancelled' && b.cancelledBy !== 'guest' && (
             <p className="mt-1 text-xs text-muted">
-              {bp ? 'Не договорились — посмотрите' : 'Посмотрите'}{' '}
+              {gone ? 'Посмотрите' : 'Не договорились — посмотрите'}{' '}
               <Link href="/" className="font-semibold text-teal-text underline underline-offset-2">
                 другие варианты
               </Link>
@@ -81,7 +103,7 @@ export default function TripsPage() {
           {(() => {
             const t = tasks.find((x) => x.booking_id === b.id);
             if (!t) return null;
-            if (!bp && t.my_rating == null) return null; // объявления нет — оценивать уже нечего
+            if (gone && t.my_rating == null) return null; // объявление удалено — отзыв о нём не показать
             if (t.my_rating != null)
               return (
                 <p className="mt-2 flex items-center gap-1.5 text-sm text-muted">
@@ -94,22 +116,27 @@ export default function TripsPage() {
               </Link>
             ) : null;
           })()}
-          {bp && me && b.status !== 'cancelled' && (
-            <Link href={routes.chat(chatId(bp.id, me), bp.id)} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-text">
+          {!gone && me && b.propertyId && b.status !== 'cancelled' && (
+            <Link href={routes.chat(chatId(b.propertyId, me), bp?.id)} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-text">
               <Icon name="chat" size={16} /> Чат с хозяином
             </Link>
           )}
-          {!bp && chat && (
+          {gone && chat && (
             <Link href={routes.chat(chat.id)} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-text">
               <Icon name="chat" size={16} /> Переписка с хозяином
             </Link>
+          )}
+          {b.status === 'cancelled' && (
+            <button type="button" onClick={() => void hide([b.id])} className="mt-1 block h-9 text-sm font-semibold text-muted underline underline-offset-2 hover:text-coral-text">
+              Убрать из списка
+            </button>
           )}
         </div>
       </li>
     );
   };
 
-  if (loading || !ready) return <div className="mx-auto mt-10 h-40 max-w-[760px] animate-pulse rounded-card bg-white/60" aria-label="Загружаем" />;
+  if (loading || !ready || !hiddenReady) return <div className="mx-auto mt-10 h-40 max-w-[760px] animate-pulse rounded-card bg-white/60" aria-label="Загружаем" />;
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 py-6 md:px-8">
@@ -133,6 +160,11 @@ export default function TripsPage() {
       {cancelled.length > 0 && (
         <details className="mt-6" open={active.length === 0}>
           <summary className="cursor-pointer text-sm font-semibold text-muted">Отменённые · {cancelled.length}</summary>
+          {cancelled.length > 1 && (
+            <button type="button" onClick={() => void hide(cancelled.map((b) => b.id))} className="mt-1 h-9 text-sm font-semibold text-muted underline underline-offset-2 hover:text-coral-text">
+              Убрать все
+            </button>
+          )}
           <ul className="mt-3 grid gap-4 md:grid-cols-2">{cancelled.map(card)}</ul>
         </details>
       )}
@@ -147,6 +179,16 @@ export default function TripsPage() {
           </div>
         ) : null;
       })()}
+      {note && (
+        <div role="status" className="fixed inset-x-4 bottom-[calc(88px+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-card bg-white p-4 text-sm shadow-[0_12px_32px_rgba(10,47,53,0.18)] ring-1 ring-line md:bottom-6">
+          <span>{note.text}</span>
+          {note.ids.length > 0 && (
+            <button type="button" onClick={() => void restore(note.ids)} className="h-9 shrink-0 font-semibold text-teal-text underline underline-offset-2">
+              Вернуть
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

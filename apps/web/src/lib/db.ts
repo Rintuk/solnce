@@ -296,6 +296,7 @@ function rowToBooking(r: Row): Booking {
     listingTitle: (r.listing_title as string) || undefined,
     listingCity: (r.listing_city as string) || undefined,
     listingPhoto: (r.listing_photo as string) || undefined,
+    listingDeleted: !r.listing_id,
   };
 }
 
