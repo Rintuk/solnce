@@ -229,7 +229,7 @@ function ManageListing() {
           {confirmDelete ? (
             <div role="alertdialog" aria-label="Подтверждение удаления" className="rounded-card bg-coral-soft p-4">
               <p className="font-semibold">Удалить объявление «{l.title || 'Без названия'}»?</p>
-              <p className="mt-1 text-sm text-ink/80">Фото и все данные объявления будут удалены. Отменить это нельзя. Если хотите на время убрать его из поиска — лучше «Скрыть».</p>
+              <p className="mt-1 text-sm text-ink/80">Объявление и его фото будут удалены. Отменить это нельзя. Переписка с гостями, у которых были брони, сохранится у них только для чтения. Если хотите на время убрать его из поиска — лучше «Скрыть».</p>
               {upcoming > 0 && (
                 <p className="mt-2 text-sm font-semibold text-coral-text">
                   По объявлению {upcoming} {plural(upcoming, ['предстоящая бронь', 'предстоящие брони', 'предстоящих броней'])} — {upcoming === 1 ? 'она будет отменена' : 'они будут отменены'}, гости получат уведомление.

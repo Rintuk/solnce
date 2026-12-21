@@ -372,6 +372,10 @@ export interface Booking {
   cancelReason?: string;
   /** Кто отменил: гость (отозвал запрос или хозяин принял его просьбу) или хозяин */
   cancelledBy?: 'guest' | 'host';
+  /** Объявление на момент запроса — остаётся в истории, если хозяин удалит объявление */
+  listingTitle?: string;
+  listingCity?: string;
+  listingPhoto?: string;
 }
 
 export interface Trip extends Booking {

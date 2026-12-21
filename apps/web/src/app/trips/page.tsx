@@ -10,7 +10,7 @@ import { PropertyPhoto } from '@/components/PropertyPhoto';
 import { Kapi } from '@/components/kapi/Kapi';
 import { useApp } from '@/lib/store';
 import { useAuth } from '@/lib/auth';
-import { chatId } from '@/lib/chats';
+import { chatId, useChats } from '@/lib/chats';
 import { routes } from '@/lib/routes';
 import { canWrite, useReviewTasks } from '@/lib/reviews';
 import { Stars } from '@/components/reviews/Reviews';
@@ -32,7 +32,82 @@ export default function TripsPage() {
   const { signedIn, profile, loading } = useAuth();
   const me = profile?.id;
   const { tasks } = useReviewTasks();
+  const { chats } = useChats();
   const mine = bookings.filter((b) => me && b.guestId === me).sort((a, b) => b.checkIn.localeCompare(a.checkIn));
+  const active = mine.filter((b) => b.status !== 'cancelled');
+  const cancelled = mine.filter((b) => b.status === 'cancelled');
+
+  const card = (b: Booking) => {
+    const bp = getProperty(b.propertyId);
+    // хозяин удалил объявление — показываем, каким оно было при бронировании (миграция 051)
+    const chat = me && b.propertyId ? chats[chatId(b.propertyId, me)] : undefined;
+    return (
+      <li key={b.id} className="flex gap-4 rounded-card bg-white p-4 shadow-soft">
+        <PropertyPhoto src={bp?.images?.[0] ?? b.listingPhoto} tone={bp?.photos[0]} variant={2} className={`h-20 w-24 shrink-0 rounded-xl ${bp ? '' : 'opacity-70 grayscale'}`} />
+        <div className="min-w-0 flex-1">
+          {bp ? (
+            <Link href={routes.property(bp.id)} className="font-display font-semibold hover:underline">
+              {bp.title}
+            </Link>
+          ) : (
+            <>
+              <p className="font-display font-semibold">{[b.listingTitle, b.listingCity].filter(Boolean).join(', ') || 'Жильё'}</p>
+              <p className="text-xs font-semibold text-muted">Хозяин снял объявление</p>
+            </>
+          )}
+          <p className="text-sm text-muted">
+            {formatRange(b.checkIn, b.checkOut)} · {[bookingRoomLabel(b), guestsLabel(b.guests.adults, b.guests.children)].filter(Boolean).join(' · ')}
+          </p>
+          <p className="text-sm text-muted">≈ {formatPrice(b.total)} · оплата хозяину</p>
+          <p className={`mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS[b.status].cls}`}>{statusLabel(b)}</p>
+          {b.status === 'pending' && <p className="mt-1 text-xs text-muted">Договоритесь в чате — после этого хозяин подтвердит бронь.</p>}
+          {b.status === 'confirmed' && (
+            <>
+              <p className="mt-1 text-xs text-muted">Оплата — напрямую хозяину, как договоритесь.</p>
+              <BookingPhone bookingId={b.id} who="хозяина" />
+              <BookingPlace bookingId={b.id} />
+            </>
+          )}
+          <TripCancel b={b} />
+          {b.status === 'cancelled' && b.cancelledBy !== 'guest' && (
+            <p className="mt-1 text-xs text-muted">
+              {bp ? 'Не договорились — посмотрите' : 'Посмотрите'}{' '}
+              <Link href="/" className="font-semibold text-teal-text underline underline-offset-2">
+                другие варианты
+              </Link>
+              .
+            </p>
+          )}
+          {(() => {
+            const t = tasks.find((x) => x.booking_id === b.id);
+            if (!t) return null;
+            if (!bp && t.my_rating == null) return null; // объявления нет — оценивать уже нечего
+            if (t.my_rating != null)
+              return (
+                <p className="mt-2 flex items-center gap-1.5 text-sm text-muted">
+                  Твоя оценка: <Stars value={t.my_rating} size={14} />
+                </p>
+              );
+            return canWrite(t) ? (
+              <Link href={`/reviews?b=${encodeURIComponent(b.id)}`} className="btn-3d mt-3 flex h-10 w-fit items-center gap-1.5 rounded-btn bg-coral px-4 text-sm font-semibold text-white">
+                <Icon name="star" size={16} filled /> Оценить поездку
+              </Link>
+            ) : null;
+          })()}
+          {bp && me && b.status !== 'cancelled' && (
+            <Link href={routes.chat(chatId(bp.id, me), bp.id)} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-text">
+              <Icon name="chat" size={16} /> Чат с хозяином
+            </Link>
+          )}
+          {!bp && chat && (
+            <Link href={routes.chat(chat.id)} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-text">
+              <Icon name="chat" size={16} /> Переписка с хозяином
+            </Link>
+          )}
+        </div>
+      </li>
+    );
+  };
 
   if (loading || !ready) return <div className="mx-auto mt-10 h-40 max-w-[760px] animate-pulse rounded-card bg-white/60" aria-label="Загружаем" />;
 
@@ -53,68 +128,13 @@ export default function TripsPage() {
           </Link>
         </Empty>
       ) : (
-        <ul className="mt-6 grid gap-4 md:grid-cols-2">
-          {mine.map((b) => {
-            const bp = getProperty(b.propertyId);
-            return (
-              <li key={b.id} className="flex gap-4 rounded-card bg-white p-4 shadow-soft">
-                <PropertyPhoto src={bp?.images?.[0]} tone={bp?.photos[0]} variant={2} className="h-20 w-24 shrink-0 rounded-xl" />
-                <div className="min-w-0 flex-1">
-                  {bp ? (
-                    <Link href={routes.property(bp.id)} className="font-display font-semibold hover:underline">
-                      {bp.title}
-                    </Link>
-                  ) : (
-                    <p className="font-display font-semibold text-muted">Объявление снято</p>
-                  )}
-                  <p className="text-sm text-muted">
-                    {formatRange(b.checkIn, b.checkOut)} · {[bookingRoomLabel(b), guestsLabel(b.guests.adults, b.guests.children)].filter(Boolean).join(' · ')}
-                  </p>
-                  <p className="text-sm text-muted">≈ {formatPrice(b.total)} · оплата хозяину</p>
-                  <p className={`mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS[b.status].cls}`}>{statusLabel(b)}</p>
-                  {b.status === 'pending' && <p className="mt-1 text-xs text-muted">Договоритесь в чате — после этого хозяин подтвердит бронь.</p>}
-                  {b.status === 'confirmed' && (
-                    <>
-                      <p className="mt-1 text-xs text-muted">Оплата — напрямую хозяину, как договоритесь.</p>
-                      <BookingPhone bookingId={b.id} who="хозяина" />
-                      <BookingPlace bookingId={b.id} />
-                    </>
-                  )}
-                  <TripCancel b={b} />
-                  {b.status === 'cancelled' && b.cancelledBy !== 'guest' && (
-                    <p className="mt-1 text-xs text-muted">
-                      Не договорились — посмотрите{' '}
-                      <Link href="/" className="font-semibold text-teal-text underline underline-offset-2">
-                        другие варианты
-                      </Link>
-                      .
-                    </p>
-                  )}
-                  {(() => {
-                    const t = tasks.find((x) => x.booking_id === b.id);
-                    if (!t) return null;
-                    if (t.my_rating != null)
-                      return (
-                        <p className="mt-2 flex items-center gap-1.5 text-sm text-muted">
-                          Твоя оценка: <Stars value={t.my_rating} size={14} />
-                        </p>
-                      );
-                    return canWrite(t) ? (
-                      <Link href={`/reviews?b=${encodeURIComponent(b.id)}`} className="btn-3d mt-3 flex h-10 w-fit items-center gap-1.5 rounded-btn bg-coral px-4 text-sm font-semibold text-white">
-                        <Icon name="star" size={16} filled /> Оценить поездку
-                      </Link>
-                    ) : null;
-                  })()}
-                  {bp && me && b.status !== 'cancelled' && (
-                    <Link href={routes.chat(chatId(bp.id, me), bp.id)} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-text">
-                      <Icon name="chat" size={16} /> Чат с хозяином
-                    </Link>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        active.length > 0 && <ul className="mt-6 grid gap-4 md:grid-cols-2">{active.map(card)}</ul>
+      )}
+      {cancelled.length > 0 && (
+        <details className="mt-6" open={active.length === 0}>
+          <summary className="cursor-pointer text-sm font-semibold text-muted">Отменённые · {cancelled.length}</summary>
+          <ul className="mt-3 grid gap-4 md:grid-cols-2">{cancelled.map(card)}</ul>
+        </details>
       )}
       {(() => {
         // скидки партнёров рядом с ближайшей подтверждённой поездкой

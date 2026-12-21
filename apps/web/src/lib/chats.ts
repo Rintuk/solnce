@@ -25,6 +25,9 @@ export interface Chat {
   propertyId: string;
   guestId: string;
   guestName: string;
+  /** Хозяин диалога из базы — нужен, когда объявление уже удалено (переписка остаётся, миграция 051) */
+  hostId?: string;
+  hostName?: string;
   messages: ChatMessage[];
   updatedAt: string;
   /** Когда участник последний раз открывал диалог — для счётчика непрочитанных */
@@ -128,7 +131,7 @@ async function loadDbChats(me: string): Promise<Record<string, Chat>> {
     const h = hiddenAt[chatId(r.listing_id, r.guest_id)];
     return !h || new Date(r.created_at) > new Date(h);
   });
-  const names = await fetchNames(rows.map((r) => r.guest_id));
+  const names = await fetchNames(rows.flatMap((r) => [r.guest_id, r.host_id]));
   // «прочитано»: из базы (миграция 033), а если её нет — из этого браузера; берём более позднее
   const seen = readSeen();
   const reads = await c.from('chat_reads').select('listing_id, guest_id, read_at');
@@ -139,7 +142,7 @@ async function loadDbChats(me: string): Promise<Record<string, Chat>> {
   const out: Record<string, Chat> = {};
   for (const r of rows) {
     const id = chatId(r.listing_id, r.guest_id);
-    const ch = (out[id] ??= { id, propertyId: r.listing_id, guestId: r.guest_id, guestName: names[r.guest_id] || 'Гость', messages: [], updatedAt: r.created_at });
+    const ch = (out[id] ??= { id, propertyId: r.listing_id, guestId: r.guest_id, guestName: names[r.guest_id] || 'Гость', hostId: r.host_id || undefined, hostName: names[r.host_id] || undefined, messages: [], updatedAt: r.created_at });
     ch.messages.push({ id: r.id, from: r.sender_id === r.guest_id ? 'guest' : 'host', text: r.body, at: r.created_at });
     ch.updatedAt = r.created_at;
   }

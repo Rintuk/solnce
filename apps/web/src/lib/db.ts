@@ -226,9 +226,13 @@ export async function saveListingDb(l: HostListing): Promise<string | null> {
 export async function deleteListingDb(l: HostListing): Promise<string | null> {
   const c = sb();
   if (!c) return null;
+  // обложки, сохранённые в бронях гостей, остаются: по ним гость узнаёт поездку в истории (миграция 051)
+  const kept = new Set(
+    ((await c.from('bookings').select('listing_photo').eq('listing_id', l.id)).data ?? []).map((r) => str((r as Row).listing_photo)),
+  );
   // фото объекта и свои фото категорий номеров
   for (const img of new Set([...(l.images ?? []), ...(l.rooms ?? []).flatMap((r) => r.images)])) {
-    if (img.startsWith('http')) await removeImage(img).catch(() => undefined);
+    if (img.startsWith('http') && !kept.has(img)) await removeImage(img).catch(() => undefined);
   }
   const { error } = await c.from('listings').delete().eq('id', l.id);
   if (error) {
@@ -272,7 +276,8 @@ export async function removeImage(url: string): Promise<void> {
 function rowToBooking(r: Row): Booking {
   return {
     id: str(r.id),
-    propertyId: str(r.listing_id),
+    // объявление удалено — listing_id пуст, но id остаётся в снимке (миграция 051): по нему находится переписка
+    propertyId: str(r.listing_id) || str(r.listing_ref),
     checkIn: str(r.check_in),
     checkOut: str(r.check_out),
     guests: (r.guests as Booking['guests']) ?? { adults: 1, children: 0, pets: 0 },
@@ -288,6 +293,9 @@ function rowToBooking(r: Row): Booking {
     cancelledBy: (r.cancelled_by as Booking['cancelledBy']) || undefined,
     roomId: (r.room_id as string) || undefined,
     units: typeof r.units === 'number' ? r.units : undefined,
+    listingTitle: (r.listing_title as string) || undefined,
+    listingCity: (r.listing_city as string) || undefined,
+    listingPhoto: (r.listing_photo as string) || undefined,
   };
 }
 

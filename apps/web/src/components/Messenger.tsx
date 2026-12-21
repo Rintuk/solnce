@@ -19,12 +19,15 @@ import { usePhoneGate } from '@/components/PhoneVerify';
 import { initialsOf } from '@/lib/auth';
 
 /** Имя хозяина объявления */
-function hostNameOf(propertyId: string): string {
+function hostNameOf(propertyId: string, fallback?: string): string {
   const local = getLocalListing(propertyId);
   if (local?.hostName) return local.hostName;
   const p = getProperty(propertyId);
-  return (p && getHost(p.hostId)?.name) || 'Хозяин';
+  return (p && getHost(p.hostId)?.name) || fallback || 'Хозяин';
 }
+
+/** Объявление удалено хозяином — переписка осталась только для чтения (миграция 051) */
+const listingGone = (propertyId: string) => !getProperty(propertyId) && !getLocalListing(propertyId);
 
 const initials = (name: string) => initialsOf(name);
 
@@ -43,10 +46,10 @@ export function Messenger({ activeId, fromPropertyId = null }: { activeId: strin
 
   /** Сторона текущего пользователя в диалоге (или null — чужой диалог) */
   const sideIn = useMemo(
-    () => (propertyId: string, guestId: string) => {
+    () => (propertyId: string, guestId: string, hostId?: string) => {
       if (!me) return null;
       if (guestId === me) return 'guest' as const;
-      if (propertyOwner(listings, propertyId) === me) return 'host' as const;
+      if (propertyOwner(listings, propertyId) === me || hostId === me) return 'host' as const;
       return null;
     },
     [me, listings],
@@ -55,13 +58,13 @@ export function Messenger({ activeId, fromPropertyId = null }: { activeId: strin
   const mine = useMemo(
     () =>
       Object.values(chats)
-        .filter((c) => sideIn(c.propertyId, c.guestId))
+        .filter((c) => sideIn(c.propertyId, c.guestId, c.hostId))
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     [chats, sideIn],
   );
 
   const active = activeId ? parseChatId(activeId) : null;
-  const activeSide = active ? sideIn(active.propertyId, active.guestId) : null;
+  const activeSide = active ? sideIn(active.propertyId, active.guestId, chats[activeId!]?.hostId) : null;
 
   if (loading || !ready) return <div className="mx-auto mt-10 h-40 max-w-[760px] animate-pulse rounded-card bg-white/60" aria-label="Загружаем" />;
 
@@ -95,7 +98,7 @@ export function Messenger({ activeId, fromPropertyId = null }: { activeId: strin
           ) : (
             <ul>
               {mine.map((c) => (
-                <ChatRow key={c.id} c={c} on={c.id === activeId} side={sideIn(c.propertyId, c.guestId)!} />
+                <ChatRow key={c.id} c={c} on={c.id === activeId} side={sideIn(c.propertyId, c.guestId, c.hostId)!} />
               ))}
             </ul>
           )}
@@ -103,7 +106,7 @@ export function Messenger({ activeId, fromPropertyId = null }: { activeId: strin
         {active && activeSide ? (
           <ChatView
             key={activeId}
-            meta={{ propertyId: active.propertyId, guestId: active.guestId, guestName: activeSide === 'guest' ? profile?.full_name || 'Гость' : chats[activeId!]?.guestName || 'Гость' }}
+            meta={{ propertyId: active.propertyId, guestId: active.guestId, guestName: activeSide === 'guest' ? profile?.full_name || 'Гость' : chats[activeId!]?.guestName || 'Гость', hostName: chats[activeId!]?.hostName }}
             chat={chats[activeId!]}
             side={activeSide}
             fromPropertyId={fromPropertyId}
@@ -129,7 +132,7 @@ export function Messenger({ activeId, fromPropertyId = null }: { activeId: strin
 
 function ChatRow({ c, on, side }: { c: Chat; on: boolean; side: 'guest' | 'host' }) {
   const p = getProperty(c.propertyId);
-  const name = side === 'guest' ? hostNameOf(c.propertyId) : c.guestName;
+  const name = side === 'guest' ? hostNameOf(c.propertyId, c.hostName) : c.guestName;
   const last = c.messages[c.messages.length - 1];
   const unread = unreadFor(c, side);
   return (
@@ -161,7 +164,7 @@ function ChatView({
   onDeleteMessage,
   onDeleteChat,
 }: {
-  meta: { propertyId: string; guestId: string; guestName: string };
+  meta: { propertyId: string; guestId: string; guestName: string; hostName?: string };
   chat?: Chat;
   side: 'guest' | 'host';
   fromPropertyId: string | null;
@@ -172,7 +175,8 @@ function ChatView({
   onDeleteChat: () => Promise<void>;
 }) {
   const property = getProperty(meta.propertyId);
-  const other = side === 'guest' ? hostNameOf(meta.propertyId) : meta.guestName;
+  const other = side === 'guest' ? hostNameOf(meta.propertyId, meta.hostName) : meta.guestName;
+  const gone = listingGone(meta.propertyId);
   const messages = chat?.messages ?? [];
   const [draft, setDraft] = useState('');
   const phone = usePhoneGate('Чтобы написать сообщение, подтвердите номер телефона.');
@@ -298,7 +302,7 @@ function ChatView({
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sand font-display font-bold">{initials(other)}</span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{side === 'guest' ? `Чат с хозяином · ${other}` : `Гость · ${other}`}</p>
-          <p className="truncate text-xs text-muted">{property?.title}</p>
+          <p className="truncate text-xs text-muted">{property?.title ?? (gone ? 'Объявление снято' : '')}</p>
         </div>
         <div ref={menuBox} className="relative shrink-0">
           <button
@@ -357,6 +361,15 @@ function ChatView({
         </Link>
       )}
 
+      {gone && (
+        <p role="note" className="mx-3 mt-2 flex shrink-0 items-center gap-2 rounded-2xl bg-sand-soft px-3 py-2 text-sm md:mx-6">
+          <Icon name="shield" size={16} />
+          <span>
+            {side === 'guest' ? 'Хозяин снял объявление' : 'Объявление удалено'} — переписка сохранена только для чтения.
+          </span>
+        </p>
+      )}
+
       <div ref={setList} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 md:px-6" aria-live="polite">
         <PullIndicator pull={pull.pull} loading={pull.loading} ready={pull.ready} side={pull.side} at="top" />
         {messages.length === 0 && (
@@ -406,21 +419,23 @@ function ChatView({
         <div ref={endRef} />
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-        className="flex shrink-0 items-center gap-2 border-t border-line bg-white px-3 py-3 md:px-5"
-      >
-        <label className="flex-1">
-          <span className="sr-only">Сообщение</span>
-          <input value={draft} maxLength={2000} onChange={(e) => setDraft(e.target.value)} placeholder="Напишите сообщение…" className="h-11 w-full rounded-full border border-line bg-cream px-4 outline-none focus:border-teal" />
-        </label>
-        <button type="submit" aria-label="Отправить" className="btn-3d flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-coral text-white disabled:opacity-40" disabled={!draft.trim()}>
-          <Icon name="send" size={20} />
-        </button>
-      </form>
+      {!gone && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+          className="flex shrink-0 items-center gap-2 border-t border-line bg-white px-3 py-3 md:px-5"
+        >
+          <label className="flex-1">
+            <span className="sr-only">Сообщение</span>
+            <input value={draft} maxLength={2000} onChange={(e) => setDraft(e.target.value)} placeholder="Напишите сообщение…" className="h-11 w-full rounded-full border border-line bg-cream px-4 outline-none focus:border-teal" />
+          </label>
+          <button type="submit" aria-label="Отправить" className="btn-3d flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-coral text-white disabled:opacity-40" disabled={!draft.trim()}>
+            <Icon name="send" size={20} />
+          </button>
+        </form>
+      )}
       {phone.dialog}
     </section>
   );
