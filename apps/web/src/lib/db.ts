@@ -57,6 +57,21 @@ export function isShowcase(id: string): boolean {
   return !getLocalListing(id) && baseProperties().some((p) => p.id === id);
 }
 
+/**
+ * Сколько настоящих объявлений в городе нужно, чтобы примеры там больше не показывались гостям.
+ * Примеры не удаляются — только скрываются из поиска; вернуть все — поставить Infinity.
+ */
+export const EXAMPLES_HIDE_AT = 5;
+
+const cityKey = (city: string) => city.trim().toLowerCase();
+
+/** Поиск для гостей: в городах, где уже есть EXAMPLES_HIDE_AT настоящих объявлений, примеров нет */
+export function forGuests<T extends { id: string; city: string }>(list: T[]): T[] {
+  const real = new Map<string, number>();
+  for (const p of list) if (!isShowcase(p.id)) real.set(cityKey(p.city), (real.get(cityKey(p.city)) ?? 0) + 1);
+  return list.filter((p) => !isShowcase(p.id) || (real.get(cityKey(p.city)) ?? 0) < EXAMPLES_HIDE_AT);
+}
+
 /** Строка таблицы listings (или витрины listings_public) → объявление */
 /**
  * Где показать объявление. Точка хозяина — как есть; без неё — центр посёлка из нашего справочника

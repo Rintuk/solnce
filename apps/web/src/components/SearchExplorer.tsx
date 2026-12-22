@@ -15,6 +15,9 @@ import { RadarButton } from './RadarButton';
 import { AfterPause } from '@/components/AfterPause';
 import { HeroSlides } from './HeroSlides';
 import { track, trackSearch } from '@/lib/track';
+import { forGuests } from '@/lib/db';
+import { hasCriteria } from '@/lib/radars';
+import { BeFirstHost } from './BeFirstHost';
 
 
 /** Рекламные блоки на главной пока скрыты (решение 9 декабря 2026); раздел в админке работает. Вернуть — true */
@@ -34,7 +37,8 @@ const FILTER_NAMES: Record<string, string> = {
 };
 
 export function SearchExplorer() {
-  const all = getProperties();
+  // примеры прячем там, где настоящих объявлений уже достаточно
+  const all = forGuests(getProperties());
   const [filters, setFilters] = useState<SearchFilters>({});
   const { ads } = useAds();
   // даты и гости из поиска передаём в объявление
@@ -71,6 +75,8 @@ export function SearchExplorer() {
 
   const items = useMemo(() => filterProperties(all, filters), [all, filters]);
   const active = countActive(filters);
+  // выбраны место, даты, подборка или фильтры — есть что сбросить
+  const narrowed = hasCriteria(filters);
 
   const setCategory = (id: CategoryId) => {
     if (filters.category !== id) track('category', { props: { cat: categories.find((c) => c.id === id)?.label ?? id } });
@@ -197,20 +203,31 @@ export function SearchExplorer() {
       </div>
 
       {items.length > 0 && (
-        <div className="mb-2 md:mb-3">
-          <RadarButton filters={filters} />
-        </div>
+        <>
+          <BeFirstHost />
+          <div className="mb-2 md:mb-3">
+            <RadarButton filters={filters} />
+          </div>
+        </>
       )}
 
       {items.length === 0 ? (
         <AfterPause ms={600}>
           <div className="my-16 rounded-card bg-white p-10 text-center shadow-soft">
             <p className="font-display text-2xl font-bold">Ничего не нашлось</p>
-            <p className="mt-2 text-muted">Попробуйте убрать часть фильтров или выбрать другую категорию.</p>
-            <button type="button" onClick={() => setFilters({})} className="btn-3d mt-5 h-11 rounded-btn bg-coral px-6 font-semibold text-white">
-              Сбросить фильтры
-            </button>
+            <p className="mt-2 text-muted">
+              Uplace только открылся — объявления появляются каждый день.{' '}
+              {narrowed
+                ? 'Уберите часть фильтров или включите радар: сообщим, когда появится подходящее.'
+                : 'Укажите место и даты в поиске — радар сообщит, когда появится жильё.'}
+            </p>
+            {narrowed && (
+              <button type="button" onClick={() => setFilters({})} className="btn-3d mt-5 h-11 rounded-btn bg-coral px-6 font-semibold text-white">
+                Сбросить фильтры
+              </button>
+            )}
             <RadarButton filters={filters} empty />
+            <BeFirstHost compact />
           </div>
         </AfterPause>
       ) : view === 'list' ? (

@@ -52,7 +52,7 @@ export default function HostObjectsPage() {
           <div className="mt-8 flex flex-col items-center text-center">
             <Kapi pose="happy" height={140} />
             <p className="mt-3 font-semibold">Пока нет объявлений</p>
-            <p className="text-sm text-muted">Добавьте первое — Капи поможет по шагам, это займёт минут 10.</p>
+            <p className="text-sm text-muted">Добавьте первое и станьте одним из первых хозяев Uplace. Капи поможет по шагам, это займёт минут 10.</p>
             <button
               type="button"
               onClick={add}
