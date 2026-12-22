@@ -25,7 +25,7 @@ export default function HostPage() {
   const [adding, setAdding] = useState(false);
   // «Добавить объект» — сразу в редактор нового черновика, без промежуточного списка
   const add = () => {
-    if (!ownerId) return router.push('/login?next=/host');
+    if (!ownerId) return router.push('/login?why=host&next=/host');
     if (adding) return;
     setAdding(true);
     const d = newDraft(ownerId, hostName);

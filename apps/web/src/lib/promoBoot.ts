@@ -5,8 +5,9 @@ export const PROMO_ALWAYS_KEY = 'uplace-promo-always';
 /** Ключ сессии: в этом заходе промо уже открывали (или нажали «Пропустить») */
 export const PROMO_SESSION_KEY = 'uplace-promo-session';
 
-/** Показ всем новым гостям (один раз на устройстве): включён */
-export const PROMO_FOR_NEW_GUESTS = true;
+/** Показ всем новым гостям (один раз на устройстве): выключен с 22.12.2026 — новый человек сразу видит объявления.
+ *  Промо открывается только по рекламным ссылкам: /otkrytie/ и адреса promo-*.solnce.pages.dev */
+export const PROMO_FOR_NEW_GUESTS = false;
 
 /** ВРЕМЕННО, для проверки: этим аккаунтам промо показывается при каждом заходе на сайт */
 const PROMO_ALWAYS_NAMES = ['renat b'];

@@ -180,7 +180,7 @@ function PropertyContent({ id, mine, search, offerId }: { id: string; mine: bool
   const status = getLocalListing(p.id)?.status;
   // Чат с хозяином именно этого объявления; ?from= возвращает назад к нему
   // чат с хозяином: свой диалог гостя по этому объявлению; без входа — сначала вход
-  const chatHref = profile?.id ? routes.chat(chatId(p.id, profile.id), p.id) : `/login?next=${encodeURIComponent(routes.property(p.id))}`;
+  const chatHref = profile?.id ? routes.chat(chatId(p.id, profile.id), p.id) : `/login?why=chat&next=${encodeURIComponent(routes.property(p.id))}`;
   const area = useMemo(() => {
     const c = approxLocation(p);
     return { ...c, polygon: circlePolygon(c, APPROX_RADIUS_M) };

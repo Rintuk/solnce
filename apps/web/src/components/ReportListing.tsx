@@ -26,7 +26,7 @@ export function ReportListing({ propertyId }: { propertyId: string }) {
   const already = ready && reports.some((r) => r.propertyId === propertyId && r.reporterKey === me && r.status === 'open');
 
   const start = () => {
-    if (!signedIn) return router.push(`/login?next=${encodeURIComponent(routes.property(propertyId))}`);
+    if (!signedIn) return router.push(`/login?why=report&next=${encodeURIComponent(routes.property(propertyId))}`);
     setOpen(true);
   };
   const send = () => {

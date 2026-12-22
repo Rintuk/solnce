@@ -42,7 +42,13 @@ export function WelcomeScreen() {
     if (offer === null && profile) setOffer(profile.auth_provider === 'email' && !hasPassword);
   }, [offer, profile, hasPassword]);
   const offerPassword = offer === true;
-  const ORDER: Step[] = offerPassword ? ['name', 'phone', 'role', 'about', 'password', 'done'] : ['name', 'phone', 'role', 'about', 'done'];
+  // Пришёл с действия (бронь, чат, избранное, «разместить жильё») — короткое знакомство: имя и телефон, роль понятна из того,
+  // куда он шёл, возраст и пол — потом в профиле. Сразу после этого возвращаем туда, откуда пришёл.
+  const quick = next !== '/';
+  const quickRole: Role = next.startsWith('/host') ? 'host' : 'guest';
+  const ORDER: Step[] = quick
+    ? offerPassword ? ['name', 'phone', 'password'] : ['name', 'phone']
+    : offerPassword ? ['name', 'phone', 'role', 'about', 'password', 'done'] : ['name', 'phone', 'role', 'about', 'done'];
 
   // Не вошли — на вход; регистрация уже пройдена — дальше (кроме момента, когда сами только что её завершили)
   useEffect(() => {
@@ -67,17 +73,19 @@ export function WelcomeScreen() {
 
   /** skip — «Пропустить»: возраст и пол не сохраняем, даже если что-то успели выбрать */
   const finish = async (skip = false) => {
-    if (saving || !role) return;
+    const r = role ?? (quick ? quickRole : null);
+    if (saving || !r) return;
     setSaving(true);
     setError(null);
     setFinished(true);
-    const { error: e } = await updateProfile({ full_name: trimmed, role, onboarded: true, ...(skip ? {} : { age_range: age, gender }) });
+    const { error: e } = await updateProfile({ full_name: trimmed, role: r, onboarded: true, ...(skip ? {} : { age_range: age, gender }) });
     setSaving(false);
     if (e) {
       setFinished(false);
       return setError(e);
     }
-    track('signup', { props: { role } });
+    track('signup', { props: { role: r } });
+    if (quick && !offerPassword) return router.replace(next);
     setStep(offerPassword ? 'password' : 'done');
   };
 
@@ -146,13 +154,13 @@ export function WelcomeScreen() {
 
       {step === 'phone' && (
         <div>
-          <PhoneVerify onDone={() => setStep('role')} />
+          <PhoneVerify onDone={() => (quick ? void finish(true) : setStep('role'))} />
           <p className="mt-3 flex gap-2 rounded-btn border border-teal/30 bg-white p-3 text-sm font-medium leading-5 text-ink">
             <Icon name="shield" size={18} className="mt-px shrink-0 text-teal-text" />
             <span>Номер не показывается в объявлениях и поиске — его увидит только тот, с кем у тебя будет подтверждённая бронь. Без подтверждения можно смотреть жильё, но нельзя писать хозяевам, бронировать и сдавать своё</span>
           </p>
-          <button type="button" onClick={() => setStep('role')} className="mt-2 h-11 w-full rounded-full text-sm font-semibold text-ink/70 hover:bg-white/60">
-            Позже — пока только посмотрю
+          <button type="button" disabled={saving} onClick={() => (quick ? void finish(true) : setStep('role'))} className="mt-2 h-11 w-full rounded-full text-sm font-semibold text-ink/70 hover:bg-white/60">
+            {quick ? 'Позже' : 'Позже — пока только посмотрю'}
           </button>
         </div>
       )}
@@ -220,6 +228,7 @@ export function WelcomeScreen() {
             setSaving(false);
             if (pe) return setError(pe);
             setPasswordSaved(true);
+            if (quick) return router.replace(next);
             setStep('done');
           }}
         >
@@ -233,7 +242,7 @@ export function WelcomeScreen() {
           >
             {saving ? 'Сохраняем…' : 'Сохранить пароль'}
           </button>
-          <button type="button" disabled={saving} onClick={() => { setError(null); setStep('done'); }} className="mt-2 h-11 w-full rounded-full text-sm font-semibold text-ink/70 hover:bg-white/60">
+          <button type="button" disabled={saving} onClick={() => { setError(null); if (quick) router.replace(next); else setStep('done'); }} className="mt-2 h-11 w-full rounded-full text-sm font-semibold text-ink/70 hover:bg-white/60">
             Пропустить — буду входить по коду
           </button>
         </form>

@@ -25,7 +25,7 @@ export function FavoriteButton({ id, className = '', glass = false }: { id: stri
         e.stopPropagation();
         if (!signedIn) {
           // избранное хранится в аккаунте — сначала вход, потом вернём на эту же страницу
-          router.push(`/login?next=${encodeURIComponent(stripBase(location.pathname) + location.search)}`);
+          router.push(`/login?why=fav&next=${encodeURIComponent(stripBase(location.pathname) + location.search)}`);
           return;
         }
         if (!on) track('favorite', { listingId: id });

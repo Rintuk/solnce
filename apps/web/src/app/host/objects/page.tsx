@@ -25,7 +25,7 @@ export default function HostObjectsPage() {
   const items = frozen ?? live;
 
   const add = () => {
-    if (!ownerId) return router.push('/login?next=/host/objects');
+    if (!ownerId) return router.push('/login?why=host&next=/host/objects');
     if (frozen) return;
     setFrozen(live);
     const d = newDraft(ownerId, hostName);

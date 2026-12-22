@@ -17,6 +17,14 @@ import { BASE_PATH } from '@/lib/routes';
  * Без настроек Supabase — демо-режим (аккаунты в этом браузере).
  */
 type Step = 'choose' | 'register' | 'confirm' | 'forgot' | 'reset';
+/** Зачем просим войти (?why=): человек нажал кнопку на сайте — говорим, что будет после входа */
+const WHY: Record<string, string> = {
+  book: 'Войдите, чтобы отправить запрос на бронь',
+  chat: 'Войдите, чтобы написать хозяину',
+  fav: 'Войдите, чтобы сохранить в избранное',
+  report: 'Войдите, чтобы пожаловаться на объявление',
+  host: 'Войдите, чтобы разместить жильё',
+};
 const CODE_LEN = 6;
 const RESEND_SEC = 60;
 
@@ -259,14 +267,15 @@ export function LoginScreen() {
 
   // Заголовок и подсказка на каждом шаге
   const heads: Record<Step, { title?: string; subtitle?: ReactNode }> = {
-    choose: {},
+    choose: { title: WHY[params.get('why') ?? ''], subtitle: WHY[params.get('why') ?? ''] ? 'Это бесплатно и займёт минуту. Потом вернём вас сюда же' : undefined },
     register: { title: 'Регистрация', subtitle: 'Почта и пароль. Пришлём код, чтобы подтвердить почту' },
     confirm: { title: 'Подтвердите почту', subtitle: busy === 'verify' ? 'Проверяем код…' : `Мы отправили 6-значный код на ${email.trim()}` },
     forgot: { title: 'Восстановление пароля', subtitle: 'Пришлём на почту код — и придумаете новый пароль' },
     reset: { title: 'Новый пароль', subtitle: 'Введите код из письма и новый пароль' },
   };
   const back =
-    step === 'choose' ? undefined : step === 'register' || step === 'forgot' ? () => go('choose') : step === 'confirm' ? () => go('register') : step === 'reset' ? () => go('forgot') : undefined;
+    // с первого экрана — обратно к жилью (на сайт можно и без входа)
+    step === 'choose' ? () => (window.history.length > 1 ? router.back() : router.replace('/')) : step === 'register' || step === 'forgot' ? () => go('choose') : step === 'confirm' ? () => go('register') : step === 'reset' ? () => go('forgot') : undefined;
 
   const codeInputs = (
     <div className="flex justify-center gap-2" aria-busy={busy === 'verify'}>

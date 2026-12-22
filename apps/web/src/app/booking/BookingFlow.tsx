@@ -118,7 +118,7 @@ function BookingForm({
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
-  const chatHref = profile?.id ? routes.chat(chatId(p.id, profile.id), p.id) : `/login?next=${encodeURIComponent(routes.property(p.id))}`;
+  const chatHref = profile?.id ? routes.chat(chatId(p.id, profile.id), p.id) : `/login?why=chat&next=${encodeURIComponent(routes.property(p.id))}`;
 
   // персональное предложение хозяина: цена только для этого гостя (на даты предложения, если они указаны)
   const { offer } = useOfferFor(p.id, initial.offerId);
@@ -154,7 +154,7 @@ function BookingForm({
         pets: String(guests.pets),
         ...(room ? { room: room.id, units: String(units) } : {}),
       });
-      return router.push(`/login?next=${encodeURIComponent(routes.booking(p.id, String(back)))}`);
+      return router.push(`/login?why=book&next=${encodeURIComponent(routes.booking(p.id, String(back)))}`);
     }
     phone.guard(request);
   };
