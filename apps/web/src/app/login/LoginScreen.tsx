@@ -267,7 +267,7 @@ export function LoginScreen() {
 
   // Заголовок и подсказка на каждом шаге
   const heads: Record<Step, { title?: string; subtitle?: ReactNode }> = {
-    choose: { title: WHY[params.get('why') ?? ''], subtitle: WHY[params.get('why') ?? ''] ? 'Это бесплатно и займёт минуту. Потом вернём вас сюда же' : undefined },
+    choose: {},
     register: { title: 'Регистрация', subtitle: 'Почта и пароль. Пришлём код, чтобы подтвердить почту' },
     confirm: { title: 'Подтвердите почту', subtitle: busy === 'verify' ? 'Проверяем код…' : `Мы отправили 6-значный код на ${email.trim()}` },
     forgot: { title: 'Восстановление пароля', subtitle: 'Пришлём на почту код — и придумаете новый пароль' },
@@ -342,6 +342,13 @@ export function LoginScreen() {
 
       {step === 'choose' && (
         <div>
+          {/* зачем вход: в карточке, а не над ней — на светлом фоне озера заголовок не читался */}
+          {WHY[params.get('why') ?? ''] && (
+            <div className="mb-4 text-center">
+              <p className="font-display text-lg font-bold leading-snug text-ink">{WHY[params.get('why') ?? '']}</p>
+              <p className="mt-0.5 text-sm text-ink/80">Это бесплатно. После входа вернём вас сюда же</p>
+            </div>
+          )}
           {/* 1. Почта и пароль — по нажатию */}
           {emailOpen ? (
             <>
